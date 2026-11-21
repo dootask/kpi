@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 
 	dootask "github.com/dootask/tools/server/go"
 )
@@ -43,47 +42,33 @@ func (d *DooTaskClient) SendBotMessage(userID *uint, message string) error {
 	return d.Client.SendBotMessage(req)
 }
 
-// BuildKPIAppConfig 返回 KPI 微应用配置的 JSON 字符串（供消息中的 micro-app 链接使用）
-// BuildKPIAppConfig 返回 KPI 微应用配置的 JSON 字符串（带考核ID的详情入口）
-func BuildKPIAppConfig(evaluationID uint) string {
-	q := url.Values{}
+// BuildKPICard 返回消息里的「查看详情」卡片，点击后在 DooTask 中打开考核详情窗口（菜单 key: details）
+func BuildKPICard(evaluationID uint) string {
+	query := map[string]uint{}
 	if evaluationID > 0 {
-		q.Set("evaluation_id", fmt.Sprintf("%d", evaluationID))
+		query["evaluation_id"] = evaluationID
 	}
-	return buildKPIAppConfig("kpi-details", "/apps/kpi/evaluations", q)
+	return buildKPICard("details", query)
 }
 
-// BuildKPIInvitationAppConfig 返回 KPI 邀请评分入口的微应用配置
-func BuildKPIInvitationAppConfig(invitationID uint, evaluationID uint) string {
-	q := url.Values{}
+// BuildKPIInvitationCard 返回邀请评分消息里的「查看详情」卡片（菜单 key: invitations）
+func BuildKPIInvitationCard(invitationID uint, evaluationID uint) string {
+	query := map[string]uint{}
 	if invitationID > 0 {
-		q.Set("invitation_id", fmt.Sprintf("%d", invitationID))
+		query["invitation_id"] = invitationID
 	}
 	if evaluationID > 0 {
-		q.Set("evaluation_id", fmt.Sprintf("%d", evaluationID))
+		query["evaluation_id"] = evaluationID
 	}
-	return buildKPIAppConfig("kpi-invitations", "/apps/kpi/invitations", q)
+	return buildKPICard("invitations", query)
 }
 
-// buildKPIAppConfig 构造 KPI 微应用配置的 JSON 字符串
-func buildKPIAppConfig(name, basePath string, query url.Values) string {
-	fullURL := basePath + "?theme={system_theme}"
-	if encoded := query.Encode(); encoded != "" {
-		fullURL = fullURL + "&" + encoded
-	}
-
-	cfg := map[string]interface{}{
-		"id":         "kpi",
-		"name":       name,
-		"immersive":  true,
-		"keep_alive": false,
-		"url_type":   "iframe",
-		"url":        fullURL,
-	}
-
-	b, err := json.Marshal(cfg)
+// buildKPICard 构造 DooTask 消息中的应用卡片：data-app-key 对应 config.yml 的菜单 key，
+// data-app-query 里的参数会拼到该菜单地址的 query 上
+func buildKPICard(key string, query map[string]uint) string {
+	b, err := json.Marshal(query)
 	if err != nil {
-		return ""
+		b = []byte("{}")
 	}
-	return string(b)
+	return fmt.Sprintf(`<div class="open-micro-app" data-app-id="kpi" data-app-key="%s" data-app-query='%s'>查看详情：点击查看详情</div>`, key, b)
 }

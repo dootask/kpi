@@ -10,7 +10,7 @@ import { Download, RotateCcw, Trash2, Database, HardDrive } from "lucide-react"
 import { toast } from "sonner"
 import { LoadingInline } from "@/components/loading"
 import { backupApi, type BackupHistory } from "@/lib/api"
-import { downloadUrl } from "@dootask/tools"
+import { downloadFile } from "@/lib/dootask"
 
 export default function BackupPage() {
   const [backups, setBackups] = useState<BackupHistory[]>([])
@@ -50,12 +50,7 @@ export default function BackupPage() {
   // 下载备份
   const downloadBackup = async (download_url: string) => {
     try {
-      // 直接跳转到下载URL
-      try {
-        await downloadUrl(download_url)
-      } catch {
-        window.open(download_url, "_blank")
-      }
+      await downloadFile(download_url)
     } catch (error) {
       console.error('下载备份失败:', error)
       toast.error(error instanceof Error ? error.message : '下载备份失败')

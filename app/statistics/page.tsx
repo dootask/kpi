@@ -42,7 +42,7 @@ import { getPeriodValue, formatScore } from "@/lib/utils"
 import { useAppContext } from "@/lib/app-context"
 import { LoadingInline } from "@/components/loading"
 import { useNotification } from "@/lib/notification-context"
-import { downloadUrl } from "@dootask/tools"
+import { downloadFile } from "@/lib/dootask"
 
 export default function StatisticsPage() {
   const { getStatusBadge } = useAppContext()
@@ -157,12 +157,7 @@ export default function StatisticsPage() {
         quarter: selectedPeriod === "quarterly" ? selectedQuarter.toString() : undefined,
       })
 
-      // 直接跳转到下载URL
-      try {
-        await downloadUrl(response.file_url)
-      } catch {
-        window.open(response.file_url, "_blank")
-      }
+      await downloadFile(response.file_url)
 
       // 显示成功消息
       console.log(response.message)

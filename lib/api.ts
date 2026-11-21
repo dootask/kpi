@@ -1,4 +1,6 @@
 import axios from "axios"
+import { getAppToken } from "@dootask/tools"
+import { hosted } from "./dootask"
 import { storage } from "./storage"
 
 // 获取API基础URL
@@ -15,16 +17,19 @@ const api = axios.create({
 
 // 添加请求拦截器，自动附加token
 api.interceptors.request.use(
-  config => {
+  async config => {
     // 添加Authorization
     const token = storage.getItem("auth_token")
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    // 添加DooTaskToken
-    const dooTaskToken = storage.getItem("dootask_token")
-    if (dooTaskToken) {
-      config.headers.DooTaskAuth = dooTaskToken
+    // 在 DooTask 里附带应用令牌，服务端用它以当前用户身份发 DooTask 机器人通知
+    if (await hosted()) {
+      try {
+        config.headers.DooTaskAuth = await getAppToken()
+      } catch {
+        // 取不到令牌时不发通知，不影响请求本身
+      }
     }
     return config
   },
@@ -278,7 +283,6 @@ export interface LoginRequest {
 
 // 用户登录（DooTaskToken）请求类型
 export interface LoginByDooTaskTokenRequest {
-  email: string
   token: string
 }
 
@@ -541,11 +545,6 @@ export const authApi = {
   setAuth: (token: string, user: AuthUser) => {
     storage.setItem("auth_token", token)
     storage.setItem("user_info", JSON.stringify(user))
-  },
-
-  // 设置DooTaskToken
-  setDooTaskToken: (token: string) => {
-    storage.setItem("dootask_token", token)
   },
 
   // 获取用户信息

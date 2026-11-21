@@ -1,16 +1,33 @@
+# 应用窗口新配置（key / chrome / permissions）+ @dootask/tools 2.x
+permissions:
+  - users/info/departments # 首次登录时按 DooTask 部门建档
+  - dialog/msg/sendbot # 考核、邀请评分的机器人通知
+
 menu_items:
-  - location: application
+  - key: home
+    location: application
     label:
       en: KPI
       zh: 绩效考核
     url: "apps/kpi?theme={system_theme}"
-    type: iframe
-    immersive: true
+    chrome: immersive
+  - key: details
+    label:
+      en: KPI Details
+      zh: 考核详情
+    url: "apps/kpi/evaluations?theme={system_theme}"
+    chrome: immersive
+  - key: invitations
+    label:
+      en: Scoring Invitations
+      zh: 评分邀请
+    url: "apps/kpi/invitations?theme={system_theme}"
+    chrome: immersive
 require_version:
-  version: "> 1.4.67"
+  version: ">= 1.11.0"
   reason:
-    en: "Requires new API features"
-    zh: "需要新的API功能"
+    en: "Requires the new app window and app token support"
+    zh: "需要主程序的新版应用窗口和应用令牌"
 hooks:
   user_onboard: |
     # 用户创建/入职时触发

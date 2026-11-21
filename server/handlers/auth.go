@@ -30,9 +30,8 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
-// 用户登录（DooTaskToken）请求结构
+// 用户登录（DooTaskToken）请求结构：Token 为 DooTask 签发的应用令牌
 type LoginByDooTaskTokenRequest struct {
-	Email string `json:"email" binding:"required,email"`
 	Token string `json:"token" binding:"required"`
 }
 
@@ -225,19 +224,27 @@ func LoginByDooTaskToken(c *gin.Context) {
 
 	// 连接 DooTask
 	dooTaskClient := utils.NewDooTaskClient(req.Token)
+	if dooTaskClient.Client == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "验证身份失败"})
+		return
+	}
 	dooTaskUser, err := dooTaskClient.Client.GetUserInfo()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "验证身份失败"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "验证身份失败"})
 		return
 	}
 
-	// 查找用户
+	// 按令牌验出的 DooTask 用户邮箱查找（不信任客户端自报的身份）
+	if dooTaskUser.Email == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "验证身份失败"})
+		return
+	}
 	var user models.Employee
-	if err := models.DB.Preload("Department").Where("email = ?", req.Email).First(&user).Error; err != nil {
+	if err := models.DB.Preload("Department").Where("email = ?", dooTaskUser.Email).First(&user).Error; err != nil {
 		// 如果用户不存在
 		user = models.Employee{
 			Name:          dooTaskUser.Nickname,
-			Email:         req.Email,
+			Email:         dooTaskUser.Email,
 			DooTaskUserID: &dooTaskUser.UserID,
 			Position:      dooTaskUser.Profession,
 		}

@@ -417,14 +417,14 @@ func CreateEvaluation(c *gin.Context) {
 		dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
 		periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
 
-		appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+		card := utils.BuildKPICard(evaluation.ID)
 
 		message := fmt.Sprintf(
-			"**你有一条新的绩效考核**\n- 考核模板：%s\n- 考核周期：%s\n- 被评估员工：%s\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+			"**你有一条新的绩效考核**\n- 考核模板：%s\n- 考核周期：%s\n- 被评估员工：%s\n\n> %s",
 			evaluation.Template.Name,
 			periodValue,
 			evaluation.Employee.Name,
-			appConfigJSON,
+			card,
 		)
 
 		_ = dooTaskClient.SendBotMessage(evaluation.Employee.DooTaskUserID, message)
@@ -662,14 +662,14 @@ func UpdateEvaluation(c *gin.Context) {
 		case "self_evaluated":
 			// 完成自评：通知主管
 			if evaluation.Employee.Manager != nil && evaluation.Employee.Manager.DooTaskUserID != nil {
-				appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+				card := utils.BuildKPICard(evaluation.ID)
 
 				message := fmt.Sprintf(
-					"**你有一条绩效考核待评估**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+					"**你有一条绩效考核待评估**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> %s",
 					evaluation.Template.Name,
 					periodValue,
 					evaluation.Employee.Name,
-					appConfigJSON,
+					card,
 				)
 				_ = dooTaskClient.SendBotMessage(evaluation.Employee.Manager.DooTaskUserID, message)
 			}
@@ -677,7 +677,7 @@ func UpdateEvaluation(c *gin.Context) {
 		case "manager_evaluated":
 			// 完成主管评分：如仍处于待HR审核阶段，则通知HR
 			// （当启用了绩效规则且自动推进到 pending_confirm 时，这里不会进入）
-			appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+			card := utils.BuildKPICard(evaluation.ID)
 
 			hrUserIDs := GetNotificationService().GetAllHRUsers()
 			for _, hrID := range hrUserIDs {
@@ -687,11 +687,11 @@ func UpdateEvaluation(c *gin.Context) {
 				}
 
 				message := fmt.Sprintf(
-					"**你有一条绩效考核待审核**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+					"**你有一条绩效考核待审核**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> %s",
 					evaluation.Template.Name,
 					periodValue,
 					evaluation.Employee.Name,
-					appConfigJSON,
+					card,
 				)
 
 				_ = dooTaskClient.SendBotMessage(hr.DooTaskUserID, message)
@@ -700,21 +700,21 @@ func UpdateEvaluation(c *gin.Context) {
 		case "pending_confirm":
 			// 完成审核（HR人工或规则自动）：通知员工确认
 			if evaluation.Employee.DooTaskUserID != nil {
-				appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+				card := utils.BuildKPICard(evaluation.ID)
 
 				message := fmt.Sprintf(
-					"**你的绩效已审核完成，请确认结果**\n- 考核模板：%s\n- 考核周期：%s\n- 总分：%.1f\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+					"**你的绩效已审核完成，请确认结果**\n- 考核模板：%s\n- 考核周期：%s\n- 总分：%.1f\n\n> %s",
 					evaluation.Template.Name,
 					periodValue,
 					evaluation.TotalScore,
-					appConfigJSON,
+					card,
 				)
 				_ = dooTaskClient.SendBotMessage(evaluation.Employee.DooTaskUserID, message)
 			}
 
 		case "completed":
 			// 员工确认完成：通知 HR
-			appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+			card := utils.BuildKPICard(evaluation.ID)
 
 			hrUserIDs := GetNotificationService().GetAllHRUsers()
 			for _, hrID := range hrUserIDs {
@@ -724,12 +724,12 @@ func UpdateEvaluation(c *gin.Context) {
 				}
 
 				message := fmt.Sprintf(
-					"**绩效已完成**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n- 总分：%.1f\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+					"**绩效已完成**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n- 总分：%.1f\n\n> %s",
 					evaluation.Template.Name,
 					periodValue,
 					evaluation.Employee.Name,
 					evaluation.TotalScore,
-					appConfigJSON,
+					card,
 				)
 
 				_ = dooTaskClient.SendBotMessage(hr.DooTaskUserID, message)
@@ -1251,17 +1251,17 @@ func SubmitObjection(c *gin.Context) {
 	dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
 	periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
 
-	appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+	card := utils.BuildKPICard(evaluation.ID)
 
 	// 通知主管（如果有）
 	if evaluation.Employee.Manager != nil && evaluation.Employee.Manager.DooTaskUserID != nil {
 		message := fmt.Sprintf(
-			"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+			"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> %s",
 			evaluation.Employee.Name,
 			evaluation.Template.Name,
 			periodValue,
 			objectionData.Reason,
-			appConfigJSON,
+			card,
 		)
 		_ = dooTaskClient.SendBotMessage(evaluation.Employee.Manager.DooTaskUserID, message)
 	}
@@ -1275,12 +1275,12 @@ func SubmitObjection(c *gin.Context) {
 		}
 
 		message := fmt.Sprintf(
-			"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+			"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> %s",
 			evaluation.Employee.Name,
 			evaluation.Template.Name,
 			periodValue,
 			objectionData.Reason,
-			appConfigJSON,
+			card,
 		)
 		_ = dooTaskClient.SendBotMessage(hr.DooTaskUserID, message)
 	}
@@ -1368,17 +1368,17 @@ func HandleObjection(c *gin.Context) {
 	dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
 	periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
 
-	appConfigJSON := utils.BuildKPIAppConfig(evaluation.ID)
+	card := utils.BuildKPICard(evaluation.ID)
 
 	// 通知员工
 	if evaluation.Employee.DooTaskUserID != nil {
 		message := fmt.Sprintf(
-			"**你的绩效异议已处理，请重新确认**\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n- 处理说明：%s\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+			"**你的绩效异议已处理，请重新确认**\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n- 处理说明：%s\n\n> %s",
 			evaluation.Template.Name,
 			periodValue,
 			handleData.TotalScore,
 			handleData.FinalComment,
-			appConfigJSON,
+			card,
 		)
 		_ = dooTaskClient.SendBotMessage(evaluation.Employee.DooTaskUserID, message)
 	}
@@ -1388,12 +1388,12 @@ func HandleObjection(c *gin.Context) {
 	if err := models.DB.Preload("Manager").First(&employee, evaluation.EmployeeID).Error; err == nil {
 		if employee.Manager != nil && employee.Manager.DooTaskUserID != nil {
 			message := fmt.Sprintf(
-				"**部门员工的绩效异议已处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n\n> <div class=\"open-micro-app\" data-app-config='%s'>查看详情：点击查看详情</div>",
+				"**部门员工的绩效异议已处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n\n> %s",
 				employee.Name,
 				evaluation.Template.Name,
 				periodValue,
 				handleData.TotalScore,
-				appConfigJSON,
+				card,
 			)
 			_ = dooTaskClient.SendBotMessage(employee.Manager.DooTaskUserID, message)
 		}
