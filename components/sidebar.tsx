@@ -26,6 +26,7 @@ import { Badge } from "./ui/badge"
 import { useDootaskContext } from "@/lib/dootask-context"
 import { useUnreadContext } from "@/lib/unread-context"
 import { useBackLayer } from "@/lib/back-intercept"
+import { APP_TITLE, PAGE_TITLES, usePageTitle } from "@/lib/page-title"
 
 interface SidebarProps {
   isMobileMenuOpen: boolean
@@ -57,37 +58,37 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
         {
           category: "核心功能",
           items: [
-            { name: "仪表板", href: "/", icon: Home },
+            { name: PAGE_TITLES["/"], href: "/", icon: Home },
             {
-              name: "考核管理",
+              name: PAGE_TITLES["/evaluations"],
               href: "/evaluations",
               icon: FileText,
               badge: unreadEvaluations > 0 ? unreadEvaluations : undefined,
             },
             {
-              name: "邀请评分",
+              name: PAGE_TITLES["/invitations"],
               href: "/invitations",
               icon: MessageSquare,
               badge: unreadInvitations > 0 ? unreadInvitations : undefined,
             },
-            { name: "统计分析", href: "/statistics", icon: BarChart3 },
+            { name: PAGE_TITLES["/statistics"], href: "/statistics", icon: BarChart3 },
           ],
         },
         {
           category: "管理功能",
           items: [
-            { name: "部门管理", href: "/departments", icon: Building },
-            { name: "员工管理", href: "/employees", icon: Users },
-            { name: "KPI模板", href: "/templates", icon: ClipboardList },
-            { name: "绩效规则", href: "/performance-rules", icon: Scale },
+            { name: PAGE_TITLES["/departments"], href: "/departments", icon: Building },
+            { name: PAGE_TITLES["/employees"], href: "/employees", icon: Users },
+            { name: PAGE_TITLES["/templates"], href: "/templates", icon: ClipboardList },
+            { name: PAGE_TITLES["/performance-rules"], href: "/performance-rules", icon: Scale },
           ],
         },
         {
           category: "其他功能",
           items: [
-            { name: "备份还原", href: "/backup", icon: Database },
-            { name: "系统设置", href: "/settings", icon: Settings, hidden: isDootask },
-            { name: "帮助中心", href: "/help", icon: HelpCircle },
+            { name: PAGE_TITLES["/backup"], href: "/backup", icon: Database },
+            { name: PAGE_TITLES["/settings"], href: "/settings", icon: Settings, hidden: isDootask },
+            { name: PAGE_TITLES["/help"], href: "/help", icon: HelpCircle },
           ],
         },
       ]
@@ -97,13 +98,13 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
           category: "我的功能",
           items: [
             {
-              name: "考核管理",
+              name: PAGE_TITLES["/evaluations"],
               href: "/evaluations",
               icon: FileText,
               badge: unreadEvaluations > 0 ? unreadEvaluations : undefined,
             },
             {
-              name: "邀请评分",
+              name: PAGE_TITLES["/invitations"],
               href: "/invitations",
               icon: MessageSquare,
               badge: unreadInvitations > 0 ? unreadInvitations : undefined,
@@ -113,8 +114,8 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
         {
           category: "系统功能",
           items: [
-            { name: "系统设置", href: "/settings", icon: Settings },
-            { name: "帮助中心", href: "/help", icon: HelpCircle },
+            { name: PAGE_TITLES["/settings"], href: "/settings", icon: Settings },
+            { name: PAGE_TITLES["/help"], href: "/help", icon: HelpCircle },
           ],
         },
       ]
@@ -175,7 +176,7 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
         {/* 电脑上标题和胶囊同一条中线 */}
         <div className="flex items-start justify-between pl-6 pr-2 lg:pr-6 py-4 lg:pt-[var(--capsule-top)] lg:justify-start flex-shrink-0">
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-lg leading-8 font-semibold text-sidebar-foreground">KPI考核系统</h1>
+            <h1 className="text-lg leading-8 font-semibold text-sidebar-foreground">{APP_TITLE}</h1>
             {currentUser && (
               <div className="text-sm text-text-2 flex items-center gap-2">
                 <div>{[currentUser.name, currentUser.department?.name].filter(Boolean).join(" - ")}</div>
@@ -230,10 +231,11 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
   )
 }
 
-// 移动端头部：和胶囊同一条中线，上下留空一致，右边让开胶囊（app/globals.css 的 .app-header-bar）
+// 移动端头部：显示当前页面名（正文不再重复标题），和胶囊同一条中线，上下留空一致，右边让开胶囊（app/globals.css 的 .app-header-bar）
 export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const { unreadEvaluations, unreadInvitations } = useUnreadContext()
   const unread = unreadEvaluations + unreadInvitations
+  const title = usePageTitle()
   return (
     <div className="lg:hidden flex-shrink-0 pt-[var(--capsule-top)] pb-[calc(var(--capsule-top)_-_var(--safe-area-top))]">
       <div className="app-header-bar flex min-h-[var(--capsule-height)] items-center gap-1">
@@ -245,7 +247,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
             </span>
           )}
         </Button>
-        <h1 className="truncate text-base font-semibold">KPI考核系统</h1>
+        <h1 className="truncate text-base font-semibold">{title}</h1>
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -181,14 +182,10 @@ export default function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center flex-wrap gap-4">
-        <div>
-          <h1 className="text-lg leading-8 font-semibold text-foreground">KPI模板管理</h1>
-          <p className="text-sm text-text-3">创建和管理KPI考核模板</p>
-        </div>
+      <PageHeader>
         <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="w-full sm:w-auto lg:mt-8">
+            <Button>
               <Plus className="w-4 h-4 mr-2" />
               创建模板
             </Button>
@@ -239,17 +236,16 @@ export default function TemplatesPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setTemplateDialogOpen(false)}
-                className="w-full sm:w-auto"
               >
                 取消
               </Button>
-              <Button type="submit" form="template-form" className="w-full sm:w-auto">
+              <Button type="submit" form="template-form">
                 {editingTemplate ? "更新" : "创建"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </PageHeader>
 
       <Tabs className="w-full" value={templateTabValue} onValueChange={setTemplateTabValue}>
         <TabsList className="gap-1 mb-2 max-w-full overflow-x-auto justify-start">

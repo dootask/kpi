@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -258,11 +259,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 页面标题 */}
-      <div>
-        <h1 className="text-lg leading-8 font-semibold text-foreground">系统设置</h1>
-        <p className="text-sm text-text-3">管理您的个人偏好和系统配置</p>
-      </div>
+      <PageHeader />
 
       {/* 主要内容区域 */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">

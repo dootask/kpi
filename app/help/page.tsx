@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useEffect, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -1344,11 +1345,7 @@ export default function HelpPage() {
 
   return (
     <div className="space-y-6">
-      {/* 页面标题 */}
-      <div>
-        <h1 className="text-lg leading-8 font-semibold text-foreground">帮助中心</h1>
-        <p className="text-sm text-text-3">查找使用指南、常见问题和系统帮助</p>
-      </div>
+      <PageHeader />
 
       {/* 主要内容区域 */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">

@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useCallback } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -119,15 +120,10 @@ export default function DepartmentsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 响应式头部 */}
-      <div className="flex justify-between items-center flex-wrap gap-4">
-        <div>
-          <h1 className="text-lg leading-8 font-semibold text-foreground">部门管理</h1>
-          <p className="text-sm text-text-3">管理组织架构和部门信息</p>
-        </div>
+      <PageHeader>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={handleAdd} className="w-full sm:w-auto lg:mt-8">
+            <Button onClick={handleAdd}>
               <Plus className="w-4 h-4 mr-2" />
               添加部门
             </Button>
@@ -162,17 +158,16 @@ export default function DepartmentsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
-                className="w-full sm:w-auto"
               >
                 取消
               </Button>
-              <Button type="submit" form="department-form" className="w-full sm:w-auto">
+              <Button type="submit" form="department-form">
                 {editingDepartment ? "更新" : "创建"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </PageHeader>
 
       <Card>
         <CardHeader>

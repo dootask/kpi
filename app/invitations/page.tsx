@@ -1,31 +1,31 @@
 "use client"
 
+import { StatStrip } from "@/components/stat-strip"
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useRef } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import { segmentClass, segmentListClass } from "@/components/ui/controls"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
-  MessageSquare,
-  Clock,
   CheckCircle,
   XCircle,
   Eye,
   Edit2,
   Save,
   Award,
-  Star,
   Calendar,
   User,
   Building,
+  RotateCcw,
 } from "lucide-react"
 import {
   invitationApi,
@@ -38,10 +38,15 @@ import {
 import { useAppContext } from "@/lib/app-context"
 import { useUnreadContext } from "@/lib/unread-context"
 import { useNotification } from "@/lib/notification-context"
-import { generateInputPlaceholder, getPeriodValue, isUnknown, scoreInputValidation, formatScore } from "@/lib/utils"
+import { generateInputPlaceholder, getPeriodValue, isUnknown, scoreInputValidation, formatScore, cn } from "@/lib/utils"
 import { Pagination, usePagination } from "@/components/pagination"
 import { LoadingInline } from "@/components/loading"
 import { toast } from "sonner"
+
+const INVITATION_TABS = [
+  ["received", "收到的"],
+  ["sent", "发出的"],
+] as const
 
 export default function InvitationsPage() {
 const { Alert, Confirm, isTouch } = useAppContext()
@@ -475,82 +480,33 @@ const invitationQueryHandledRef = useRef(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, invitations, sentInvitations, selectedInvitation, dialogOpen, pathname])
 
+  // 概览数字：当前筛选就是这个状态时用分页总数，否则数当前页里的条数
+  const currentTotal = (activeTab === "received" ? paginationData?.total : sentPaginationData?.total) || 0
+  const countOf = (status: string) =>
+    statusFilter === status
+      ? currentTotal
+      : (activeTab === "received" ? invitations : sentInvitations).filter(inv => inv.status === status).length
+
+  const currentList = activeTab === "received" ? invitations : sentInvitations
+  const emptyText =
+    statusFilter !== "all"
+      ? "暂无符合筛选条件的邀请记录"
+      : activeTab === "received"
+        ? "暂无收到的邀请记录"
+        : "暂无发出的邀请记录"
+
   return (
     <div className="space-y-6">
-      {/* 头部 */}
-      <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-        <div>
-          <h1 className="text-lg leading-8 font-semibold text-foreground">邀请评分</h1>
-          <p className="text-sm text-text-3">查看和处理评分邀请</p>
-        </div>
-      </div>
+      <PageHeader />
 
-      {/* 统计卡片 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">总邀请数</CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">
-              {activeTab === "received" ? paginationData?.total || 0 : sentPaginationData?.total || 0}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {statusFilter === "all" ? "全部邀请" : "筛选结果"}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">
-              {activeTab === "received" ? "待处理" : "待接受"}
-            </CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">
-              {statusFilter === "pending" 
-                ? (activeTab === "received" ? paginationData?.total || 0 : sentPaginationData?.total || 0)
-                : (activeTab === "received" ? invitations : sentInvitations).filter(inv => inv.status === "pending").length
-              }
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {activeTab === "received" ? "等待接受" : "等待接受"}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">进行中</CardTitle>
-            <Star className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">
-              {statusFilter === "accepted" 
-                ? (activeTab === "received" ? paginationData?.total || 0 : sentPaginationData?.total || 0)
-                : (activeTab === "received" ? invitations : sentInvitations).filter(inv => inv.status === "accepted").length
-              }
-            </div>
-            <p className="text-xs text-muted-foreground">正在评分</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">已完成</CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">
-              {statusFilter === "completed" 
-                ? (activeTab === "received" ? paginationData?.total || 0 : sentPaginationData?.total || 0)
-                : (activeTab === "received" ? invitations : sentInvitations).filter(inv => inv.status === "completed").length
-              }
-            </div>
-            <p className="text-xs text-muted-foreground">已完成评分</p>
-          </CardContent>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          { label: statusFilter === "all" ? "全部邀请" : "筛选结果", value: currentTotal },
+          { label: activeTab === "received" ? "待处理" : "待接受", value: countOf("pending"), warn: activeTab === "received" && countOf("pending") > 0 },
+          { label: "进行中", value: countOf("accepted") },
+          { label: "已完成", value: countOf("completed") },
+        ]}
+      />
 
       {/* 错误提示 */}
       {((activeTab === "received" && error) || (activeTab === "sent" && sentError)) && (
@@ -561,60 +517,113 @@ const invitationQueryHandledRef = useRef(false)
         </div>
       )}
 
+      {/* 视图切换与筛选 */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className={cn(segmentListClass, "max-sm:w-full")}>
+          {INVITATION_TABS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={cn(segmentClass(activeTab === value), "max-sm:flex-1")}
+              onClick={() => handleTabChange(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
+          {((activeTab === "received" && loading) || (activeTab === "sent" && sentLoading)) && <LoadingInline />}
+          <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
+            <SelectTrigger className="w-auto max-sm:flex-1">
+              <SelectValue placeholder="状态筛选" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem value="pending">待接受</SelectItem>
+              <SelectItem value="accepted">进行中</SelectItem>
+              <SelectItem value="declined">已拒绝</SelectItem>
+              <SelectItem value="cancelled">已撤销</SelectItem>
+              <SelectItem value="completed">已完成</SelectItem>
+            </SelectContent>
+          </Select>
+          {statusFilter !== "all" && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="重置筛选"
+              title="重置筛选"
+              onClick={() => handleStatusFilterChange("all")}
+            >
+              <RotateCcw className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+
       {/* 邀请列表 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              邀请列表
-              {((activeTab === "received" && loading) || (activeTab === "sent" && sentLoading)) && <LoadingInline />}
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
-                <SelectTrigger className="w-auto">
-                  <SelectValue placeholder="状态筛选" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部状态</SelectItem>
-                  <SelectItem value="pending">待接受</SelectItem>
-                  <SelectItem value="accepted">进行中</SelectItem>
-                  <SelectItem value="declined">已拒绝</SelectItem>
-                  <SelectItem value="cancelled">已撤销</SelectItem>
-                  <SelectItem value="completed">已完成</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                variant="outline"
-                onClick={() => handleStatusFilterChange("all")}
-              >
-                重置筛选
-              </Button>
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* 邀请视图标签页 */}
-          <div className="mb-6">
-            <Tabs value={activeTab} onValueChange={handleTabChange}>
-              <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
-                <TabsTrigger value="received" className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-info"></span>
-                  收到的邀请
-                </TabsTrigger>
-                <TabsTrigger value="sent" className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-primary"></span>
-                  发出的邀请
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="received" className="mt-4">
-                <div className="text-sm text-muted-foreground mb-4">📩 显示别人邀请您进行评分的记录</div>
-              </TabsContent>
-              <TabsContent value="sent" className="mt-4">
-                <div className="text-sm text-muted-foreground mb-4">📤 显示您邀请别人进行评分的记录</div>
-              </TabsContent>
-            </Tabs>
+      <Card className="max-lg:py-0">
+        <CardContent className="max-lg:px-0">
+          {/* 手机：一行一条，点开看详情 */}
+          <div className="divide-y divide-separator lg:hidden">
+            {currentList.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">{emptyText}</div>
+            ) : (
+              currentList.map(invitation => (
+                <div key={invitation.id} className="flex items-center">
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left active:bg-fill-pressed"
+                    onClick={() => handleViewInvitation(invitation)}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate font-medium">
+                          {invitation.evaluation?.employee?.name || "员工已删除"}
+                        </span>
+                        {getStatusBadge(invitation.status)}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-text-3">
+                        {[
+                          activeTab === "received" ? invitation.inviter?.name : invitation.invitee?.name,
+                          invitation.evaluation?.template?.name || "模板已删除",
+                          invitation.evaluation && getPeriodValue(invitation.evaluation),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                    <span className="shrink-0 pr-4 text-xs text-text-3">
+                      {new Date(invitation.created_at).toLocaleDateString()}
+                    </span>
+                  </button>
+                  {activeTab === "received" && invitation.status === "pending" && (
+                    <div className="-ml-2 flex shrink-0 pr-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-text"
+                        aria-label="接受"
+                        onClick={() => handleAcceptInvitation(invitation.id)}
+                      >
+                        <CheckCircle className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-text-3"
+                        aria-label="拒绝"
+                        onClick={() => handleDeclineInvitation(invitation.id)}
+                      >
+                        <XCircle className="size-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
           </div>
 
+          <div className="max-lg:hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -627,17 +636,14 @@ const invitationQueryHandledRef = useRef(false)
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(activeTab === "received" ? invitations : sentInvitations).length === 0 ? (
+              {currentList.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    {statusFilter === "all" 
-                      ? (activeTab === "received" ? "暂无收到的邀请记录" : "暂无发出的邀请记录")
-                      : "暂无符合筛选条件的邀请记录"
-                    }
+                    {emptyText}
                   </TableCell>
                 </TableRow>
               ) : (
-                (activeTab === "received" ? invitations : sentInvitations).map(invitation => (
+                currentList.map(invitation => (
                   <TableRow key={invitation.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -720,6 +726,7 @@ const invitationQueryHandledRef = useRef(false)
               )}
             </TableBody>
           </Table>
+          </div>
 
           {/* 分页组件 */}
           {((activeTab === "received" && paginationData) || (activeTab === "sent" && sentPaginationData)) && (

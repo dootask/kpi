@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useCallback } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -113,13 +114,7 @@ export default function BackupPage() {
 
   return (
     <div className="space-y-6">
-      {/* 响应式头部 */}
-      <div className="flex justify-between items-center flex-wrap gap-4">
-        <div>
-          <h1 className="text-lg leading-8 font-semibold text-foreground">备份还原</h1>
-          <p className="text-sm text-text-3">管理和维护系统数据库备份</p>
-        </div>
-      </div>
+      <PageHeader />
 
       {/* 创建备份卡片 */}
       <Card>

@@ -1,5 +1,7 @@
 "use client"
 
+import { StatStrip } from "@/components/stat-strip"
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useCallback } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -27,10 +29,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import {
-  TrendingUp,
-  Users,
   Award,
-  Target,
   BarChart3,
   PieChart as PieChartIcon,
   LineChart as LineChartIcon,
@@ -184,20 +183,8 @@ export default function StatisticsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center flex-wrap gap-4">
-        <div>
-          <h1 className="text-lg leading-8 font-semibold text-foreground">统计分析</h1>
-          <p className="text-sm text-text-3">
-            绩效考核数据分析与报告 - {selectedYear}年
-            {selectedPeriod === "monthly"
-              ? `${selectedMonth}月`
-              : selectedPeriod === "quarterly"
-              ? `第${selectedQuarter}季度`
-              : "全年"}
-            数据
-          </p>
-        </div>
-        <div className="flex items-center flex-wrap gap-2 lg:mt-8">
+      <PageHeader>
+        <>
           <Select
             value={selectedPeriod}
             onValueChange={value => {
@@ -262,57 +249,24 @@ export default function StatisticsPage() {
             <Download className="w-4 h-4 mr-2" />
             导出报告
           </Button>
-        </div>
-      </div>
+        </>
+      </PageHeader>
 
-      {/* 总体统计卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">总员工数</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{dashboardStats?.total_employees || 0}</div>
-            <p className="text-xs text-muted-foreground">活跃员工数量</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">总考核数</CardTitle>
-            <Award className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{dashboardStats?.total_evaluations || 0}</div>
-            <p className="text-xs text-muted-foreground">累计考核项目</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">完成率</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {dashboardStats?.total_evaluations
+      <StatStrip
+        items={[
+          { label: "员工", value: dashboardStats?.total_employees || 0 },
+          { label: "考核总数", value: dashboardStats?.total_evaluations || 0 },
+          {
+            label: "完成率",
+            value: `${
+              dashboardStats?.total_evaluations
                 ? Math.round((dashboardStats.completed_evaluations / dashboardStats.total_evaluations) * 100)
-                : 0}
-              %
-            </div>
-            <p className="text-xs text-muted-foreground">考核完成比例</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">平均分</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{dashboardStats ? formatScore(dashboardStats.average_score) : 0}</div>
-            <p className="text-xs text-muted-foreground">总体平均得分</p>
-          </CardContent>
-        </Card>
-      </div>
+                : 0
+            }%`,
+          },
+          { label: "平均分", value: dashboardStats ? formatScore(dashboardStats.average_score) : 0 },
+        ]}
+      />
 
       {/* 数据分析图表 */}
       <Tabs defaultValue="departments" className="space-y-4">

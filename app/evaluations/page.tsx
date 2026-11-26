@@ -1,8 +1,11 @@
 "use client"
 
+import { StatStrip } from "@/components/stat-strip"
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { segmentClass, segmentListClass } from "@/components/ui/controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,10 +20,6 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   Plus,
   Eye,
-  Award,
-  CheckCircle,
-  Clock,
-  Star,
   Edit2,
   Save,
   MessageCircle,
@@ -28,6 +27,7 @@ import {
   Globe,
   Trash2,
   RefreshCcw,
+  RotateCcw,
   Loader2,
   XCircle,
   Zap,
@@ -56,12 +56,26 @@ import { useAuth } from "@/lib/auth-context"
 import { useAppContext } from "@/lib/app-context"
 import { useUnreadContext } from "@/lib/unread-context"
 import { useNotification } from "@/lib/notification-context"
-import { generateInputPlaceholder, getPeriodValue, isUnknown, scoreInputValidation, formatScore } from "@/lib/utils"
+import { generateInputPlaceholder, getPeriodValue, isUnknown, scoreInputValidation, formatScore, cn } from "@/lib/utils"
 import { EmployeeCombobox, EmployeeSelector } from "@/components/employee-selector"
 import { Pagination, usePagination } from "@/components/pagination"
 import { LoadingInline } from "@/components/loading"
 import { toast } from "sonner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+
+const VIEW_TABS = [
+  ["my", "我的"],
+  ["team", "团队"],
+  ["all", "全部"],
+] as const
+
+const INACTIVE_STATUS_LABELS: Record<string, string> = {
+  pending: "待自评",
+  self_evaluated: "待主管评估",
+  manager_evaluated: "待HR审核",
+  pending_confirm: "待确认",
+  completed: "已完成",
+}
 
 // 计算上个月和对应年份的函数
 const getLastMonth = () => {
@@ -1774,19 +1788,42 @@ export default function EvaluationsPage() {
     return null // 验证通过
   }
 
+  const emptyText =
+    viewTab === "my"
+      ? "您暂无考核记录"
+      : viewTab === "team"
+        ? isHR
+          ? currentUser?.department_id
+            ? "暂无团队考核数据"
+            : "您尚未设置所属部门，暂无法查看团队绩效"
+          : "暂无团队考核数据（当前暂无下属或团队考核记录）"
+        : "暂无考核数据"
+
+  const renderStatus = (evaluation: (typeof getFilteredEvaluations)[number]) => (
+    <>
+      {evaluation.employee?.is_active === false ? (
+        <Badge variant="secondary" className="bg-fill text-text-2">
+          {INACTIVE_STATUS_LABELS[evaluation.status] ?? "未知状态"}
+        </Badge>
+      ) : (
+        getStatusBadge(evaluation.status)
+      )}
+      {(evaluation.has_objection || (evaluation.objection_reason && evaluation.status === "pending_confirm")) && (
+        <span className="flex shrink-0 items-center gap-1 text-xs text-warning-text">
+          <span aria-hidden="true">⚠️</span> 异议
+        </span>
+      )}
+    </>
+  )
+
   return (
     <div className="space-y-6">
-      {/* 响应式头部 */}
-      <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-        <div>
-          <h1 className="text-lg leading-8 font-semibold text-foreground">考核管理</h1>
-          <p className="text-sm text-text-3">管理员工绩效考核流程</p>
-        </div>
+      <PageHeader>
         {isHR && (
-          <div className="flex flex-wrap gap-2 w-full sm:w-auto lg:mt-8">
+          <>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="w-full sm:w-auto">
+              <Button>
                 <Plus className="w-4 h-4 mr-2" />
                 创建考核
               </Button>
@@ -1902,11 +1939,10 @@ export default function EvaluationsPage() {
                   type="button"
                   variant="outline"
                   onClick={() => setDialogOpen(false)}
-                  className="w-full sm:w-auto"
                 >
                   取消
                 </Button>
-                <Button type="submit" form="evaluation-create-form" className="w-full sm:w-auto">
+                <Button type="submit" form="evaluation-create-form">
                   创建
                 </Button>
               </DialogFooter>
@@ -1915,7 +1951,6 @@ export default function EvaluationsPage() {
             <Button
               variant="outline"
               onClick={handleQuickCreateOpen}
-              className="w-full sm:w-auto"
             >
               <Zap className="w-4 h-4 mr-2" />
               一键创建
@@ -1988,55 +2023,18 @@ export default function EvaluationsPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-          </div>
+          </>
         )}
-      </div>
+      </PageHeader>
 
-      {/* 统计卡片 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">总评估数</CardTitle>
-            <Award className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">{statsData?.total ?? 0}</div>
-            <p className="text-xs text-muted-foreground">全部考核项目</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">待处理</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">{statsData?.pending ?? 0}</div>
-            <p className="text-xs text-muted-foreground">需要处理的考核</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">已完成</CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">{statsData?.completed ?? 0}</div>
-            <p className="text-xs text-muted-foreground">已完成的考核</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-medium">平均分</CardTitle>
-            <Star className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">
-              {statsData?.avgScore ? formatScore(statsData.avgScore) : 0}
-            </div>
-            <p className="text-xs text-muted-foreground">总体考核平均分</p>
-          </CardContent>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          { label: "考核总数", value: statsData?.total ?? 0 },
+          { label: "待处理", value: statsData?.pending ?? 0, warn: (statsData?.pending ?? 0) > 0 },
+          { label: "已完成", value: statsData?.completed ?? 0 },
+          { label: "平均分", value: statsData?.avgScore ? formatScore(statsData.avgScore) : 0 },
+        ]}
+      />
 
       {/* 错误提示 */}
       {error && (
@@ -2045,91 +2043,123 @@ export default function EvaluationsPage() {
         </div>
       )}
 
-      {/* 评估列表 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              考核列表
-              {loading && <LoadingInline />}
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-auto">
-                  <SelectValue placeholder="状态筛选" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部状态</SelectItem>
-                  <SelectItem value="pending">等待自评</SelectItem>
-                  <SelectItem value="self_evaluated">等待主管评估</SelectItem>
-                  <SelectItem value="manager_evaluated">等待HR审核</SelectItem>
-                  <SelectItem value="pending_confirm">等待确认</SelectItem>
-                  <SelectItem value="completed">已完成</SelectItem>
-                </SelectContent>
-              </Select>
-              {(viewTab === "team" || viewTab === "all") && (
-                <EmployeeCombobox
-                  value={employeeFilter}
-                  onValueChange={setEmployeeFilter}
-                  placeholder="员工筛选"
-                  className="min-w-24 justify-between"
-                  includeInactive={isHR}
-                  limitToDepartmentId={viewTab === "team" && isHR ? currentUser?.department_id : undefined}
-                  limitToManagerId={viewTab === "team" && isManager ? currentUser?.id : undefined}
-                  disabled={viewTab === "team" && isHR && !currentUser?.department_id}
-                />
-              )}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setStatusFilter("all")
-                  setEmployeeFilter("all")
-                  resetPagination()
-                }}
+      {/* 视图切换与筛选 */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(isManager || isHR) && (
+          <div className={cn(segmentListClass, "max-sm:w-full")}>
+            {VIEW_TABS.filter(([value]) => isHR || value !== "all").map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={cn(segmentClass(viewTab === value), "max-sm:flex-1")}
+                onClick={() => handleTabChange(value)}
               >
-                重置筛选
-              </Button>
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* 绩效视图Tab */}
-          {(isManager || isHR) && (
-            <div className="mb-6">
-              <Tabs value={viewTab} onValueChange={value => handleTabChange(value as "my" | "team" | "all")}>
-                <TabsList className={`grid w-full ${isHR ? "grid-cols-3 lg:w-[520px]" : "grid-cols-2 lg:w-[400px]"}`}>
-                  <TabsTrigger value="my" className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-info"></span>
-                    我的绩效
-                  </TabsTrigger>
-                  <TabsTrigger value="team" className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-primary"></span>
-                    团队绩效
-                  </TabsTrigger>
-                  {isHR && (
-                    <TabsTrigger value="all" className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-violet"></span>
-                      全部绩效
-                    </TabsTrigger>
-                  )}
-                </TabsList>
-                <TabsContent value="my" className="mt-4">
-                  <div className="text-sm text-muted-foreground mb-4">📊 显示您个人的考核记录和绩效状况</div>
-                </TabsContent>
-                <TabsContent value="team" className="mt-4">
-                  <div className="text-sm text-muted-foreground mb-4">
-                    {isHR ? "👥 显示您所在部门的考核记录" : "👥 显示您管理团队的考核记录"}
-                  </div>
-                </TabsContent>
-                {isHR && (
-                  <TabsContent value="all" className="mt-4">
-                    <div className="text-sm text-muted-foreground mb-4">🌐 显示全公司所有员工的考核记录</div>
-                  </TabsContent>
-                )}
-              </Tabs>
-            </div>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
+          {loading && <LoadingInline />}
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-auto max-sm:flex-1">
+              <SelectValue placeholder="状态筛选" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem value="pending">等待自评</SelectItem>
+              <SelectItem value="self_evaluated">等待主管评估</SelectItem>
+              <SelectItem value="manager_evaluated">等待HR审核</SelectItem>
+              <SelectItem value="pending_confirm">等待确认</SelectItem>
+              <SelectItem value="completed">已完成</SelectItem>
+            </SelectContent>
+          </Select>
+          {(viewTab === "team" || viewTab === "all") && (
+            <EmployeeCombobox
+              value={employeeFilter}
+              onValueChange={setEmployeeFilter}
+              placeholder="员工筛选"
+              className="min-w-24 justify-between max-sm:flex-1"
+              includeInactive={isHR}
+              limitToDepartmentId={viewTab === "team" && isHR ? currentUser?.department_id : undefined}
+              limitToManagerId={viewTab === "team" && isManager ? currentUser?.id : undefined}
+              disabled={viewTab === "team" && isHR && !currentUser?.department_id}
+            />
           )}
+          {(statusFilter !== "all" || employeeFilter !== "all") && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="重置筛选"
+                  onClick={() => {
+                    setStatusFilter("all")
+                    setEmployeeFilter("all")
+                    resetPagination()
+                  }}
+                >
+                  <RotateCcw className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>重置筛选</TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+      </div>
 
+      {/* 评估列表 */}
+      <Card className="max-lg:py-0">
+        <CardContent className="max-lg:px-0">
+          {/* 手机：一行一条，点开看详情 */}
+          <div className="divide-y divide-separator lg:hidden">
+            {getFilteredEvaluations.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">{emptyText}</div>
+            ) : (
+              getFilteredEvaluations.map(evaluation => (
+                <div
+                  key={evaluation.id}
+                  className={cn("flex items-center", evaluation.employee_id === currentUser?.id && "bg-info-soft")}
+                >
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left active:bg-fill-pressed"
+                    onClick={() => handleViewDetails(evaluation)}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate font-medium">{evaluation.employee?.name}</span>
+                        {renderStatus(evaluation)}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-text-3">
+                        {[
+                          evaluation.employee?.is_active === false ? "已离职" : evaluation.employee?.department?.name,
+                          evaluation.template?.name,
+                          getPeriodValue(evaluation),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                    <div className="pr-4 text-lg font-semibold tabular-nums">{formatScore(evaluation.total_score)}</div>
+                  </button>
+                  {isHR && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="mr-2 -ml-2 text-text-3"
+                      aria-label="删除"
+                      onClick={() => handleDelete(evaluation.id)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="max-lg:hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -2146,15 +2176,7 @@ export default function EvaluationsPage() {
               {getFilteredEvaluations.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                    {viewTab === "my"
-                      ? "您暂无考核记录"
-                      : viewTab === "team"
-                        ? isHR
-                          ? currentUser?.department_id
-                            ? "暂无团队考核数据"
-                            : "您尚未设置所属部门，暂无法查看团队绩效"
-                          : "暂无团队考核数据（当前暂无下属或团队考核记录）"
-                        : "暂无考核数据"}
+                    {emptyText}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -2194,35 +2216,7 @@ export default function EvaluationsPage() {
                       <div className="text-lg font-semibold">{formatScore(evaluation.total_score)}</div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        {evaluation.employee?.is_active === false ? (
-                          (() => {
-                            const getStatusLabel = (status: string) => {
-                              switch (status) {
-                                case "pending": return "待自评"
-                                case "self_evaluated": return "待主管评估"
-                                case "manager_evaluated": return "待HR审核"
-                                case "pending_confirm": return "待确认"
-                                case "completed": return "已完成"
-                                default: return "未知状态"
-                              }
-                            }
-                            return (
-                              <Badge variant="secondary" className="text-text-2 bg-fill">
-                                {getStatusLabel(evaluation.status)}
-                              </Badge>
-                            )
-                          })()
-                        ) : (
-                          getStatusBadge(evaluation.status)
-                        )}
-                        {(evaluation.has_objection ||
-                          (evaluation.objection_reason && evaluation.status === "pending_confirm")) && (
-                          <span className="text-xs text-warning-text flex items-center gap-1">
-                            <span aria-hidden="true">⚠️</span> 异议
-                          </span>
-                        )}
-                      </div>
+                      <div className="flex items-center gap-2">{renderStatus(evaluation)}</div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end space-x-2">
@@ -2241,6 +2235,7 @@ export default function EvaluationsPage() {
               )}
             </TableBody>
           </Table>
+          </div>
 
           {/* 分页组件 */}
           {paginationData && (

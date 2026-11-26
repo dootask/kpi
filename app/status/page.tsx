@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/page-header"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -143,13 +144,12 @@ export default function TestNotificationsPage() {
 
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg leading-8 font-semibold text-foreground">实时通知测试</h1>
+      <PageHeader>
         <Badge variant={isConnected ? "default" : "destructive"}>
           {isConnected ? <Wifi className="w-4 h-4 mr-1" /> : <WifiOff className="w-4 h-4 mr-1" />}
           {isConnected ? "已连接" : "未连接"}
         </Badge>
-      </div>
+      </PageHeader>
 
       {/* 连接状态卡片 */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
