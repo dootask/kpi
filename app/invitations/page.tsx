@@ -341,15 +341,15 @@ const invitationQueryHandledRef = useRef(false)
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return <Badge variant="outline" className="text-yellow-600 border-yellow-600 dark:text-yellow-400 dark:border-yellow-400">待接受</Badge>
+        return <Badge variant="outline" className="text-warning-text bg-warning-soft">待接受</Badge>
       case "accepted":
-        return <Badge variant="outline" className="text-blue-600 border-blue-600 dark:text-blue-400 dark:border-blue-400">进行中</Badge>
+        return <Badge variant="outline" className="text-info-text bg-info-soft">进行中</Badge>
       case "declined":
-        return <Badge variant="outline" className="text-red-600 border-red-600 dark:text-red-400 dark:border-red-400">已拒绝</Badge>
+        return <Badge variant="outline" className="text-danger-text bg-danger-soft">已拒绝</Badge>
       case "cancelled":
-        return <Badge variant="outline" className="text-gray-600 border-gray-600 dark:text-gray-400 dark:border-gray-400">已撤销</Badge>
+        return <Badge variant="outline" className="text-text-2 bg-fill">已撤销</Badge>
       case "completed":
-        return <Badge variant="outline" className="text-green-600 border-green-600 dark:text-green-400 dark:border-green-400">已完成</Badge>
+        return <Badge variant="outline" className="text-primary-text bg-primary-soft">已完成</Badge>
       default:
         return <Badge variant="outline">未知状态</Badge>
     }
@@ -480,8 +480,8 @@ const invitationQueryHandledRef = useRef(false)
       {/* 头部 */}
       <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">邀请评分</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">查看和处理评分邀请</p>
+          <h1 className="text-lg leading-8 font-semibold text-foreground">邀请评分</h1>
+          <p className="text-sm text-text-3">查看和处理评分邀请</p>
         </div>
       </div>
 
@@ -554,8 +554,8 @@ const invitationQueryHandledRef = useRef(false)
 
       {/* 错误提示 */}
       {((activeTab === "received" && error) || (activeTab === "sent" && sentError)) && (
-        <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg p-4">
-          <div className="text-red-800 dark:text-red-200 text-sm">
+        <div className="bg-danger-soft rounded-lg p-4">
+          <div className="text-danger-text text-sm">
             ⚠️ {activeTab === "received" ? error : sentError}
           </div>
         </div>
@@ -598,11 +598,11 @@ const invitationQueryHandledRef = useRef(false)
             <Tabs value={activeTab} onValueChange={handleTabChange}>
               <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
                 <TabsTrigger value="received" className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                  <span className="w-2 h-2 rounded-full bg-info"></span>
                   收到的邀请
                 </TabsTrigger>
                 <TabsTrigger value="sent" className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                  <span className="w-2 h-2 rounded-full bg-primary"></span>
                   发出的邀请
                 </TabsTrigger>
               </TabsList>
@@ -751,15 +751,15 @@ const invitationQueryHandledRef = useRef(false)
               <DialogBody className="flex-1 space-y-4 -mx-6 px-6 pb-2" ref={detailsRef}>
                 {/* 基本信息 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="bg-muted/50 p-3 rounded">
+                  <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">评估对象</Label>
                     <p className="text-sm font-medium">{selectedInvitation.evaluation?.employee?.name}</p>
                   </div>
-                  <div className="bg-muted/50 p-3 rounded">
+                  <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">考核模板</Label>
                     <p className="text-sm font-medium">{selectedInvitation.evaluation?.template?.name}</p>
                   </div>
-                  <div className="bg-muted/50 p-3 rounded">
+                  <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">邀请状态</Label>
                     <div className="mt-1">{getStatusBadge(selectedInvitation.status)}</div>
                   </div>
@@ -767,18 +767,18 @@ const invitationQueryHandledRef = useRef(false)
 
                 {/* 邀请消息 */}
                 {selectedInvitation.message && (
-                  <div className="bg-blue-50/50 dark:bg-blue-950/50 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
-                    <Label className="text-sm text-blue-800 dark:text-blue-100 font-medium">邀请消息</Label>
-                    <p className="text-sm text-blue-700 dark:text-blue-200 mt-1">{selectedInvitation.message}</p>
+                  <div className="bg-info-soft p-4 rounded-lg">
+                    <Label className="text-sm text-info-text font-medium">邀请消息</Label>
+                    <p className="text-sm text-info-text mt-1">{selectedInvitation.message}</p>
                   </div>
                 )}
 
                 {/* 评分区域 */}
                 {selectedInvitation.status === "accepted" && (
                   <div className="space-y-4">
-                    <div className="bg-green-50/50 dark:bg-green-950/50 p-4 rounded-lg border border-green-200 dark:border-green-800">
-                      <h4 className="font-medium text-green-800 dark:text-green-100 mb-2">📝 评分指导</h4>
-                      <ul className="text-sm text-green-700 dark:text-green-200 space-y-1">
+                    <div className="bg-primary-soft p-4 rounded-lg">
+                      <h4 className="font-medium text-primary-text mb-2">📝 评分指导</h4>
+                      <ul className="text-sm text-primary-text space-y-1">
                         <li>• 请根据您对该员工的了解进行客观评分</li>
                         <li>• 在评价说明中详细描述您的评分依据</li>
                         <li>• 完成所有项目评分后，点击&quot;完成评分&quot;提交</li>
@@ -786,15 +786,15 @@ const invitationQueryHandledRef = useRef(false)
                     </div>
 
                     {/* 评分进度 */}
-                    <div className="bg-gray-50/50 dark:bg-gray-950/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800">
-                      <h4 className="font-medium text-gray-800 dark:text-gray-100 mb-2">📊 评分进度</h4>
+                    <div className="bg-fill p-4 rounded-lg">
+                      <h4 className="font-medium text-foreground mb-2">📊 评分进度</h4>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-700 dark:text-gray-200">
+                        <span className="text-sm text-text-2">
                           已完成 {invitationScores.filter(s => !isUnknown(s.score)).length} / {invitationScores.length} 项
                         </span>
-                        <div className="flex-1 mx-4 bg-gray-200 dark:bg-gray-800 rounded-full h-2">
+                        <div className="flex-1 mx-4 bg-fill-strong rounded-full h-2">
                           <div
-                            className="bg-blue-600 dark:bg-blue-400 h-2 rounded-full transition-all duration-300"
+                            className="bg-info h-2 rounded-full transition-all duration-300"
                             style={{
                               width: `${invitationScores.length > 0
                                   ? (invitationScores.filter(s => !isUnknown(s.score)).length / invitationScores.length) * 100
@@ -803,7 +803,7 @@ const invitationQueryHandledRef = useRef(false)
                             }}
                           />
                         </div>
-                        <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
+                        <span className="text-sm font-medium text-foreground">
                           {invitationScores.length > 0
                             ? Math.round(
                               (invitationScores.filter(s => !isUnknown(s.score)).length / invitationScores.length) * 100
@@ -816,7 +816,7 @@ const invitationQueryHandledRef = useRef(false)
 
                     {/* 评分项目 */}
                     {invitationScores.map(score => (
-                      <Card key={score.id} className="border" data-score-id={score.id}>
+                      <Card key={score.id} className="bg-fill" data-score-id={score.id}>
                         <CardContent className="px-4 py-3">
                           <div className="space-y-3">
                             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
@@ -828,7 +828,7 @@ const invitationQueryHandledRef = useRef(false)
                                 <p className="text-sm text-muted-foreground">满分：{isUnknown(score.item?.max_score) ? "-" : formatScore(score.item?.max_score as number)}</p>
                               </div>
                               <div className="text-center">
-                                <div className="text-2xl font-bold text-blue-600">
+                                <div className="text-2xl font-bold text-info-text">
                                   {isUnknown(score.score) ? "-" : formatScore(score.score as number)}
                                 </div>
                                 <div className="text-sm text-muted-foreground">当前评分</div>
@@ -838,7 +838,7 @@ const invitationQueryHandledRef = useRef(false)
                             {/* 评分区域 */}
                             <div className="flex items-center justify-between">
                               <div className="flex-1">
-                                <div className="text-sm text-muted-foreground bg-muted/50 p-2 rounded">
+                                <div className="text-sm text-muted-foreground bg-fill p-2 rounded">
                                   {score.comment || "暂无评价说明"}
                                 </div>
                               </div>
@@ -918,26 +918,26 @@ const invitationQueryHandledRef = useRef(false)
                 {/* 已完成评分的结果显示 */}
                 {selectedInvitation.status === "completed" && (
                   <div className="space-y-4">
-                    <div className="bg-green-50/50 dark:bg-green-950/50 p-4 rounded-lg border border-green-200 dark:border-green-800">
-                      <h4 className="font-medium text-green-800 dark:text-green-100 mb-2">✅ 评分已完成</h4>
-                      <p className="text-sm text-green-700 dark:text-green-200">
+                    <div className="bg-primary-soft p-4 rounded-lg">
+                      <h4 className="font-medium text-primary-text mb-2">✅ 评分已完成</h4>
+                      <p className="text-sm text-primary-text">
                         您已完成对该员工的评分，感谢您的参与！
                       </p>
                     </div>
 
                     {/* 评分结果展示 */}
-                    <div className="bg-gray-50/50 dark:bg-gray-950/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800">
-                      <h4 className="font-medium text-gray-800 dark:text-gray-100 mb-3">📊 评分结果</h4>
+                    <div className="bg-fill p-4 rounded-lg">
+                      <h4 className="font-medium text-foreground mb-3">📊 评分结果</h4>
                       <div className="space-y-3">
                         {invitationScores.map(score => (
-                          <div key={score.id} className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded border">
+                          <div key={score.id} className="flex items-center justify-between p-3 bg-fill rounded-lg">
                             <div className="flex-1">
                               <div className="font-medium text-sm">{score.item?.name}</div>
                               <div className="text-xs text-muted-foreground mt-1">
                                 {score.comment || "暂无评价说明"}
                               </div>
                             </div>
-                            <div className="text-lg font-semibold text-blue-600">
+                            <div className="text-lg font-semibold text-info-text">
                               {isUnknown(score.score) ? "-" : formatScore(score.score as number)} / {isUnknown(score.item?.max_score) ? "-" : formatScore(score.item?.max_score as number)}
                             </div>
                           </div>
@@ -945,8 +945,8 @@ const invitationQueryHandledRef = useRef(false)
                       </div>
                       <div className="mt-4 pt-3 border-t">
                         <div className="flex items-center justify-between">
-                          <span className="font-medium text-gray-800 dark:text-gray-100">总分：</span>
-                          <span className="text-2xl font-bold text-blue-600">
+                          <span className="font-medium text-foreground">总分：</span>
+                          <span className="text-2xl font-bold text-info-text">
                             {formatScore(invitationScores.reduce((acc, s) => acc + (s.score ?? 0), 0))}
                           </span>
                         </div>

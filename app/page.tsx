@@ -52,8 +52,8 @@ export default function Dashboard() {
       {/* 响应式头部 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">仪表板</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">欢迎使用KPI绩效考核系统</p>
+          <h1 className="text-lg leading-8 font-semibold text-foreground">仪表板</h1>
+          <p className="text-sm text-text-3">欢迎使用KPI绩效考核系统</p>
         </div>
       </div>
 
@@ -168,7 +168,7 @@ export default function Dashboard() {
                 {stats.recent_evaluations.slice(0, 5).map(evaluation => (
                   <div
                     key={evaluation.id}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 bg-muted/50 rounded-lg space-y-2 sm:space-y-0"
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 bg-fill rounded-lg space-y-2 sm:space-y-0"
                   >
                     <div className="flex-1 sm:w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2 truncate">
@@ -204,7 +204,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Link href="/evaluations">
-              <div className="flex items-center justify-between p-3 bg-blue-50/80 dark:bg-blue-950/50 rounded-lg hover:bg-blue-100/80 dark:hover:bg-blue-950/70 transition-colors cursor-pointer">
+              <div className="flex items-center justify-between p-3 bg-info-soft rounded-lg hover:opacity-80 transition-colors cursor-pointer">
                 <div className="flex-1">
                   <p className="font-medium">考核管理</p>
                   <p className="text-sm text-muted-foreground">创建和管理员工KPI评估</p>
@@ -216,7 +216,7 @@ export default function Dashboard() {
               </div>
             </Link>
             <Link href="/templates">
-              <div className="flex items-center justify-between p-3 bg-green-50/80 dark:bg-green-950/50 rounded-lg hover:bg-green-100/80 dark:hover:bg-green-950/70 transition-colors cursor-pointer">
+              <div className="flex items-center justify-between p-3 bg-primary-soft rounded-lg hover:opacity-80 transition-colors cursor-pointer">
                 <div className="flex-1">
                   <p className="font-medium">KPI模板</p>
                   <p className="text-sm text-muted-foreground">创建和管理KPI考核模板</p>
@@ -227,7 +227,7 @@ export default function Dashboard() {
               </div>
             </Link>
             <Link href="/statistics">
-              <div className="flex items-center justify-between p-3 bg-purple-50/80 dark:bg-purple-950/50 rounded-lg hover:bg-purple-100/80 dark:hover:bg-purple-950/70 transition-colors cursor-pointer">
+              <div className="flex items-center justify-between p-3 bg-violet-soft rounded-lg hover:opacity-80 transition-colors cursor-pointer">
                 <div className="flex-1">
                   <p className="font-medium">统计分析</p>
                   <p className="text-sm text-muted-foreground">查看绩效统计和分析报告</p>
@@ -238,7 +238,7 @@ export default function Dashboard() {
               </div>
             </Link>
             <Link href="/employees">
-              <div className="flex items-center justify-between p-3 bg-orange-50/80 dark:bg-orange-950/50 rounded-lg hover:bg-orange-100/80 dark:hover:bg-orange-950/70 transition-colors cursor-pointer">
+              <div className="flex items-center justify-between p-3 bg-warning-soft rounded-lg hover:opacity-80 transition-colors cursor-pointer">
                 <div className="flex-1">
                   <p className="font-medium">员工管理</p>
                   <p className="text-sm text-muted-foreground">管理员工信息和组织架构</p>

@@ -124,7 +124,7 @@ export default function RegisterPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center">
-              {!allowRegistration && <UserX className="w-5 h-5 mr-2 text-red-500" />}
+              {!allowRegistration && <UserX className="w-5 h-5 mr-2 text-danger-text" />}
               {allowRegistration ? "注册账户" : "注册暂不开放"}
             </CardTitle>
             <CardDescription>

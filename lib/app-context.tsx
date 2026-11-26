@@ -63,35 +63,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     switch (status) {
       case "pending":
         return (
-          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+          <Badge variant="outline" className="text-warning-text bg-warning-soft">
             <Clock className="w-3 h-3 mr-1" />
             待自评
           </Badge>
         )
       case "self_evaluated":
         return (
-          <Badge variant="outline" className="text-blue-600 border-blue-600">
+          <Badge variant="outline" className="text-info-text bg-info-soft">
             <FileText className="w-3 h-3 mr-1" />
             待主管评估
           </Badge>
         )
       case "manager_evaluated":
         return (
-          <Badge variant="outline" className="text-purple-600 border-purple-600">
+          <Badge variant="outline" className="text-violet-text bg-violet-soft">
             <Eye className="w-3 h-3 mr-1" />
             待HR审核
           </Badge>
         )
       case "pending_confirm":
         return (
-          <Badge variant="outline" className="text-pink-600 border-pink-600">
+          <Badge variant="outline" className="text-danger-text bg-danger-soft">
             <Star className="w-3 h-3 mr-1" />
             待确认
           </Badge>
         )
       case "completed":
         return (
-          <Badge variant="outline" className="text-green-600 border-green-600">
+          <Badge variant="outline" className="text-primary-text bg-primary-soft">
             <CheckCircle className="w-3 h-3 mr-1" />
             已完成
           </Badge>

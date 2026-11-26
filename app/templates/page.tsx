@@ -183,8 +183,8 @@ export default function TemplatesPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">KPI模板管理</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">创建和管理KPI考核模板</p>
+          <h1 className="text-lg leading-8 font-semibold text-foreground">KPI模板管理</h1>
+          <p className="text-sm text-text-3">创建和管理KPI考核模板</p>
         </div>
         <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
           <DialogTrigger asChild>
@@ -271,7 +271,7 @@ export default function TemplatesPage() {
               {loading ? (
                 <LoadingInline className="py-8" message="加载中..." />
               ) : templates.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">暂无模板数据</div>
+                <div className="text-center py-8 text-text-3">暂无模板数据</div>
               ) : (
                 <Table>
                   <TableHeader>
@@ -408,7 +408,7 @@ export default function TemplatesPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="mb-4 p-4 bg-muted/50 rounded-lg">
+                <div className="mb-4 p-4 bg-fill rounded-lg">
                   <h3 className="text-sm font-medium mb-2 text-foreground">模板说明</h3>
                   <ul className="text-sm space-y-1 text-muted-foreground">
                     <li>• 当前模板: <span className="font-semibold">{selectedTemplate.name}</span></li>
@@ -417,7 +417,7 @@ export default function TemplatesPage() {
                   </ul>
                 </div>
                 {items.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">暂无KPI项目，请点击&quot;添加项目&quot;创建</div>
+                  <div className="text-center py-8 text-text-3">暂无KPI项目，请点击&quot;添加项目&quot;创建</div>
                 ) : (
                   <Table>
                     <TableHeader>

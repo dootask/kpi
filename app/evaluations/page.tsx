@@ -1779,8 +1779,8 @@ export default function EvaluationsPage() {
       {/* 响应式头部 */}
       <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">考核管理</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">管理员工绩效考核流程</p>
+          <h1 className="text-lg leading-8 font-semibold text-foreground">考核管理</h1>
+          <p className="text-sm text-text-3">管理员工绩效考核流程</p>
         </div>
         {isHR && (
           <div className="flex flex-wrap gap-2 w-full sm:w-auto lg:mt-8">
@@ -2040,8 +2040,8 @@ export default function EvaluationsPage() {
 
       {/* 错误提示 */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="text-red-800 text-sm">⚠️ {error}</div>
+        <div className="bg-danger-soft rounded-lg p-4">
+          <div className="text-danger-text text-sm">⚠️ {error}</div>
         </div>
       )}
 
@@ -2099,16 +2099,16 @@ export default function EvaluationsPage() {
               <Tabs value={viewTab} onValueChange={value => handleTabChange(value as "my" | "team" | "all")}>
                 <TabsList className={`grid w-full ${isHR ? "grid-cols-3 lg:w-[520px]" : "grid-cols-2 lg:w-[400px]"}`}>
                   <TabsTrigger value="my" className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                    <span className="w-2 h-2 rounded-full bg-info"></span>
                     我的绩效
                   </TabsTrigger>
                   <TabsTrigger value="team" className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                    <span className="w-2 h-2 rounded-full bg-primary"></span>
                     团队绩效
                   </TabsTrigger>
                   {isHR && (
                     <TabsTrigger value="all" className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+                      <span className="w-2 h-2 rounded-full bg-violet"></span>
                       全部绩效
                     </TabsTrigger>
                   )}
@@ -2161,7 +2161,7 @@ export default function EvaluationsPage() {
                 getFilteredEvaluations.map(evaluation => (
                   <TableRow
                     key={evaluation.id}
-                    className={evaluation.employee_id === currentUser?.id ? "bg-blue-50/30 dark:bg-blue-950/20" : ""}
+                    className={evaluation.employee_id === currentUser?.id ? "bg-info-soft" : ""}
                   >
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
@@ -2169,8 +2169,8 @@ export default function EvaluationsPage() {
                           <span 
                             className={`w-2 h-2 rounded-full flex-shrink-0 ${
                               evaluation.employee_id === currentUser?.id 
-                                ? "bg-blue-500" 
-                                : "bg-gray-300 dark:bg-gray-600"
+                                ? "bg-info" 
+                                : "bg-fill-strong"
                             }`}
                             title={evaluation.employee_id === currentUser?.id ? "我的未完成评估" : "未完成评估"}
                           ></span>
@@ -2208,7 +2208,7 @@ export default function EvaluationsPage() {
                               }
                             }
                             return (
-                              <Badge variant="secondary" className="text-gray-600 border-gray-600 bg-gray-100">
+                              <Badge variant="secondary" className="text-text-2 bg-fill">
                                 {getStatusLabel(evaluation.status)}
                               </Badge>
                             )
@@ -2218,7 +2218,7 @@ export default function EvaluationsPage() {
                         )}
                         {(evaluation.has_objection ||
                           (evaluation.objection_reason && evaluation.status === "pending_confirm")) && (
-                          <span className="text-xs text-orange-600 flex items-center gap-1">
+                          <span className="text-xs text-warning-text flex items-center gap-1">
                             <span aria-hidden="true">⚠️</span> 异议
                           </span>
                         )}
@@ -2271,19 +2271,19 @@ export default function EvaluationsPage() {
               <DialogBody className="flex-1 space-y-4 -mx-6 px-6 pb-2">
                 {/* 基本信息卡片 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-muted/50 p-3 rounded">
+                  <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">员工姓名</Label>
                     <p className="text-sm font-medium">{selectedEvaluation.employee?.name}</p>
                   </div>
-                  <div className="bg-muted/50 p-3 rounded">
+                  <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">考核模板</Label>
                     <p className="text-sm font-medium">{selectedEvaluation.template?.name}</p>
                   </div>
-                  <div className="bg-muted/50 p-3 rounded">
+                  <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">考核周期</Label>
                     <p className="text-sm font-medium">{getPeriodValue(selectedEvaluation)}</p>
                   </div>
-                  <div className="bg-muted/50 p-3 rounded flex flex-col gap-2">
+                  <div className="bg-fill p-3 rounded flex flex-col gap-2">
                     {/* 当前状态 */}
                     <div className="flex justify-between items-center">
                       <Label className="text-sm text-muted-foreground">当前状态</Label>
@@ -2302,20 +2302,20 @@ export default function EvaluationsPage() {
                         (getStatusProgress(selectedEvaluation.status).step /
                           getStatusProgress(selectedEvaluation.status).total) *
                         100
-                      let colorClass = "bg-gray-300"
+                      let colorClass = "bg-fill-strong"
                       if (percent >= 100) {
-                        colorClass = "bg-green-600"
+                        colorClass = "bg-primary"
                       } else if (percent >= 75) {
-                        colorClass = "bg-blue-500"
+                        colorClass = "bg-info"
                       } else if (percent >= 50) {
-                        colorClass = "bg-yellow-400"
+                        colorClass = "bg-warning"
                       } else if (percent >= 25) {
-                        colorClass = "bg-orange-400"
+                        colorClass = "bg-warning"
                       } else {
-                        colorClass = "bg-red-400"
+                        colorClass = "bg-danger"
                       }
                       return (
-                        <div className="w-full h-2 rounded-full bg-muted relative overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-fill relative overflow-hidden">
                           <div
                             className={`${colorClass} h-2 rounded-full transition-all duration-300`}
                             style={{ width: `${percent}%` }}
@@ -2345,9 +2345,9 @@ export default function EvaluationsPage() {
                     {/* 自评指导和进度信息 */}
                     {canPerformAction(selectedEvaluation, "self") && (
                       <div className="space-y-4">
-                        <div className="bg-blue-50/80 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                          <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">📝 自评指导</h4>
-                          <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                        <div className="bg-info-soft rounded-lg p-4">
+                          <h4 className="font-medium text-info-text mb-2">📝 自评指导</h4>
+                          <ul className="text-sm text-info-text space-y-1">
                             <li>• 请根据本期间的实际工作表现进行客观评分</li>
                             <li>• 请在评价说明中详细描述您的工作亮点和改进计划</li>
                             <li>• 完成所有项目评分后，点击&quot;完成自评&quot;提交</li>
@@ -2355,15 +2355,15 @@ export default function EvaluationsPage() {
                         </div>
 
                         {/* 评分进度 */}
-                        <div className="bg-green-50/80 dark:bg-green-950/50 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                          <h4 className="font-medium text-green-900 dark:text-green-100 mb-2">📊 评分进度</h4>
+                        <div className="bg-primary-soft rounded-lg p-4">
+                          <h4 className="font-medium text-primary-text mb-2">📊 评分进度</h4>
                           <div className="flex items-center justify-between">
-                            <span className="text-sm text-green-800 dark:text-green-200">
+                            <span className="text-sm text-primary-text">
                               已完成 {scores.filter(s => !isUnknown(s.self_score)).length} / {scores.length} 项
                             </span>
-                            <div className="flex-1 mx-4 bg-green-200 dark:bg-green-800 rounded-full h-2">
+                            <div className="flex-1 mx-4 bg-surface rounded-full h-2">
                               <div
-                                className="bg-green-600 dark:bg-green-400 h-2 rounded-full transition-all duration-300"
+                                className="bg-primary h-2 rounded-full transition-all duration-300"
                                 style={{
                                   width: `${
                                     scores.length > 0
@@ -2374,7 +2374,7 @@ export default function EvaluationsPage() {
                                 }}
                               />
                             </div>
-                            <span className="text-sm font-medium text-green-900 dark:text-green-100">
+                            <span className="text-sm font-medium text-primary-text">
                               {scores.length > 0
                                 ? Math.round(
                                     (scores.filter(s => !isUnknown(s.self_score)).length / scores.length) * 100
@@ -2390,9 +2390,9 @@ export default function EvaluationsPage() {
                     {/* 上级评分指导信息 */}
                     {canPerformAction(selectedEvaluation, "manager") && (
                       <div className="space-y-4">
-                        <div className="bg-purple-50/80 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
-                          <h4 className="font-medium text-purple-900 dark:text-purple-100 mb-2">👔 上级评分指导</h4>
-                          <ul className="text-sm text-purple-800 dark:text-purple-200 space-y-1">
+                        <div className="bg-violet-soft rounded-lg p-4">
+                          <h4 className="font-medium text-violet-text mb-2">👔 上级评分指导</h4>
+                          <ul className="text-sm text-violet-text space-y-1">
                             <li>• 请结合员工的自评内容和实际工作表现进行评分</li>
                             <li>• 评分应客观公正，既要认可成绩，也要指出不足</li>
                             <li>• 在评价说明中提供具体的改进建议和发展方向</li>
@@ -2401,26 +2401,26 @@ export default function EvaluationsPage() {
                         </div>
 
                         {/* 评分对比和进度 */}
-                        <div className="bg-orange-50/80 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                          <h4 className="font-medium text-orange-900 dark:text-orange-100 mb-2">📈 评分对比</h4>
+                        <div className="bg-warning-soft rounded-lg p-4">
+                          <h4 className="font-medium text-warning-text mb-2">📈 评分对比</h4>
                           <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
-                              <span className="text-orange-800 dark:text-orange-200">员工自评总分：</span>
-                              <span className="font-semibold text-orange-900 dark:text-orange-100">
+                              <span className="text-warning-text">员工自评总分：</span>
+                              <span className="font-semibold text-warning-text">
                                 {formatScore(scores.reduce((acc, score) => acc + (score.self_score ?? 0), 0))} 分
                               </span>
                             </div>
                             <div>
-                              <span className="text-orange-800 dark:text-orange-200">主管评分进度：</span>
-                              <span className="font-semibold text-orange-900 dark:text-orange-100">
+                              <span className="text-warning-text">主管评分进度：</span>
+                              <span className="font-semibold text-warning-text">
                                 {scores.filter(s => !isUnknown(s.manager_score)).length} / {scores.length} 项
                               </span>
                             </div>
                           </div>
                           <div className="mt-3">
                             <div className="flex items-center justify-between mb-1">
-                              <span className="text-xs text-orange-700 dark:text-orange-300">主管评分完成度</span>
-                              <span className="text-xs font-medium text-orange-900 dark:text-orange-100">
+                              <span className="text-xs text-warning-text">主管评分完成度</span>
+                              <span className="text-xs font-medium text-warning-text">
                                 {scores.length > 0
                                   ? Math.round(
                                       (scores.filter(s => !isUnknown(s.manager_score)).length /
@@ -2431,9 +2431,9 @@ export default function EvaluationsPage() {
                                 %
                               </span>
                             </div>
-                            <div className="w-full bg-orange-200 dark:bg-orange-800 rounded-full h-2">
+                            <div className="w-full bg-surface rounded-full h-2">
                               <div
-                                className="bg-orange-600 dark:bg-orange-400 h-2 rounded-full transition-all duration-300"
+                                className="bg-warning h-2 rounded-full transition-all duration-300"
                                 style={{
                                   width: `${
                                     scores.length > 0
@@ -2453,9 +2453,9 @@ export default function EvaluationsPage() {
                     {/* HR审核指导信息 */}
                     {canPerformAction(selectedEvaluation, "hr") && (
                       <div className="space-y-4">
-                        <div className="bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-lg p-4">
-                          <h4 className="font-medium text-indigo-900 dark:text-indigo-100 mb-2">🔍 HR审核指导</h4>
-                          <ul className="text-sm text-indigo-800 dark:text-indigo-200 space-y-1">
+                        <div className="bg-info-soft rounded-lg p-4">
+                          <h4 className="font-medium text-info-text mb-2">🔍 HR审核指导</h4>
+                          <ul className="text-sm text-info-text space-y-1">
                         {performanceRuleEnabled && (
                           <li>• 已启用绩效规则，提交审核时系统会自动按配置计算HR评分</li>
                         )}
@@ -2468,12 +2468,12 @@ export default function EvaluationsPage() {
                         </div>
 
                         {/* HR审核总结 */}
-                        <div className="bg-muted/50 border rounded-lg p-4">
+                        <div className="bg-fill border rounded-lg p-4">
                           <h4 className="font-medium text-foreground mb-3">📊 评分汇总分析</h4>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                             <div className="bg-card p-3 rounded border">
                               <div className="text-muted-foreground">员工自评总分</div>
-                              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                              <div className="text-2xl font-bold text-info-text">
                                 {scores.reduce((acc, score) => acc + (score.self_score ?? 0), 0)}
                               </div>
                               <div className="text-xs text-muted-foreground">
@@ -2485,7 +2485,7 @@ export default function EvaluationsPage() {
                             </div>
                             <div className="bg-card p-3 rounded border">
                               <div className="text-muted-foreground">主管评分总分</div>
-                              <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                              <div className="text-2xl font-bold text-violet-text">
                                 {scores.reduce((acc, score) => acc + (score.manager_score ?? 0), 0)}
                               </div>
                               <div className="text-xs text-muted-foreground">
@@ -2497,7 +2497,7 @@ export default function EvaluationsPage() {
                             </div>
                             <div className="bg-card p-3 rounded border">
                               <div className="text-muted-foreground">评分差异分析</div>
-                              <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                              <div className="text-2xl font-bold text-warning-text">
                                 {formatScore(
                                   Math.abs(
                                     scores.reduce((acc, score) => acc + (score.self_score ?? 0), 0) -
@@ -2514,8 +2514,8 @@ export default function EvaluationsPage() {
                             scores.reduce((acc, score) => acc + (score.self_score ?? 0), 0) -
                               scores.reduce((acc, score) => acc + (score.manager_score ?? 0), 0)
                                   ) > 10 && (
-                            <div className="mt-3 p-3 bg-yellow-50/80 dark:bg-yellow-950/50 border border-yellow-200 dark:border-yellow-800 rounded">
-                              <div className="text-sm text-yellow-800 dark:text-yellow-200">
+                            <div className="mt-3 p-3 bg-warning-soft rounded">
+                              <div className="text-sm text-warning-text">
                                 ⚠️ <strong>注意：</strong>
                                 员工自评与主管评分存在较大差异，建议重点关注并在最终评分中做出合理调整。
                               </div>
@@ -2528,9 +2528,9 @@ export default function EvaluationsPage() {
                     {/* 邀请评分功能 */}
                     {canPerformAction(selectedEvaluation, "invite") && (
                       <div className="space-y-4">
-                        <div className="bg-purple-50/80 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
+                        <div className="bg-violet-soft rounded-lg p-4">
                           <div className="flex items-center justify-between mb-3">
-                            <h4 className="font-medium text-purple-900 dark:text-purple-100">🤝 邀请评分</h4>
+                            <h4 className="font-medium text-violet-text">🤝 邀请评分</h4>
                             {isHR && selectedEvaluation?.status !== "completed" && (
                               <Dialog open={invitationDialogOpen} onOpenChange={setInvitationDialogOpen}>
                                 <DialogTrigger asChild>
@@ -2546,15 +2546,15 @@ export default function EvaluationsPage() {
                                   <DialogBody className="space-y-4">
                                     {/* 已邀请人员提示 */}
                                     {invitations.length > 0 && (
-                                      <div className="bg-blue-50/50 dark:bg-blue-950/50 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
-                                        <div className="text-sm text-blue-800 dark:text-blue-200 mb-2">
+                                      <div className="bg-info-soft p-3 rounded-lg">
+                                        <div className="text-sm text-info-text mb-2">
                                           已邀请 {invitations.length} 人：
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                           {invitations.map(invitation => (
                                             <span
                                               key={invitation.id}
-                                              className="text-xs px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded"
+                                              className="text-xs px-2 py-1 bg-info-soft text-info-text rounded"
                                             >
                                               {invitation.invitee?.name}
                                             </span>
@@ -2613,13 +2613,13 @@ export default function EvaluationsPage() {
                           {/* 邀请列表 */}
                           {invitations.length > 0 ? (
                             <div className="space-y-2">
-                              <div className="text-sm text-purple-800 dark:text-purple-200">
+                              <div className="text-sm text-violet-text">
                                 已邀请 {invitations.length} 人进行评分
                               </div>
                               {invitations.map(invitation => (
                                 <div
                                   key={invitation.id}
-                                  className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded border"
+                                  className="flex items-center justify-between p-3 bg-fill rounded-lg"
                                 >
                                   <div className="flex items-center space-x-3">
                                     <div>
@@ -2632,27 +2632,27 @@ export default function EvaluationsPage() {
                                   <div className="flex items-center space-x-2">
                                     <div className="text-xs">
                                       {invitation.status === "pending" && (
-                                        <span className="px-2 py-1 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 rounded-full">
+                                        <span className="px-2 py-1 bg-warning-soft text-warning-text rounded-full">
                                           待接受
                                         </span>
                                       )}
                                       {invitation.status === "accepted" && (
-                                        <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full">
+                                        <span className="px-2 py-1 bg-info-soft text-info-text rounded-full">
                                           已接受
                                         </span>
                                       )}
                                       {invitation.status === "declined" && (
-                                        <span className="px-2 py-1 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full">
+                                        <span className="px-2 py-1 bg-danger-soft text-danger-text rounded-full">
                                           已拒绝
                                         </span>
                                       )}
                                       {invitation.status === "cancelled" && (
-                                        <span className="px-2 py-1 bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 rounded-full">
+                                        <span className="px-2 py-1 bg-fill text-foreground rounded-full">
                                           已撤销
                                         </span>
                                       )}
                                       {invitation.status === "completed" && (
-                                        <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded-full">
+                                        <span className="px-2 py-1 bg-primary-soft text-primary-text rounded-full">
                                           已完成
                                         </span>
                                       )}
@@ -2665,7 +2665,7 @@ export default function EvaluationsPage() {
                                           variant="ghost"
                                           size="sm"
                                           onClick={() => handleCancelInvitation(invitation.id)}
-                                          className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
+                                          className="h-6 w-6 p-0 text-danger-text hover:text-danger-text"
                                         >
                                           <XCircle className="w-3 h-3" />
                                         </Button>
@@ -2675,7 +2675,7 @@ export default function EvaluationsPage() {
                                           variant="ghost"
                                           size="sm"
                                           onClick={() => handleReinvite(invitation.id)}
-                                          className="h-6 w-6 p-0 text-blue-500 hover:text-blue-700"
+                                          className="h-6 w-6 p-0 text-info-text hover:text-info-text"
                                         >
                                           <RefreshCcw className="w-3 h-3" />
                                         </Button>
@@ -2686,7 +2686,7 @@ export default function EvaluationsPage() {
                                           variant="ghost"
                                           size="sm"
                                           onClick={() => handleDeleteInvitation(invitation.id)}
-                                          className="h-6 w-6 p-0 text-gray-500 hover:text-gray-700"
+                                          className="h-6 w-6 p-0 text-text-3 hover:text-foreground"
                                         >
                                           <Trash2 className="w-3 h-3" />
                                         </Button>
@@ -2697,7 +2697,7 @@ export default function EvaluationsPage() {
                               ))}
                             </div>
                           ) : (
-                            <div className="text-sm text-purple-800 dark:text-purple-200">
+                            <div className="text-sm text-violet-text">
                               暂无邀请评分，点击&quot;邀请评分&quot;按钮来邀请同事为此评估提供意见
                             </div>
                           )}
@@ -2712,8 +2712,8 @@ export default function EvaluationsPage() {
                        invitations.some(inv => inv.invitee_id === currentUser?.id))) && (
                       <div className="space-y-4">
                         {Object.keys(invitationScores).length > 0 && (
-                          <div className="bg-gray-50/80 dark:bg-gray-950/50 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
-                            <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-3">📊 邀请评分结果</h4>
+                          <div className="bg-fill rounded-lg p-4">
+                            <h4 className="font-medium text-foreground mb-3">📊 邀请评分结果</h4>
                             <div className="space-y-4">
                               {Object.entries(invitationScores).map(([invitationId, scores]) => {
                                 const invitation = invitations.find(inv => inv.id === parseInt(invitationId))
@@ -2725,7 +2725,7 @@ export default function EvaluationsPage() {
                                   <div key={invitationId} className="border rounded-lg p-3 bg-card">
                                     <div className="flex items-center justify-between mb-2">
                                       <div className="font-medium text-sm">{invitation.invitee?.name} 的评分</div>
-                                      <div className="text-lg font-semibold text-blue-600 dark:text-blue-400">
+                                      <div className="text-lg font-semibold text-info-text">
                                         {formatScore(totalScore)} 分
                                       </div>
                                     </div>
@@ -2758,7 +2758,7 @@ export default function EvaluationsPage() {
                           </div>
                         )}
                         {Object.keys(invitationScores).length === 0 && invitations.length > 0 && (
-                          <div className="text-sm text-muted-foreground text-center py-4 bg-gray-50/80 dark:bg-gray-950/50 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
+                          <div className="text-sm text-muted-foreground text-center py-4 bg-fill rounded-lg p-4">
                             暂无已完成的邀请评分结果
                           </div>
                         )}
@@ -2766,7 +2766,7 @@ export default function EvaluationsPage() {
                     )}
 
                     {scores.map(score => (
-                      <Card key={score.id} role="score-item" data-score-id={score.id} className="border">
+                      <Card key={score.id} role="score-item" data-score-id={score.id} className="bg-fill">
                         <CardContent className="px-4 py-2">
                           <div className="space-y-4">
                             {/* 项目信息 */}
@@ -2779,7 +2779,7 @@ export default function EvaluationsPage() {
                                 <p className="text-sm text-muted-foreground">满分：{isUnknown(score.item?.max_score) ? "-" : formatScore(score.item?.max_score as number)}</p>
                               </div>
                               <div className="text-center">
-                                <div className="text-2xl font-bold text-blue-600">
+                                <div className="text-2xl font-bold text-info-text">
                                   {isUnknown(score.final_score ?? score.hr_score ?? score.manager_score ?? score.self_score)
                                     ? "-"
                                     : formatScore((score.final_score ?? score.hr_score ?? score.manager_score ?? score.self_score) as number)}
@@ -2871,7 +2871,7 @@ export default function EvaluationsPage() {
 
                                 <div>
                                   <div className="text-sm font-medium">{isUnknown(score.self_score) ? "未评分" : formatScore(score.self_score as number)}</div>
-                                  <div className="text-sm text-muted-foreground bg-muted/50 p-2 rounded mt-1">
+                                  <div className="text-sm text-muted-foreground bg-fill p-2 rounded mt-1">
                                     {score.self_comment || "暂无说明"}
                                   </div>
                                 </div>
@@ -2927,7 +2927,7 @@ export default function EvaluationsPage() {
                                             </div>
                                             <div className="grid grid-cols-3 items-center gap-4 text-xs mt-2">
                                               <div>&nbsp;</div>
-                                              <div className="col-span-2 text-blue-600">
+                                              <div className="col-span-2 text-info-text">
                                                 <div
                                                   onClick={() => {
                                                     const scoreInput = document.getElementById(
@@ -2978,12 +2978,12 @@ export default function EvaluationsPage() {
                                       <Tooltip>
                                         <TooltipTrigger className="text-xs">⚠️</TooltipTrigger>
                                         <TooltipContent>
-                                          <p className="text-amber-600">⚠️ 主管评分为系统自动填入，该员工无直属主管</p>
+                                          <p className="text-warning-text">⚠️ 主管评分为系统自动填入，该员工无直属主管</p>
                                         </TooltipContent>
                                       </Tooltip>
                                     )}
                                   </div>
-                                  <div className="text-sm text-muted-foreground bg-muted/50 p-2 rounded mt-1">
+                                  <div className="text-sm text-muted-foreground bg-fill p-2 rounded mt-1">
                                     {score.manager_comment || "暂无说明"}
                                   </div>
                                 </div>
@@ -3039,7 +3039,7 @@ export default function EvaluationsPage() {
                                             </div>
                                             <div className="grid grid-cols-3 items-center gap-4 text-xs mt-2">
                                               <div>&nbsp;</div>
-                                              <div className="col-span-2 flex flex-col gap-1.5 text-blue-600">
+                                              <div className="col-span-2 flex flex-col gap-1.5 text-info-text">
                                                 <div
                                                   onClick={() => {
                                                     const scoreInput = document.getElementById(
@@ -3069,7 +3069,7 @@ export default function EvaluationsPage() {
                                                     <Tooltip>
                                                       <TooltipTrigger>⚠️</TooltipTrigger>
                                                       <TooltipContent>
-                                                        <p className="text-amber-600">⚠️ 主管评分为系统自动填入，该员工无直属主管</p>
+                                                        <p className="text-warning-text">⚠️ 主管评分为系统自动填入，该员工无直属主管</p>
                                                       </TooltipContent>
                                                     </Tooltip>
                                                   )}
@@ -3136,7 +3136,7 @@ export default function EvaluationsPage() {
 
                                 <div>
                                   <div className="text-sm font-medium">{isUnknown(score.hr_score) ? "未评分" : formatScore(score.hr_score as number)}</div>
-                                  <div className="text-sm text-muted-foreground bg-muted/50 p-2 rounded mt-1">
+                                  <div className="text-sm text-muted-foreground bg-fill p-2 rounded mt-1">
                                     {score.hr_comment || "暂无说明"}
                                   </div>
                                 </div>
@@ -3154,7 +3154,7 @@ export default function EvaluationsPage() {
                         <div className="text-center space-y-4">
                           <div>
                             <h3 className="text-2xl font-bold">总分统计</h3>
-                            <div className="text-4xl font-bold text-blue-600 mt-2">
+                            <div className="text-4xl font-bold text-info-text mt-2">
                               {formatScore(
                                 selectedEvaluation?.total_score !== undefined
                                   ? selectedEvaluation.total_score
@@ -3195,7 +3195,7 @@ export default function EvaluationsPage() {
                                 </div>
                                 {hasInvitations && (
                                   <div>
-                                    <div className="text-lg font-semibold text-purple-600 dark:text-purple-400">
+                                    <div className="text-lg font-semibold text-violet-text">
                                       {formatScore(invitationTotalScore)}
                                     </div>
                                     <div className="text-sm text-muted-foreground">
@@ -3232,23 +3232,23 @@ export default function EvaluationsPage() {
                     {/* 异议状态显示 */}
                     {(selectedEvaluation?.has_objection ||
                       (selectedEvaluation?.objection_reason && selectedEvaluation.status === "pending_confirm")) && (
-                      <Card className="border-orange-200 dark:border-orange-800">
+                      <Card className="">
                         <CardContent className="p-4">
                           <div className="space-y-3">
                             <div className="flex items-center gap-2">
-                              <h3 className="text-lg font-semibold text-orange-600 dark:text-orange-400">
+                              <h3 className="text-lg font-semibold text-warning-text">
                                 {selectedEvaluation?.has_objection ? "异议处理中" : "异议已处理，待确认"}
                               </h3>
-                              <Badge variant="outline" className="text-xs border-orange-300 text-orange-600">
+                              <Badge variant="outline" className="text-xs text-warning-text">
                                 {selectedEvaluation?.has_objection ? "待HR处理" : "待员工确认"}
                               </Badge>
                             </div>
                             {selectedEvaluation.objection_reason && (
-                              <div className="bg-orange-50 dark:bg-orange-950/50 rounded-lg p-3 border border-orange-200 dark:border-orange-800">
-                                <Label className="text-sm font-medium text-orange-900 dark:text-orange-100 mb-2 block">
+                              <div className="bg-warning-soft rounded-lg p-3">
+                                <Label className="text-sm font-medium text-warning-text mb-2 block">
                                   员工异议原因：
                                 </Label>
-                                <p className="text-sm text-orange-800 dark:text-orange-200 whitespace-pre-wrap">
+                                <p className="text-sm text-warning-text whitespace-pre-wrap">
                                   {selectedEvaluation.objection_reason}
                                 </p>
                               </div>
@@ -3284,16 +3284,16 @@ export default function EvaluationsPage() {
                               </Badge>
                             </div>
                             {selectedEvaluation.objection_reason && (
-                              <div className="bg-orange-50 dark:bg-orange-950/50 rounded-lg p-3 border border-orange-200 dark:border-orange-800">
-                                <Label className="text-sm font-medium text-orange-900 dark:text-orange-100 mb-2 block">
+                              <div className="bg-warning-soft rounded-lg p-3">
+                                <Label className="text-sm font-medium text-warning-text mb-2 block">
                                   员工异议原因：
                                 </Label>
-                                <p className="text-sm text-orange-800 dark:text-orange-200 whitespace-pre-wrap">
+                                <p className="text-sm text-warning-text whitespace-pre-wrap">
                                   {selectedEvaluation.objection_reason}
                                 </p>
                               </div>
                             )}
-                            <div className="bg-muted/50 rounded-lg p-3 border">
+                            <div className="bg-fill rounded-lg p-3 border">
                               <p className="text-sm text-foreground whitespace-pre-wrap">
                                 {selectedEvaluation.final_comment}
                               </p>
@@ -3342,7 +3342,7 @@ export default function EvaluationsPage() {
                       <CardContent>
                         {/* 添加评论表单 */}
                         {isAddingComment && (
-                          <div className="space-y-4 mb-4 p-4 bg-muted/50 rounded-lg">
+                          <div className="space-y-4 mb-4 p-4 bg-fill rounded-lg">
                             <div className="flex flex-col gap-2">
                               <Label htmlFor="newComment">评论内容</Label>
                               <Textarea
@@ -3350,7 +3350,7 @@ export default function EvaluationsPage() {
                                 placeholder="请输入您的评论..."
                                 value={newComment}
                                 onChange={e => setNewComment(e.target.value)}
-                                className="mt-1 min-h-[100px] bg-background"
+                                className="mt-1 min-h-[100px]"
                               />
                             </div>
                             <div className="flex items-center space-x-2">
@@ -3359,7 +3359,7 @@ export default function EvaluationsPage() {
                                 id="newPrivate"
                                 checked={newCommentPrivate}
                                 onChange={e => setNewCommentPrivate(e.target.checked)}
-                                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                className="size-4 accent-primary"
                               />
                               <Label htmlFor="newPrivate" className="text-sm">
                                 仅自己可见
@@ -3447,7 +3447,7 @@ export default function EvaluationsPage() {
                                             id={`edit-private-${comment.id}`}
                                             checked={editingCommentPrivate}
                                             onChange={e => setEditingCommentPrivate(e.target.checked)}
-                                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                            className="size-4 accent-primary"
                                           />
                                           <Label htmlFor={`edit-private-${comment.id}`} className="text-sm">
                                             仅自己可见
@@ -3591,14 +3591,14 @@ export default function EvaluationsPage() {
             <DialogTitle>提出异议</DialogTitle>
           </DialogHeader>
           <DialogBody className="space-y-4 py-4">
-            <div className="bg-yellow-50 dark:bg-yellow-950/50 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
-              <p className="text-sm text-yellow-800 dark:text-yellow-200">
+            <div className="bg-warning-soft rounded-lg p-3">
+              <p className="text-sm text-warning-text">
                 ⚠️ 提交异议后将无法撤回或修改，请谨慎填写。
               </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="submit-objection-reason">
-                异议原因 <span className="text-red-500">*</span>
+                异议原因 <span className="text-danger-text">*</span>
               </Label>
               <Textarea
                 id="submit-objection-reason"
@@ -3642,11 +3642,11 @@ export default function EvaluationsPage() {
             {selectedEvaluation && (
               <>
                 {selectedEvaluation.has_objection && selectedEvaluation.objection_reason && (
-                  <div className="bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-                    <Label className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2 block">
+                  <div className="bg-info-soft rounded-lg p-3">
+                    <Label className="text-sm font-medium text-info-text mb-2 block">
                       员工异议原因：
                     </Label>
-                    <p className="text-sm text-blue-800 dark:text-blue-200 whitespace-pre-wrap">
+                    <p className="text-sm text-info-text whitespace-pre-wrap">
                       {selectedEvaluation.objection_reason}
                     </p>
                   </div>
@@ -3657,12 +3657,12 @@ export default function EvaluationsPage() {
                     id="handle-current-score"
                     value={selectedEvaluation.total_score}
                     readOnly
-                    className="bg-muted"
+                    className="bg-fill"
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="handle-adjusted-score">
-                    调整后的最终得分 <span className="text-red-500">*</span>
+                    调整后的最终得分 <span className="text-danger-text">*</span>
                   </Label>
                   <Input
                     id="handle-adjusted-score"
@@ -3681,7 +3681,7 @@ export default function EvaluationsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="handle-objection-reason">
-                    处理原因 <span className="text-red-500">*</span>
+                    处理原因 <span className="text-danger-text">*</span>
                   </Label>
                   <Textarea
                     id="handle-objection-reason"

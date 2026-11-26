@@ -122,8 +122,8 @@ export default function DepartmentsPage() {
       {/* 响应式头部 */}
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">部门管理</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">管理组织架构和部门信息</p>
+          <h1 className="text-lg leading-8 font-semibold text-foreground">部门管理</h1>
+          <p className="text-sm text-text-3">管理组织架构和部门信息</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
@@ -198,7 +198,7 @@ export default function DepartmentsPage() {
           {loading ? (
             <LoadingInline className="py-8" message="加载中..." />
           ) : departments.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">暂无部门数据</div>
+            <div className="text-center py-8 text-text-3">暂无部门数据</div>
           ) : (
             <Table>
               <TableHeader>

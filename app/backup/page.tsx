@@ -116,8 +116,8 @@ export default function BackupPage() {
       {/* 响应式头部 */}
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">备份还原</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">管理和维护系统数据库备份</p>
+          <h1 className="text-lg leading-8 font-semibold text-foreground">备份还原</h1>
+          <p className="text-sm text-text-3">管理和维护系统数据库备份</p>
         </div>
       </div>
 
@@ -221,7 +221,7 @@ export default function BackupPage() {
                               您即将从备份文件 <strong>{backup.file_name}</strong> 恢复数据库。
                               此操作将覆盖当前所有数据，且不可撤销。
                               <br /><br />
-                              <span className="text-red-600 font-semibold">
+                              <span className="text-danger-text font-semibold">
                                 ⚠️ 请确保您了解此操作的后果！
                               </span>
                             </AlertDialogDescription>

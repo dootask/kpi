@@ -100,25 +100,25 @@ export default function HelpPage() {
         <div>
           <h4 className="font-medium mb-2">🚀 快速入门</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-fill rounded-lg">
               <h5 className="font-medium text-sm">员工用户</h5>
               <p className="text-xs text-muted-foreground mt-1">
                 登录后可查看和填写分配给自己的考核任务
               </p>
             </div>
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-fill rounded-lg">
               <h5 className="font-medium text-sm">主管用户</h5>
               <p className="text-xs text-muted-foreground mt-1">
                 可以评估下属员工的考核并提供反馈
               </p>
             </div>
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-fill rounded-lg">
               <h5 className="font-medium text-sm">HR 用户</h5>
               <p className="text-xs text-muted-foreground mt-1">
                 拥有完整的系统管理权限，可管理所有功能模块并发起邀请评分
               </p>
             </div>
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-fill rounded-lg">
               <h5 className="font-medium text-sm">被邀请评分人员</h5>
               <p className="text-xs text-muted-foreground mt-1">
                 接收邀请对同事进行评分，提供多角度的评价参考
@@ -341,7 +341,7 @@ export default function HelpPage() {
         {/* 员工角色 */}
         <div className="border rounded-lg p-4">
           <div className="flex items-center mb-3">
-            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center mr-3">
+            <div className="w-8 h-8 bg-fill rounded-full flex items-center justify-center mr-3">
               <FileText className="w-4 h-4 text-muted-foreground" />
             </div>
             <div>
@@ -389,7 +389,7 @@ export default function HelpPage() {
           </div>
         </div>
 
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">🔒 权限说明</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• 系统会根据登录用户的角色自动显示相应的功能菜单</li>
@@ -613,37 +613,37 @@ export default function HelpPage() {
         <div className="border rounded-lg p-4">
           <h4 className="font-semibold mb-3">📊 考核状态说明</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+            <div className="p-3 bg-info-soft rounded-lg">
               <div className="flex items-center mb-2">
-                <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                <div className="w-3 h-3 bg-info rounded-full mr-2"></div>
                 <span className="font-medium text-sm">等待自评</span>
               </div>
               <p className="text-xs text-muted-foreground">员工需要填写自我评价</p>
             </div>
-            <div className="p-3 bg-yellow-50 dark:bg-yellow-950 rounded-lg">
+            <div className="p-3 bg-warning-soft rounded-lg">
               <div className="flex items-center mb-2">
-                <div className="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                <div className="w-3 h-3 bg-warning rounded-full mr-2"></div>
                 <span className="font-medium text-sm">等待主管评估</span>
               </div>
               <p className="text-xs text-muted-foreground">主管需要评估员工考核</p>
             </div>
-            <div className="p-3 bg-orange-50 dark:bg-orange-950 rounded-lg">
+            <div className="p-3 bg-warning-soft rounded-lg">
               <div className="flex items-center mb-2">
-                <div className="w-3 h-3 bg-orange-500 rounded-full mr-2"></div>
+                <div className="w-3 h-3 bg-warning rounded-full mr-2"></div>
                 <span className="font-medium text-sm">等待HR审核</span>
               </div>
               <p className="text-xs text-muted-foreground">HR需要审核考核结果</p>
             </div>
-            <div className="p-3 bg-purple-50 dark:bg-purple-950 rounded-lg">
+            <div className="p-3 bg-violet-soft rounded-lg">
               <div className="flex items-center mb-2">
-                <div className="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
+                <div className="w-3 h-3 bg-violet rounded-full mr-2"></div>
                 <span className="font-medium text-sm">等待确认</span>
               </div>
               <p className="text-xs text-muted-foreground">员工需要确认最终得分</p>
             </div>
-            <div className="p-3 bg-green-50 dark:bg-green-950 rounded-lg">
+            <div className="p-3 bg-primary-soft rounded-lg">
               <div className="flex items-center mb-2">
-                <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                <div className="w-3 h-3 bg-primary rounded-full mr-2"></div>
                 <span className="font-medium text-sm">已完成</span>
               </div>
               <p className="text-xs text-muted-foreground">考核流程已全部完成</p>
@@ -653,30 +653,30 @@ export default function HelpPage() {
           <div className="mt-4">
             <h5 className="font-medium text-sm mb-3">🤝 邀请评分状态</h5>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="p-3 bg-yellow-50 dark:bg-yellow-950 rounded-lg">
+              <div className="p-3 bg-warning-soft rounded-lg">
                 <div className="flex items-center mb-2">
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                  <div className="w-3 h-3 bg-warning rounded-full mr-2"></div>
                   <span className="font-medium text-sm">待接受</span>
                 </div>
                 <p className="text-xs text-muted-foreground">邀请已发送，等待对方响应</p>
               </div>
-              <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+              <div className="p-3 bg-info-soft rounded-lg">
                 <div className="flex items-center mb-2">
-                  <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                  <div className="w-3 h-3 bg-info rounded-full mr-2"></div>
                   <span className="font-medium text-sm">进行中</span>
                 </div>
                 <p className="text-xs text-muted-foreground">邀请已接受，正在进行评分</p>
               </div>
-              <div className="p-3 bg-green-50 dark:bg-green-950 rounded-lg">
+              <div className="p-3 bg-primary-soft rounded-lg">
                 <div className="flex items-center mb-2">
-                  <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                  <div className="w-3 h-3 bg-primary rounded-full mr-2"></div>
                   <span className="font-medium text-sm">已完成</span>
                 </div>
                 <p className="text-xs text-muted-foreground">评分已完成并提交</p>
               </div>
-              <div className="p-3 bg-red-50 dark:bg-red-950 rounded-lg">
+              <div className="p-3 bg-danger-soft rounded-lg">
                 <div className="flex items-center mb-2">
-                  <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                  <div className="w-3 h-3 bg-danger rounded-full mr-2"></div>
                   <span className="font-medium text-sm">已拒绝</span>
                 </div>
                 <p className="text-xs text-muted-foreground">邀请被拒绝</p>
@@ -685,7 +685,7 @@ export default function HelpPage() {
           </div>
         </div>
 
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">💡 考核小贴士</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• 考核应该客观公正，基于具体的工作表现</li>
@@ -927,7 +927,7 @@ export default function HelpPage() {
           </div>
         </div>
 
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">👑 HR 管理建议</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• 定期检查和更新组织架构</li>
@@ -960,7 +960,7 @@ export default function HelpPage() {
         </div>
 
         {/* 快捷操作 */}
-        <div className="border rounded-lg p-4 bg-muted/25">
+        <div className="border rounded-lg p-4 bg-fill">
           <h4 className="font-semibold mb-3">⚡ 快捷操作</h4>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -1089,7 +1089,7 @@ export default function HelpPage() {
           </div>
         </div>
 
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">🔧 设置建议</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• 根据使用环境选择合适的主题模式</li>
@@ -1301,7 +1301,7 @@ export default function HelpPage() {
           </div>
         </div>
 
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">🆘 获取帮助</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• 如果问题未在此解答，请联系您的主管或 HR</li>
@@ -1346,8 +1346,8 @@ export default function HelpPage() {
     <div className="space-y-6">
       {/* 页面标题 */}
       <div>
-        <h1 className="text-3xl font-bold text-foreground">帮助中心</h1>
-        <p className="text-muted-foreground mt-2">查找使用指南、常见问题和系统帮助</p>
+        <h1 className="text-lg leading-8 font-semibold text-foreground">帮助中心</h1>
+        <p className="text-sm text-text-3">查找使用指南、常见问题和系统帮助</p>
       </div>
 
       {/* 主要内容区域 */}

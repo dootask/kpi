@@ -114,18 +114,18 @@ export default function SettingsPage() {
             <button
               type="button"
               className={cn(
-                "group flex-1 rounded-xl flex flex-col items-center p-0 overflow-hidden transition-all cursor-pointer shadow-sm hover:shadow-md",
+                "group flex-1 rounded-xl flex flex-col items-center p-0 overflow-hidden transition-all cursor-pointer",
                 theme === "light"
-                  ? "ring-1 ring-primary bg-background"
-                  : "bg-background hover:bg-muted/50"
+                  ? "ring-2 ring-primary bg-fill"
+                  : "bg-fill hover:bg-fill-hover"
               )}
               onClick={() => setTheme("light")}
               aria-label="浅色模式"
             >
               {/* 预览区 */}
               <div className="w-full h-16 flex items-center justify-center bg-white border-b border-muted">
-                <div className="w-8 h-8 rounded bg-background flex items-center justify-center">
-                  <Sun className="w-5 h-5 text-yellow-400" />
+                <div className="w-8 h-8 rounded bg-zinc-100 flex items-center justify-center">
+                  <Sun className="w-5 h-5 text-warning" />
                 </div>
               </div>
               {/* 名称区 */}
@@ -142,10 +142,10 @@ export default function SettingsPage() {
             <button
               type="button"
               className={cn(
-                "group flex-1 rounded-xl flex flex-col items-center p-0 overflow-hidden transition-all cursor-pointer shadow-sm hover:shadow-md",
+                "group flex-1 rounded-xl flex flex-col items-center p-0 overflow-hidden transition-all cursor-pointer",
                 theme === "dark"
-                  ? "ring-1 ring-primary bg-background"
-                  : "bg-background hover:bg-muted/50"
+                  ? "ring-2 ring-primary bg-fill"
+                  : "bg-fill hover:bg-fill-hover"
               )}
               onClick={() => setTheme("dark")}
               aria-label="深色模式"
@@ -153,7 +153,7 @@ export default function SettingsPage() {
               {/* 预览区 */}
               <div className="w-full h-16 flex items-center justify-center bg-zinc-900 border-b border-muted">
                 <div className="w-8 h-8 rounded bg-zinc-800 flex items-center justify-center">
-                  <Moon className="w-5 h-5 text-blue-400" />
+                  <Moon className="w-5 h-5 text-info-text" />
                 </div>
               </div>
               {/* 名称区 */}
@@ -170,10 +170,10 @@ export default function SettingsPage() {
             <button
               type="button"
               className={cn(
-                "group flex-1 rounded-xl flex flex-col items-center p-0 overflow-hidden transition-all cursor-pointer shadow-sm hover:shadow-md",
+                "group flex-1 rounded-xl flex flex-col items-center p-0 overflow-hidden transition-all cursor-pointer",
                 theme === "system"
-                  ? "ring-1 ring-primary bg-background"
-                  : "bg-background hover:bg-muted/50"
+                  ? "ring-2 ring-primary bg-fill"
+                  : "bg-fill hover:bg-fill-hover"
               )}
               onClick={() => setTheme("system")}
               aria-label="跟随系统"
@@ -181,7 +181,7 @@ export default function SettingsPage() {
               {/* 预览区 */}
               <div className="w-full h-16 flex items-center justify-center bg-gradient-to-r from-white via-zinc-900 to-white border-b border-muted">
                 <div className="w-8 h-8 rounded bg-gradient-to-br from-white via-zinc-900 to-zinc-800 flex items-center justify-center">
-                  <Monitor className="w-5 h-5 text-green-500" />
+                  <Monitor className="w-5 h-5 text-primary-text" />
                 </div>
               </div>
               {/* 名称区 */}
@@ -196,7 +196,7 @@ export default function SettingsPage() {
             </button>
           </div>
         </div>
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h3 className="text-sm font-medium mb-2 text-foreground">主题说明</h3>
           <ul className="text-sm space-y-1 text-muted-foreground">
             <li>• 浅色模式：使用亮色背景和深色文字</li>
@@ -218,7 +218,7 @@ export default function SettingsPage() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-fill rounded-lg">
           <div className="flex-1">
             <Label htmlFor="allow_registration" className="text-sm font-medium">
               允许用户注册
@@ -229,7 +229,7 @@ export default function SettingsPage() {
           </div>
           <Switch id="allow_registration" checked={allowRegistration} onCheckedChange={setAllowRegistration} />
         </div>
-        <div className="p-4 bg-muted/50 rounded-lg">
+        <div className="p-4 bg-fill rounded-lg">
           <h3 className="text-sm font-medium mb-2 text-foreground">功能说明</h3>
           <ul className="text-sm space-y-1 text-muted-foreground">
             <li>• 开启注册：用户可以通过注册页面创建新账户</li>
@@ -260,8 +260,8 @@ export default function SettingsPage() {
     <div className="space-y-6">
       {/* 页面标题 */}
       <div>
-        <h1 className="text-3xl font-bold text-foreground">系统设置</h1>
-        <p className="text-muted-foreground mt-2">管理您的个人偏好和系统配置</p>
+        <h1 className="text-lg leading-8 font-semibold text-foreground">系统设置</h1>
+        <p className="text-sm text-text-3">管理您的个人偏好和系统配置</p>
       </div>
 
       {/* 主要内容区域 */}

@@ -2,18 +2,23 @@
 
 import {
   getAppToken,
+  getCapsuleRect,
+  getPresentation,
   getSafeArea,
   getTheme,
   getUserInfo,
+  onCapsuleChange,
+  onNativeBack,
+  onPresentationChange,
   onSafeAreaChange,
   onThemeChange,
-  type SafeArea,
-  type Theme,
-  type UserInfo,
 } from "@dootask/tools"
+import type { Rect, SafeArea, Theme, UserInfo } from "@dootask/tools"
 import { createContext, useContext, useEffect, useState } from "react"
 import { authApi, settingsApi } from "./api"
 import { hosted } from "./dootask"
+import { connectBackLayers } from "./back-intercept"
+import { getCapsuleReserve, setCapsuleBottom, setSafeInsets } from "./safe-area"
 
 interface DootaskContextType {
   loading: boolean
@@ -33,10 +38,36 @@ function applyTheme(theme: Theme) {
   root.setAttribute("disable-auto-theme", theme)
 }
 
+// 安全区（px，桌面为 0）：写 CSS 变量供布局让位，并镜像给浮层 collisionPadding（见 lib/safe-area）
 function applySafeArea(area: SafeArea) {
-  const rootStyle = document.documentElement.style
-  rootStyle.setProperty("--safe-area-top", `${area.top ?? 0}px`)
-  rootStyle.setProperty("--safe-area-bottom", `${area.bottom ?? 0}px`)
+  const top = Math.max(0, Number(area.top) || 0)
+  const bottom = Math.max(0, Number(area.bottom) || 0)
+  const root = document.documentElement.style
+  root.setProperty("--safe-area-top", `${top}px`)
+  root.setProperty("--safe-area-bottom", `${bottom}px`)
+  setSafeInsets({ top, bottom })
+  root.setProperty("--capsule-reserve", `${getCapsuleReserve()}px`)
+}
+
+/** 内容和胶囊之间留的距离 */
+const CAPSULE_GAP = 12
+
+// 胶囊位置（--capsule-top 含安全区）：顶栏、页面首行据此和胶囊同一条中线、右边让开（app/globals.css）。
+// 没有胶囊（独立打开）时去掉变量，按 globals.css 的默认值排。
+function applyCapsule(rect: Rect) {
+  const root = document.documentElement.style
+  const vars = {
+    "--capsule-top": rect.top,
+    "--capsule-height": rect.height,
+    "--capsule-right": rect.right,
+    "--capsule-inset": rect.right + rect.width + CAPSULE_GAP,
+  }
+  for (const [name, value] of Object.entries(vars)) {
+    if (rect.width > 0) root.setProperty(name, `${value}px`)
+    else root.removeProperty(name)
+  }
+  setCapsuleBottom(rect.width > 0 ? rect.top + rect.height : 0)
+  root.setProperty("--capsule-reserve", `${getCapsuleReserve()}px`)
 }
 
 export function DootaskProvider({ children }: { children: React.ReactNode }) {
@@ -45,18 +76,24 @@ export function DootaskProvider({ children }: { children: React.ReactNode }) {
   const [isDootask, setIsDootask] = useState(false)
   const [dooTaskUser, setDooTaskUser] = useState<UserInfo | null>(null)
 
-  // 主题、安全区跟随 DooTask
+  // 主题、安全区、胶囊位置跟随 DooTask；开着弹层时返回键、侧滑、Esc 先关弹层（lib/back-intercept）
   useEffect(() => {
     let cancelled = false
     const offs: Array<() => void> = []
     ;(async () => {
       if (!(await hosted()) || cancelled) return
       try {
-        const [theme, area] = await Promise.all([getTheme(), getSafeArea()])
+        const [theme, area, capsule] = await Promise.all([getTheme(), getSafeArea(), getCapsuleRect()])
         if (cancelled) return
         applyTheme(theme)
         applySafeArea(area)
-        offs.push(onThemeChange(applyTheme), onSafeAreaChange(applySafeArea))
+        applyCapsule(capsule)
+        offs.push(
+          onThemeChange(applyTheme),
+          onSafeAreaChange(applySafeArea),
+          onCapsuleChange(applyCapsule),
+          connectBackLayers({ onNativeBack, onPresentationChange, getPresentation })
+        )
       } catch {
         // 取不到时保持首屏主题和 CSS 默认安全区
       }

@@ -186,8 +186,8 @@ export default function StatisticsPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">统计分析</h1>
-          <p className="text-muted-foreground mt-2">
+          <h1 className="text-lg leading-8 font-semibold text-foreground">统计分析</h1>
+          <p className="text-sm text-text-3">
             绩效考核数据分析与报告 - {selectedYear}年
             {selectedPeriod === "monthly"
               ? `${selectedMonth}月`
@@ -481,7 +481,7 @@ export default function StatisticsPage() {
                       <TableRow key={performer.name}>
                         <TableCell>
                           <div className="flex items-center">
-                            {index < 3 && <Award className="w-4 h-4 mr-1 text-yellow-500" />}
+                            {index < 3 && <Award className="w-4 h-4 mr-1 text-warning" />}
                             {index + 1}
                           </div>
                         </TableCell>

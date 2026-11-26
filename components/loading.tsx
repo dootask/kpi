@@ -25,9 +25,9 @@ export default function Loading({ message = "正在加载...", className, delay 
   if (!show) return null
 
   return (
-    <div className={cn("min-h-screen flex items-center justify-center bg-background", className)}>
+    <div className={cn("min-h-screen flex items-center justify-center", className)}>
       <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400 mx-auto mb-4"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-info mx-auto mb-4"></div>
         <p className="text-muted-foreground">{message}</p>
       </div>
     </div>

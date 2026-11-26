@@ -109,30 +109,30 @@ export default function TestNotificationsPage() {
   // 格式化消息类型
   const formatMessageType = (type: string): MessageTypeInfo => {
     const typeMap: { [key: string]: MessageTypeInfo } = {
-      connected: { label: "连接确认", icon: <CheckCircle className="w-4 h-4" />, color: "bg-green-500" },
-      heartbeat: { label: "心跳检测", icon: <Clock className="w-4 h-4" />, color: "bg-blue-500" },
-      evaluation_created: { label: "评估创建", icon: <Award className="w-4 h-4" />, color: "bg-purple-500" },
-      evaluation_updated: { label: "评估更新", icon: <Award className="w-4 h-4" />, color: "bg-purple-500" },
-      evaluation_deleted: { label: "评估删除", icon: <Award className="w-4 h-4" />, color: "bg-red-500" },
+      connected: { label: "连接确认", icon: <CheckCircle className="w-4 h-4" />, color: "bg-primary" },
+      heartbeat: { label: "心跳检测", icon: <Clock className="w-4 h-4" />, color: "bg-info" },
+      evaluation_created: { label: "评估创建", icon: <Award className="w-4 h-4" />, color: "bg-violet" },
+      evaluation_updated: { label: "评估更新", icon: <Award className="w-4 h-4" />, color: "bg-violet" },
+      evaluation_deleted: { label: "评估删除", icon: <Award className="w-4 h-4" />, color: "bg-danger" },
       evaluation_status_changed: {
         label: "评估状态变更",
         icon: <TrendingUp className="w-4 h-4" />,
-        color: "bg-orange-500",
+        color: "bg-warning",
       },
-      invitation_created: { label: "邀请创建", icon: <Users className="w-4 h-4" />, color: "bg-indigo-500" },
-      invitation_updated: { label: "邀请更新", icon: <Users className="w-4 h-4" />, color: "bg-indigo-500" },
-      invitation_deleted: { label: "邀请删除", icon: <Users className="w-4 h-4" />, color: "bg-red-500" },
+      invitation_created: { label: "邀请创建", icon: <Users className="w-4 h-4" />, color: "bg-info" },
+      invitation_updated: { label: "邀请更新", icon: <Users className="w-4 h-4" />, color: "bg-info" },
+      invitation_deleted: { label: "邀请删除", icon: <Users className="w-4 h-4" />, color: "bg-danger" },
       invitation_status_changed: {
         label: "邀请状态变更",
         icon: <MessageSquare className="w-4 h-4" />,
-        color: "bg-yellow-500",
+        color: "bg-warning",
       },
-      invited_score_updated: { label: "邀请评分更新", icon: <Star className="w-4 h-4" />, color: "bg-cyan-500" },
-      self_score_updated: { label: "自评分更新", icon: <Star className="w-4 h-4" />, color: "bg-green-500" },
-      manager_score_updated: { label: "主管评分更新", icon: <Star className="w-4 h-4" />, color: "bg-blue-500" },
-      hr_score_updated: { label: "HR评分更新", icon: <Star className="w-4 h-4" />, color: "bg-red-500" },
+      invited_score_updated: { label: "邀请评分更新", icon: <Star className="w-4 h-4" />, color: "bg-cyan" },
+      self_score_updated: { label: "自评分更新", icon: <Star className="w-4 h-4" />, color: "bg-primary" },
+      manager_score_updated: { label: "主管评分更新", icon: <Star className="w-4 h-4" />, color: "bg-info" },
+      hr_score_updated: { label: "HR评分更新", icon: <Star className="w-4 h-4" />, color: "bg-danger" },
     }
-    return typeMap[type] || { label: type, icon: <AlertCircle className="w-4 h-4" />, color: "bg-gray-500" }
+    return typeMap[type] || { label: type, icon: <AlertCircle className="w-4 h-4" />, color: "bg-text-4" }
   }
 
   useEffect(() => {
@@ -144,7 +144,7 @@ export default function TestNotificationsPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">实时通知测试</h1>
+        <h1 className="text-lg leading-8 font-semibold text-foreground">实时通知测试</h1>
         <Badge variant={isConnected ? "default" : "destructive"}>
           {isConnected ? <Wifi className="w-4 h-4 mr-1" /> : <WifiOff className="w-4 h-4 mr-1" />}
           {isConnected ? "已连接" : "未连接"}
@@ -157,9 +157,9 @@ export default function TestNotificationsPage() {
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">连接状态</CardTitle>
             {isConnected ? (
-              <CheckCircle className="h-4 w-4 text-green-500" />
+              <CheckCircle className="h-4 w-4 text-primary-text" />
             ) : (
-              <XCircle className="h-4 w-4 text-red-500" />
+              <XCircle className="h-4 w-4 text-danger-text" />
             )}
           </CardHeader>
           <CardContent>
@@ -171,7 +171,7 @@ export default function TestNotificationsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">待处理评估</CardTitle>
-            <Award className="h-4 w-4 text-blue-500" />
+            <Award className="h-4 w-4 text-info-text" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{unreadEvaluations}</div>
@@ -182,7 +182,7 @@ export default function TestNotificationsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">待处理邀请</CardTitle>
-            <Users className="h-4 w-4 text-purple-500" />
+            <Users className="h-4 w-4 text-violet-text" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{unreadInvitations}</div>
@@ -304,7 +304,7 @@ export default function TestNotificationsPage() {
                         <summary className="text-xs cursor-pointer text-muted-foreground hover:text-foreground">
                           查看详细数据
                         </summary>
-                        <pre className="text-xs mt-2 p-2 bg-muted rounded overflow-x-auto">
+                        <pre className="text-xs mt-2 p-2 bg-fill rounded overflow-x-auto">
                           {JSON.stringify(message.data, null, 2)}
                         </pre>
                       </details>

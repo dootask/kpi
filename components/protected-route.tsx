@@ -59,11 +59,11 @@ export default function ProtectedRoute({
   // 显示错误状态
   if (dooTaskError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-fill">
         <div className="text-center">
-          <AlertCircle className="w-16 h-16 mx-auto mb-4 text-red-400 animate-bounce" />
-          <h2 className="text-2xl font-semibold text-red-500 mb-2">系统异常</h2>
-          <p className="text-gray-600 mb-4">{dooTaskError}</p>
+          <AlertCircle className="w-16 h-16 mx-auto mb-4 text-danger-text animate-bounce" />
+          <h2 className="text-2xl font-semibold text-danger-text mb-2">系统异常</h2>
+          <p className="text-text-2 mb-4">{dooTaskError}</p>
           <Button onClick={() => window.location.reload()}>刷新</Button>
         </div>
       </div>

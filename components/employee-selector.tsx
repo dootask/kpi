@@ -285,7 +285,7 @@ export function EmployeeSelector({
               ) : (
                 Object.entries(groupedEmployees).map(([department, employees]) => (
                   <div key={department} className="border-b last:border-b-0">
-                    <div className="sticky top-0 bg-muted/80 border-b text-sm font-medium text-foreground">
+                    <div className="sticky top-0 bg-fill border-b text-sm font-medium text-foreground">
                       <Label className="pl-2 pr-4 py-3">
                         <Checkbox
                           checked={getDepartmentSelectionState(employees) === "all"}
@@ -310,7 +310,7 @@ export function EmployeeSelector({
                     <div className="divide-y">
                       {employees.map(employee => (
                         <Label key={employee.id} className={cn(
-                          "pl-4 pr-4 py-3 hover:bg-muted/50",
+                          "pl-4 pr-4 py-3 hover:bg-fill-hover",
                           disabledEmployeeIds.includes(employee.id) && "opacity-50"
                         )}>
                           {disabledEmployeeIds.includes(employee.id) ? (
@@ -573,7 +573,7 @@ export function EmployeeCombobox({
                         <div className="flex w-full items-center justify-between gap-2" title={option.position}>
                           <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <div className={cn("shrink-0 text-foreground truncate", value === option.id ? "text-blue-600" : "")}>{option.name}</div>
+                              <div className={cn("shrink-0 text-foreground truncate", value === option.id ? "text-info-text" : "")}>{option.name}</div>
                             </div>
                             {option.is_active === false ? (
                               <div className="text-sm text-muted-foreground/80 font-normal truncate">已离职</div>

@@ -1,143 +1,252 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
+:root {
+  /* 颜色同 DooTask 主题 token（主程序 resources/web/src/styles/tokens.css），深浅各一套；界面靠色块分层，不用边框和投影 */
+  font-family:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  /* 配色方案写在根元素上：和 DooTask 不一致时浏览器会给 iframe 铺不透明的白底，透明背景就透不出 canvas */
+  color-scheme: light;
+  --radius: 0.625rem;
+  /* 胶囊、安全区（lib/dootask-context.tsx 按 DooTask 推送写入，没有时用这里的默认值）；
+     --capsule-reserve：顶部安全区之下被胶囊占去的高度，弹窗据此避开胶囊 */
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --capsule-top: calc(var(--safe-area-top) + 8px);
+  --capsule-height: 32px;
+  --capsule-right: 16px;
+  --capsule-inset: 16px;
+  --capsule-reserve: 0px;
+  /* canvas：应用默认底色（页面不铺底，透出 DooTask 的这个颜色）；block：放在 canvas 上的色块（卡片、侧栏）；segment：分段切换选中项 */
+  --canvas: #ffffff;
+  --block: #f7f8fa;
+  --block-hover: #f0f1f4;
+  --segment: #ffffff;
+  /* surface：输入框聚焦时的底；overlay：下拉、弹窗等浮层 */
+  --surface: #ffffff;
+  --overlay: #ffffff;
+  --mask: rgba(0, 0, 0, 0.4);
+  /* fill：半透明填充（输入框、标签、按钮），叠在什么底色上都成立 */
+  --fill: rgba(8, 20, 56, 0.06);
+  --fill-hover: rgba(8, 20, 56, 0.04);
+  --fill-pressed: rgba(8, 20, 56, 0.08);
+  --fill-button: rgba(8, 20, 56, 0.09);
+  --fill-button-hover: rgba(8, 20, 56, 0.13);
+  --fill-strong: rgba(8, 20, 56, 0.17);
+  --separator: rgba(8, 20, 56, 0.06);
+  --text: #1f2329;
+  --text-2: #646a73;
+  --text-3: #8f959e;
+  --text-4: #bbbfc4;
+  --brand: #84c56a;
+  --brand-hover: #96ce80;
+  --brand-pressed: #79b461;
+  --primary-text: #347d1a;
+  --primary-soft: rgba(132, 197, 106, 0.14);
+  --warning: #f5a524;
+  --warning-text: #a05e00;
+  --warning-soft: rgba(245, 165, 36, 0.14);
+  --danger: #f04a4a;
+  --danger-hover: #f26565;
+  --danger-text: #d12c32;
+  --danger-soft: rgba(240, 74, 74, 0.1);
+  --info: #2f7ae5;
+  --info-text: #1c6bd5;
+  --info-soft: rgba(47, 122, 229, 0.1);
+  /* 主程序没有的两种色（紫、青），取自主程序仪表盘色；KPI 里用于「上级评分」等阶段 */
+  --violet: #8a63d2;
+  --violet-text: #6b4fa8;
+  --violet-soft: rgba(138, 99, 210, 0.12);
+  --cyan: #3fa89a;
+  --cyan-text: #23786d;
+  --cyan-soft: rgba(63, 168, 154, 0.12);
+  --link: #1c6bd5;
+  --input-border-hover: rgba(132, 197, 106, 0.75);
+  --input-border-focus: #84c56a;
+  --overlay-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
+  --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  /* shadcn 组件用的角色名，映射到上面的 token */
+  --background: var(--canvas);
+  --foreground: var(--text);
+  --card: var(--block);
+  --card-foreground: var(--text);
+  --popover: var(--overlay);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--fill-button);
+  --secondary-foreground: var(--text);
+  --muted: var(--fill);
+  --muted-foreground: var(--text-2);
+  --accent: var(--fill);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--separator);
+  --input: var(--fill);
+  --ring: var(--input-border-focus);
+  --chart-1: #84c56a;
+  --chart-2: #2f7ae5;
+  --chart-3: #f5a524;
+  --chart-4: #f04a4a;
+  --chart-5: #8f959e;
+  /* 侧栏：色块底，选中项用填充色 */
+  --sidebar: var(--block);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--fill);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--separator);
+  --sidebar-ring: var(--input-border-focus);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0f0f11;
+  --block: #1c1c1e;
+  --block-hover: #242426;
+  --segment: #3a3a3c;
+  --surface: #1c1c1e;
+  --overlay: #2c2c2e;
+  --mask: rgba(0, 0, 0, 0.6);
+  --fill: rgba(255, 255, 255, 0.08);
+  --fill-hover: rgba(255, 255, 255, 0.06);
+  --fill-pressed: rgba(255, 255, 255, 0.1);
+  --fill-button: rgba(255, 255, 255, 0.12);
+  --fill-button-hover: rgba(255, 255, 255, 0.16);
+  --fill-strong: rgba(255, 255, 255, 0.2);
+  --separator: rgba(255, 255, 255, 0.06);
+  --text: #f2f2f2;
+  --text-2: #aeaeb2;
+  --text-3: #98989d;
+  --text-4: #5c5c60;
+  --brand: #5e9e48;
+  --brand-hover: #6baa54;
+  --brand-pressed: #558f41;
+  --primary-text: #9ad682;
+  --primary-soft: rgba(132, 197, 106, 0.16);
+  --warning: #c98419;
+  --warning-text: #ffb340;
+  --warning-soft: rgba(255, 179, 64, 0.14);
+  --danger: #d9473f;
+  --danger-hover: #e5534b;
+  --danger-text: #ff7a72;
+  --danger-soft: rgba(240, 74, 74, 0.16);
+  --info: #3b82e8;
+  --info-text: #6aa6f5;
+  --info-soft: rgba(106, 166, 245, 0.16);
+  --violet: #9b7ae0;
+  --violet-text: #b3a1d9;
+  --violet-soft: rgba(155, 122, 224, 0.16);
+  --cyan: #4f9e93;
+  --cyan-text: #7fd0c4;
+  --cyan-soft: rgba(79, 158, 147, 0.18);
+  --link: #6aa6f5;
+  --input-border-hover: rgba(132, 197, 106, 0.6);
+  --overlay-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.5);
+  --segment-shadow: none;
+  --chart-1: #5e9e48;
+  --chart-2: #3b82e8;
+  --chart-3: #c98419;
+  --chart-4: #d9473f;
+  --chart-5: #98989d;
+}
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-}
-
-:root {
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-
-  --chart-1: oklch(0.488 0.243 264.376);  /* 紫色 */
-  --chart-2: oklch(0.696 0.17 162.48);    /* 薄荷绿 */
-  --chart-3: oklch(0.769 0.188 70.08);    /* 浅绿 */
-  --chart-4: oklch(0.627 0.265 303.9);    /* 粉紫 */
-  --chart-5: oklch(0.645 0.246 16.439);   /* 珊瑚红 */
-
-  /* Safe area insets for devices with notches or rounded corners */
-  --safe-area-top: 0px;
-  --safe-area-bottom: 0px;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-
-  --chart-1: oklch(0.646 0.222 41.116);  /* 橙色 */
-  --chart-2: oklch(0.6 0.118 184.704);    /* 青色 */
-  --chart-3: oklch(0.398 0.07 227.392);   /* 深蓝 */
-  --chart-4: oklch(0.828 0.189 84.429);   /* 黄绿 */
-  --chart-5: oklch(0.769 0.188 70.08);    /* 浅绿 */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-canvas: var(--canvas);
+  --color-block: var(--block);
+  --color-block-hover: var(--block-hover);
+  --color-segment: var(--segment);
+  --color-surface: var(--surface);
+  --color-overlay: var(--overlay);
+  --color-mask: var(--mask);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-fill-pressed: var(--fill-pressed);
+  --color-fill-button: var(--fill-button);
+  --color-fill-button-hover: var(--fill-button-hover);
+  --color-fill-strong: var(--fill-strong);
+  --color-separator: var(--separator);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-4: var(--text-4);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-pressed: var(--brand-pressed);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-violet: var(--violet);
+  --color-violet-text: var(--violet-text);
+  --color-violet-soft: var(--violet-soft);
+  --color-cyan: var(--cyan);
+  --color-cyan-text: var(--cyan-text);
+  --color-cyan-soft: var(--cyan-soft);
+  --color-link: var(--link);
+  --color-input-border-hover: var(--input-border-hover);
+  --color-input-border-focus: var(--input-border-focus);
+  --shadow-overlay: var(--overlay-shadow);
+  --shadow-segment: var(--segment-shadow);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  [data-theme="dark"] {
-    color-scheme: dark;
-  }
+  /* 不铺底色，透出 DooTask 应用的默认底色（canvas） */
   body {
-    @apply bg-background text-foreground;
+    @apply bg-transparent text-foreground;
   }
   .animate-shake {
     animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
@@ -145,8 +254,40 @@
     backface-visibility: hidden;
   }
   @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
-    20%, 40%, 60%, 80% { transform: translateX(4px); }
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+      transform: translateX(-4px);
+    }
+    20%,
+    40%,
+    60%,
+    80% {
+      transform: translateX(4px);
+    }
   }
+}
+
+/* 页面区左右边距跟胶囊走；电脑上页面首行和胶囊同一条中线，右边让开胶囊（内容最宽 80rem 居中，胶囊不伸进内容区时不加大） */
+.app-main {
+  padding-left: var(--capsule-right);
+  padding-right: var(--capsule-right);
+}
+@media (min-width: 64rem) {
+  .app-main {
+    padding-top: var(--capsule-top);
+    padding-left: 1.5rem;
+    padding-right: max(1.5rem, calc(var(--capsule-inset) - max(0px, (100vw - 16rem - 80rem) / 2)));
+  }
+}
+/* 手机顶栏：和胶囊同一条中线，右边让开胶囊 */
+.app-header-bar {
+  padding-left: var(--capsule-right);
+  padding-right: var(--capsule-inset);
 }

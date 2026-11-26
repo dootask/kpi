@@ -34,8 +34,9 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
         <Sidebar isMobileMenuOpen={isMobileMenuOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} />
 
         {/* 主内容区域 */}
-        <main className="flex-1 bg-muted/30 min-w-0 overflow-y-auto lg:pt-[var(--safe-area-top,0px)] pb-[var(--safe-area-bottom,0px)]">
-          <div className="p-4 lg:p-6">
+        {/* 主内容区：左右边距跟胶囊走，电脑上首行和胶囊同一条中线（app/globals.css 的 .app-main） */}
+        <main className="flex-1 min-w-0 overflow-y-auto pb-[var(--safe-area-bottom)]">
+          <div className="app-main pb-6 max-lg:pt-2">
             <div className="max-w-7xl mx-auto">{children}</div>
           </div>
         </main>

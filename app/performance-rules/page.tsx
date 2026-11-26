@@ -271,8 +271,8 @@ export default function PerformanceRulesPage() {
       {/* 响应式头部 */}
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">绩效规则配置</h1>
-          <p className="text-muted-foreground mt-1 sm:mt-2">
+          <h1 className="text-lg leading-8 font-semibold text-foreground">绩效规则配置</h1>
+          <p className="text-sm text-text-3">
             设置不同场景下自评、上级及邀请评分的权重比例
           </p>
         </div>
@@ -283,7 +283,7 @@ export default function PerformanceRulesPage() {
       </div>
 
       <Alert>
-        <Info className="h-4 w-4 text-sky-600" aria-hidden="true" />
+        <Info className="h-4 w-4 text-info-text" aria-hidden="true" />
         <AlertTitle>使用说明</AlertTitle>
         <AlertDescription>
           <p>请根据公司制度调整各场景下的权重百分比，并确保每个场景的合计为100%。保存后立即生效。</p>
