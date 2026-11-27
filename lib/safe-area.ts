@@ -1,6 +1,6 @@
 // 移动端安全区域（safe area）与主程序胶囊的共享状态（像素）。
 //
-// 布局让位走 CSS 变量 --safe-area-top/--safe-area-bottom/--capsule-*（见 app/globals.css，由 lib/dootask-context.tsx 写入）。
+// 布局让位走 CSS 变量 --safe-area-top/--safe-area-bottom/--capsule-*（见 app/globals.css，由 lib/host-layout.ts 写入）。
 // 但 Radix 浮层的 collisionPadding 需要的是 JS 数值（不能读 CSS 变量），所以这里再镜像一份，
 // 供 Select/Popover 等下拉避让用。
 

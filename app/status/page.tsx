@@ -71,11 +71,6 @@ export default function TestNotificationsPage() {
         period: "monthly",
         year: new Date().getFullYear(),
         month: new Date().getMonth() + 1,
-        status: "pending",
-        total_score: 0,
-        final_comment: "",
-        has_objection: false,
-        objection_reason: "",
       })
       toast.success("测试评估通知已发送")
     } catch (error) {
@@ -143,7 +138,7 @@ export default function TestNotificationsPage() {
   }, [])
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
+    <div className="space-y-6">
       <PageHeader>
         <Badge variant={isConnected ? "default" : "destructive"}>
           {isConnected ? <Wifi className="w-4 h-4 mr-1" /> : <WifiOff className="w-4 h-4 mr-1" />}

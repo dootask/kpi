@@ -113,3 +113,17 @@ export function scrollToElement(element: HTMLElement, offset: number = 0) {
     window.scrollTo({ top: element.offsetTop - offset, behavior: "smooth" })
   }
 }
+// 取接口返回的错误文案
+export function getErrorMessage(error: unknown, defaultMessage: string): string {
+  const apiError = error as { response?: { data?: { error?: string; message?: string } } }
+  return apiError.response?.data?.error || apiError.response?.data?.message || defaultMessage
+}
+
+// 考核状态的文字，按流程先后排列
+export const EVALUATION_STATUS_LABELS: Record<string, string> = {
+  pending: "待自评",
+  self_evaluated: "待主管评估",
+  manager_evaluated: "待HR审核",
+  pending_confirm: "待确认",
+  completed: "已完成",
+}

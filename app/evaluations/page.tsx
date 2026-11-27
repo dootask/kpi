@@ -5,11 +5,12 @@ import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { segmentClass, segmentListClass } from "@/components/ui/controls"
+import { segmentClass, segmentFieldClass, segmentListClass } from "@/components/ui/controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -39,7 +40,6 @@ import {
   commentApi,
   invitationApi,
   performanceRuleApi,
-  employeeApi,
   type KPIEvaluation,
   type KPIScore,
   type KPITemplate,
@@ -51,13 +51,26 @@ import {
   type EvaluationPaginatedResponse,
   type EvaluationStats,
   type PerformanceRule,
+  type Department,
+  type Person,
+  departmentApi,
 } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
 import { useAppContext } from "@/lib/app-context"
 import { useUnreadContext } from "@/lib/unread-context"
 import { useNotification } from "@/lib/notification-context"
-import { generateInputPlaceholder, getPeriodValue, isUnknown, scoreInputValidation, formatScore, cn } from "@/lib/utils"
-import { EmployeeCombobox, EmployeeSelector } from "@/components/employee-selector"
+import {
+  generateInputPlaceholder,
+  getErrorMessage,
+  getPeriodValue,
+  isUnknown,
+  scoreInputValidation,
+  formatScore,
+  cn,
+  EVALUATION_STATUS_LABELS,
+} from "@/lib/utils"
+import { EvaluatorPicker } from "@/components/evaluator-picker"
+import { EvaluationScopeFilter, MemberPicker } from "@/components/member-picker"
 import { Pagination, usePagination } from "@/components/pagination"
 import { LoadingInline } from "@/components/loading"
 import { toast } from "sonner"
@@ -68,14 +81,6 @@ const VIEW_TABS = [
   ["team", "团队"],
   ["all", "全部"],
 ] as const
-
-const INACTIVE_STATUS_LABELS: Record<string, string> = {
-  pending: "待自评",
-  self_evaluated: "待主管评估",
-  manager_evaluated: "待HR审核",
-  pending_confirm: "待确认",
-  completed: "已完成",
-}
 
 // 计算上个月和对应年份的函数
 const getLastMonth = () => {
@@ -92,6 +97,11 @@ const getLastMonth = () => {
   }
 }
 
+// 员工所在的部门（考核部门只能从这里选）
+function departmentsOf(person: Person, departments: Department[]) {
+  return departments.filter(department => person.department_ids?.includes(department.id))
+}
+
 export default function EvaluationsPage() {
   const { Alert, Confirm, getStatusBadge, isTouch } = useAppContext()
   const { refreshUnreadEvaluations } = useUnreadContext()
@@ -99,11 +109,6 @@ export default function EvaluationsPage() {
   const { onMessage } = useNotification()
   const detailsRef = useRef<HTMLDivElement>(null)
 
-  // 提取API错误信息的辅助函数
-  const getErrorMessage = (error: unknown, defaultMessage: string): string => {
-    const apiError = error as { response?: { data?: { error?: string; message?: string } } }
-    return apiError.response?.data?.error || apiError.response?.data?.message || defaultMessage
-  }
   const [evaluations, setEvaluations] = useState<KPIEvaluation[]>([])
   const [templates, setTemplates] = useState<KPITemplate[]>([])
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -179,13 +184,16 @@ export default function EvaluationsPage() {
   const [invitationScores, setInvitationScores] = useState<{ [key: number]: InvitedScore[] }>({}) // 邀请评分结果
   const [isCreatingInvitation, setIsCreatingInvitation] = useState(false) // 是否正在创建邀请
   const [invitationForm, setInvitationForm] = useState({
-    invitee_ids: [] as number[],
+    invitees: [] as Person[],
     message: "",
   }) // 邀请表单
   
   const lastMonthData = getLastMonth()
+  const [departments, setDepartments] = useState<Department[]>([])
   const [formData, setFormData] = useState({
-    employee_ids: [] as string[],
+    employees: [] as Person[],
+    /** 每个员工的考核部门（员工 ID → 部门 ID） */
+    departments: {} as Record<number, number>,
     template_id: "",
     period: "monthly",
     year: lastMonthData.year,
@@ -217,63 +225,13 @@ export default function EvaluationsPage() {
         params.status = statusFilter
       }
 
-      // 根据Tab和角色设置员工筛选
-      if (viewTab === "my") {
-        // 我的绩效：只显示自己的
-        params.employee_id = currentUser?.id.toString()
-      } else if (viewTab === "team") {
-        // 团队绩效：根据角色显示自己的团队
-        if (isHR) {
-          // HR：团队 = 自己所在部门 + 直属下级（可跨部门）
-          if (!currentUser?.department_id) {
-            // 没有设置部门：只查询直属下级
-            params.manager_id = currentUser?.id.toString()
-          } else {
-            // 同时查询本部门和直属下级
-            params.department_id = currentUser.department_id.toString()
-            params.manager_id = currentUser?.id.toString()
-          }
-
-          // 允许按具体员工进一步筛选
-          if (employeeFilter && employeeFilter !== "all" && !/^department:/.test(employeeFilter)) {
-            params.employee_id = employeeFilter
-          }
-        } else if (isManager) {
-          // 主管：团队 = 自己所在部门 + 直属下级（可跨部门）
-          if (!currentUser?.department_id) {
-            // 没有设置部门：只查询直属下级
-            params.manager_id = currentUser?.id.toString()
-          } else {
-            // 同时查询本部门和直属下级
-            params.department_id = currentUser.department_id.toString()
-            params.manager_id = currentUser?.id.toString()
-          }
-
-          // 允许按具体员工进一步筛选
-          if (employeeFilter && employeeFilter !== "all") {
-            if (/^department:/.test(employeeFilter)) {
-              params.department_id = employeeFilter.replace("department:", "")
-            } else {
-              params.employee_id = employeeFilter
-            }
-          }
+      // 「团队」「全部」下可以再按部门或员工筛选；范围由服务端按 view 判定
+      params.view = viewTab
+      if (viewTab !== "my" && employeeFilter !== "all") {
+        if (employeeFilter.startsWith("department:")) {
+          params.department_id = employeeFilter.slice("department:".length)
         } else {
-          // 其他角色访问团队视图时，退化为只看自己
-          params.employee_id = currentUser?.id.toString()
-        }
-      } else if (viewTab === "all") {
-        // 全部绩效：仅HR可用
-        if (isHR) {
-          if (/^department:/.test(employeeFilter)) {
-            params.department_id = employeeFilter.replace("department:", "")
-          } else if (employeeFilter && employeeFilter !== "all") {
-            params.employee_id = employeeFilter
-          }
-        } else if (isManager) {
-          // 非预期访问时，主管退化为团队绩效
-          params.manager_id = currentUser?.id.toString()
-        } else {
-          params.employee_id = currentUser?.id.toString()
+          params.employee_id = employeeFilter
         }
       }
 
@@ -291,7 +249,7 @@ export default function EvaluationsPage() {
     } finally {
       setLoading(false)
     }
-  }, [currentUser, currentPage, pageSize, statusFilter, employeeFilter, viewTab, isHR, isManager, refreshUnreadEvaluations])
+  }, [currentPage, pageSize, statusFilter, employeeFilter, viewTab, refreshUnreadEvaluations])
 
   // 获取模板列表
   const fetchTemplates = async () => {
@@ -356,42 +314,25 @@ export default function EvaluationsPage() {
 
   // 创建邀请
   const handleCreateInvitation = async () => {
-    if (!selectedEvaluation || invitationForm.invitee_ids.length === 0) {
+    // 自己、被考核人、已邀请过的在选人弹窗里就不能选
+    if (!selectedEvaluation || invitationForm.invitees.length === 0) {
       Alert("创建失败", "请选择要邀请的人员")
-      return
-    }
-
-    // 检查是否邀请自己
-    if (invitationForm.invitee_ids.includes(currentUser?.id || 0)) {
-      Alert("创建失败", "不能邀请自己进行评分")
-      return
-    }
-
-    // 检查是否邀请被评估员工本人
-    if (selectedEvaluation?.employee?.id && invitationForm.invitee_ids.includes(selectedEvaluation.employee.id)) {
-      Alert("创建失败", "不能邀请考核员工本人进行评分")
-      return
-    }
-
-    // 检查是否有重复邀请
-    const existingInviteeIds = invitations.map(inv => inv.invitee_id)
-    const duplicateIds = invitationForm.invitee_ids.filter(id => existingInviteeIds.includes(id))
-
-    if (duplicateIds.length > 0) {
-      Alert("创建失败", "选择的人员中包含已邀请过的人员，请重新选择")
       return
     }
 
     try {
       setIsCreatingInvitation(true)
-      await invitationApi.create(selectedEvaluation.id, invitationForm)
+      await invitationApi.create(selectedEvaluation.id, {
+        invitee_ids: invitationForm.invitees.map(person => person.id),
+        message: invitationForm.message,
+      })
 
       // 刷新邀请列表
       await fetchInvitations(selectedEvaluation.id)
 
       // 重置表单
       setInvitationForm({
-        invitee_ids: [],
+        invitees: [],
         message: "",
       })
       setInvitationDialogOpen(false)
@@ -567,10 +508,16 @@ export default function EvaluationsPage() {
       const lastMonthReset = getLastMonth()
       setFormData(prev => ({
         ...prev,
+        employees: [],
+        departments: {},
         year: lastMonthReset.year,
         month: lastMonthReset.month,
         quarter: Math.floor((lastMonthReset.month - 1) / 3) + 1,
       }))
+      departmentApi
+        .getAll()
+        .then(response => setDepartments(response.data || []))
+        .catch(error => console.error("获取部门失败:", error))
     }
   }, [dialogOpen])
 
@@ -653,99 +600,68 @@ export default function EvaluationsPage() {
 
       // 获取源月份的考核记录
       setQuickCreateLoading(true)
-      const response = await evaluationApi.getAll({
-        period: "monthly",
-        year: sourceYear.toString(),
-        month: sourceMonth.toString(),
-        pageSize: 1000,
-      })
+      const monthEvaluations = async (year: number, month: number) =>
+        (
+          await evaluationApi.getAll({
+            view: "all",
+            period: "monthly",
+            year: year.toString(),
+            month: month.toString(),
+            pageSize: 1000,
+          })
+        ).data || []
+      // 同一员工、同一部门、同一模板算一份
+      const keyOf = (evaluation: KPIEvaluation) =>
+        `${evaluation.template_id}-${evaluation.employee_id}-${evaluation.department_id}`
 
-      const sourceEvaluations = response.data || []
-
+      const sourceEvaluations = await monthEvaluations(sourceYear, sourceMonth)
       if (sourceEvaluations.length === 0) {
         Alert("提示", `${sourceYear}年${sourceMonth}月没有考核记录，无法创建`)
         return
       }
 
-      // 按模板和员工分组，获取唯一的模板和员工组合（排除已离职员工）
-      const templateEmployeeMap = new Map<string, Set<string>>()
+      // 排除已离职、未关联的员工和已停用的部门
+      const candidates = new Map<string, KPIEvaluation>()
       sourceEvaluations.forEach(evaluation => {
-        if (evaluation.template_id && evaluation.employee_id && evaluation.employee?.is_active !== false) {
-          const templateKey = evaluation.template_id.toString()
-          if (!templateEmployeeMap.has(templateKey)) {
-            templateEmployeeMap.set(templateKey, new Set())
-          }
-          templateEmployeeMap.get(templateKey)!.add(evaluation.employee_id.toString())
+        if (evaluation.employee?.is_active && !evaluation.department?.deleted) {
+          candidates.set(keyOf(evaluation), evaluation)
         }
       })
-
-      if (templateEmployeeMap.size === 0) {
-        Alert("提示", `${sourceYear}年${sourceMonth}月没有有效的考核记录（已离职员工已排除），无法创建`)
+      if (candidates.size === 0) {
+        Alert("提示", `${sourceYear}年${sourceMonth}月没有有效的考核记录（已离职员工、已删除部门已排除），无法创建`)
         return
       }
 
-      // 获取目标月份的考核记录，用于检查是否已存在
-      const targetMonthResponse = await evaluationApi.getAll({
-        period: "monthly",
-        year: targetYear.toString(),
-        month: targetMonth.toString(),
-        pageSize: 1000,
-      })
-
-      const targetEvaluations = targetMonthResponse.data || []
-
-      // 构建目标月已存在的考核记录集合（格式：templateId-employeeId）
-      const existingEvaluations = new Set<string>()
-      targetEvaluations.forEach(evaluation => {
-        if (evaluation.template_id && evaluation.employee_id) {
-          const key = `${evaluation.template_id}-${evaluation.employee_id}`
-          existingEvaluations.add(key)
-        }
-      })
-
-      // 过滤掉已存在的考核记录
-      const toCreate: Array<{ templateId: string; employeeId: string }> = []
-      templateEmployeeMap.forEach((employeeIds, templateId) => {
-        employeeIds.forEach(employeeId => {
-          const key = `${templateId}-${employeeId}`
-          if (!existingEvaluations.has(key)) {
-            toCreate.push({ templateId, employeeId })
-          }
-        })
-      })
-
+      const existing = new Set((await monthEvaluations(targetYear, targetMonth)).map(keyOf))
+      const toCreate = [...candidates.entries()].filter(([key]) => !existing.has(key)).map(([, evaluation]) => evaluation)
       if (toCreate.length === 0) {
         Alert("提示", `${targetYear}年${targetMonth}月所有员工的考核记录已存在，无需创建`)
         return
       }
 
-      // 为每个模板和员工组合创建新的考核
-      const promises: Promise<{ data: KPIEvaluation }>[] = []
-
-      toCreate.forEach(({ templateId, employeeId }) => {
-        promises.push(
+      const results = await Promise.allSettled(
+        toCreate.map(evaluation =>
           evaluationApi.create({
-            employee_id: parseInt(employeeId),
-            template_id: parseInt(templateId),
+            employee_id: evaluation.employee_id,
+            department_id: evaluation.department_id,
+            template_id: evaluation.template_id,
             period: "monthly",
             year: targetYear,
             month: targetMonth,
-            status: "pending",
-            total_score: 0,
-            final_comment: "",
-            has_objection: false,
-            objection_reason: "",
           })
         )
-      })
-
-      await Promise.all(promises)
+      )
+      const failed = toCreate.filter((_, index) => results[index].status === "rejected")
+      const created = toCreate.length - failed.length
 
       setQuickCreateDialogOpen(false)
       fetchEvaluations()
+      const summary = `已创建 ${created} 份 ${targetYear}年${targetMonth}月考核（基于 ${sourceYear}年${sourceMonth}月模板）`
       Alert(
-        "创建成功",
-        `已为 ${toCreate.length} 个员工创建 ${targetYear}年${targetMonth}月考核（基于 ${sourceYear}年${sourceMonth}月模板）`
+        failed.length > 0 ? "部分创建失败" : "创建成功",
+        failed.length > 0
+          ? `${summary}\n以下员工创建失败（可能已调离原部门）：${failed.map(evaluation => evaluation.employee?.name || "未知员工").join("、")}`
+          : summary
       )
     } catch (error) {
       console.error("一键创建失败:", error)
@@ -756,12 +672,33 @@ export default function EvaluationsPage() {
     }
   }
 
+  // 选员工时：只在一个部门的自动带上考核部门，多个部门的保留已选、等 HR 选
+  const handleCreateEmployeesChange = (employees: Person[]) => {
+    setFormData(prev => {
+      const chosenDepartments: Record<number, number> = {}
+      for (const employee of employees) {
+        const options = departmentsOf(employee, departments)
+        const kept = options.find(department => department.id === prev.departments[employee.id])
+        const chosen = options.length === 1 ? options[0] : kept
+        if (chosen) chosenDepartments[employee.id] = chosen.id
+      }
+      return { ...prev, employees, departments: chosenDepartments }
+    })
+  }
+  const multiDepartmentEmployees = formData.employees.filter(employee => departmentsOf(employee, departments).length > 1)
+
+  // HR 改了评分人：详情和列表里同步换上
+  const handleEvaluatorChanged = (updated: KPIEvaluation) => {
+    setSelectedEvaluation(prev => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev))
+    setEvaluations(prev => prev.map(evaluation => (evaluation.id === updated.id ? { ...evaluation, ...updated } : evaluation)))
+  }
+
   // 创建新评估
   const handleCreateEvaluation = async (e: React.FormEvent) => {
     e.preventDefault()
 
     // 验证是否至少选择了一个员工
-    if (formData.employee_ids.length === 0) {
+    if (formData.employees.length === 0) {
       Alert("验证失败", "请至少选择一个员工进行考核")
       return
     }
@@ -772,161 +709,94 @@ export default function EvaluationsPage() {
       return
     }
 
+    const noDepartment = formData.employees.filter(employee => departmentsOf(employee, departments).length === 0)
+    if (noDepartment.length > 0) {
+      Alert("验证失败", `${noDepartment.map(employee => employee.name).join("、")} 不在任何部门，请先在 DooTask 里分配部门`)
+      return
+    }
+    const missingDepartment = formData.employees.filter(employee => !formData.departments[employee.id])
+    if (missingDepartment.length > 0) {
+      Alert("验证失败", `请为 ${missingDepartment.map(employee => employee.name).join("、")} 选择考核部门`)
+      return
+    }
+
     try {
-      // 获取当前选中的模板信息
-      const selectedTemplate = templates.find(t => t.id.toString() === formData.template_id)
-      const templateName = selectedTemplate?.name || "考核"
+      const templateName = templates.find(t => t.id.toString() === formData.template_id)?.name || "考核"
+      const samePeriod = (evaluation: KPIEvaluation) =>
+        evaluation.period === formData.period &&
+        evaluation.year === formData.year &&
+        (formData.period === "monthly"
+          ? evaluation.month === formData.month
+          : formData.period === "quarterly"
+            ? evaluation.quarter === formData.quarter
+            : true)
 
-      // 查询已存在的考核记录
-      const existingEvaluations: KPIEvaluation[] = []
-      const queryPromises = formData.employee_ids.map(employeeId =>
-        evaluationApi.getAll({
-          employee_id: employeeId,
-          year: formData.year.toString(),
-          month: formData.period === "monthly" ? formData.month?.toString() : undefined,
-          quarter: formData.period === "quarterly" ? formData.quarter?.toString() : undefined,
-          pageSize: 100, // 获取所有相关考核记录
-        })
-      )
-
-      const queryResults = await Promise.all(queryPromises)
-      queryResults.forEach(result => {
-        if (result.data) {
-          existingEvaluations.push(...result.data)
-        }
-      })
-
-      // 获取员工信息（用于显示员工姓名）
-      const employeeInfoPromises = formData.employee_ids.map(employeeId =>
-        employeeApi.getById(parseInt(employeeId))
-      )
-      const employeeInfoResults = await Promise.all(employeeInfoPromises)
-      const employeeMap = new Map<number, string>()
-      employeeInfoResults.forEach((result: { data?: { id: number; name: string } }) => {
-        if (result.data) {
-          employeeMap.set(result.data.id, result.data.name)
-        }
-      })
-
-      // 检查是否有完全相同的考核（同一员工、同一年、同一月、同一模板）
-      const duplicateSameTemplate: Array<{ employeeId: string; employeeName: string }> = []
-      // 检查是否有不同模板的考核（同一员工、同一年、同一月，但模板不同）
-      const duplicateDifferentTemplate: Array<{ employeeId: string; employeeName: string; templateName: string }> = []
-
-      formData.employee_ids.forEach(employeeId => {
-        const employeeNumId = parseInt(employeeId)
-        const employeeName = employeeMap.get(employeeNumId) || "未知员工"
-
-        // 查找该员工在同一年同一月的所有考核
-        const employeeEvaluations = existingEvaluations.filter(
-          evaluation =>
-            evaluation.employee_id === employeeNumId &&
-            evaluation.year === formData.year &&
-            (formData.period === "monthly"
-              ? evaluation.month === formData.month
-              : formData.period === "quarterly"
-                ? evaluation.quarter === formData.quarter
-                : true) // 年度考核不需要检查月份或季度
-        )
-
-        if (employeeEvaluations.length > 0) {
-          // 检查是否有完全相同的模板
-          const sameTemplateEval = employeeEvaluations.find(
-            evaluation => evaluation.template_id.toString() === formData.template_id
-          )
-
-          if (sameTemplateEval) {
-            // 存在完全相同的考核
-            duplicateSameTemplate.push({ employeeId, employeeName })
-          } else {
-            // 存在不同模板的考核
-            const otherTemplateEval = employeeEvaluations[0]
-            const otherTemplate = templates.find(t => t.id === otherTemplateEval.template_id)
-            duplicateDifferentTemplate.push({
-              employeeId,
-              employeeName,
-              templateName: otherTemplate?.name || "未知考核",
+      // 同一周期已有的考核
+      const existingEvaluations = (
+        await Promise.all(
+          formData.employees.map(employee =>
+            evaluationApi.getAll({
+              view: "all",
+              employee_id: employee.id.toString(),
+              period: formData.period,
+              year: formData.year.toString(),
+              month: formData.period === "monthly" ? formData.month.toString() : undefined,
+              quarter: formData.period === "quarterly" ? formData.quarter.toString() : undefined,
+              pageSize: 100,
             })
-          }
-        }
-      })
+          )
+        )
+      )
+        .flatMap(result => result.data || [])
+        .filter(samePeriod)
 
-      // 根据考核周期生成周期描述
       const periodText =
         formData.period === "monthly"
-          ? "本月"
+          ? `${formData.year}年${formData.month}月`
           : formData.period === "quarterly"
-            ? `本季度（${formData.year}年Q${formData.quarter}）`
-            : `本年（${formData.year}年）`
+            ? `${formData.year}年Q${formData.quarter}`
+            : `${formData.year}年`
 
-      // 如果有完全相同的考核，提示错误并阻止创建
-      if (duplicateSameTemplate.length > 0) {
-        const employeeNames = duplicateSameTemplate.map(d => d.employeeName).join("、")
-        const message =
-          formData.period === "monthly"
-            ? `本月${employeeNames}已存在${templateName}绩效考核`
-            : `${periodText}${employeeNames}已存在${templateName}绩效考核`
-        Alert("创建失败", message)
-        return
-      }
-
-      // 如果有不同模板的考核，提示确认是否继续创建
-      if (duplicateDifferentTemplate.length > 0) {
-        const duplicateMessages = duplicateDifferentTemplate.map(d => {
-          if (formData.period === "monthly") {
-            return `本月${d.employeeName}已存在${d.templateName}绩效考核`
-          } else {
-            return `${periodText}${d.employeeName}已存在${d.templateName}绩效考核`
-          }
-        })
-        const message = `${duplicateMessages.join("\n")}\n\n是否继续创建？`
-
-        const confirmed = await Confirm("确认创建", message)
-        if (!confirmed) {
-          return
-        }
-      }
-
-      // 为每个选中的员工创建评估（排除已存在相同模板的）
-      const employeesToCreate = formData.employee_ids.filter(employeeId => {
-        const employeeNumId = parseInt(employeeId)
-        const employeeEvaluations = existingEvaluations.filter(
+      // 同一部门、同一模板、同一周期只能有一份
+      const duplicated = formData.employees.filter(employee =>
+        existingEvaluations.some(
           evaluation =>
-            evaluation.employee_id === employeeNumId &&
-            evaluation.year === formData.year &&
-            (formData.period === "monthly"
-              ? evaluation.month === formData.month
-              : formData.period === "quarterly"
-                ? evaluation.quarter === formData.quarter
-                : true)
+            evaluation.employee_id === employee.id &&
+            evaluation.department_id === formData.departments[employee.id] &&
+            evaluation.template_id.toString() === formData.template_id
         )
-        return !employeeEvaluations.some(evaluation => evaluation.template_id.toString() === formData.template_id)
-      })
-
-      if (employeesToCreate.length === 0) {
-        const periodText =
-          formData.period === "monthly"
-            ? `本月（${formData.year}年${formData.month}月）`
-            : formData.period === "quarterly"
-              ? `本季度（${formData.year}年Q${formData.quarter}）`
-              : `本年（${formData.year}年）`
-        Alert("提示", `所选员工${periodText}已存在相同的绩效考核，无需创建`)
+      )
+      if (duplicated.length > 0) {
+        Alert(
+          "创建失败",
+          `${periodText}${duplicated.map(employee => employee.name).join("、")}在所选部门已有「${templateName}」，不能重复创建`
+        )
         return
       }
 
-      const promises = employeesToCreate.map(employeeId =>
+      // 同一周期已有其他考核（其他模板或其他部门）的，确认后继续
+      const others = formData.employees.flatMap(employee =>
+        existingEvaluations
+          .filter(evaluation => evaluation.employee_id === employee.id)
+          .map(
+            evaluation =>
+              `${employee.name}已有「${evaluation.department?.name || evaluation.department_name}」的「${evaluation.template?.name || "其他考核"}」`
+          )
+      )
+      if (others.length > 0 && !(await Confirm("确认创建", `${periodText}：\n${others.join("\n")}\n\n是否继续创建？`))) {
+        return
+      }
+
+      const employeesToCreate = formData.employees
+      const promises = employeesToCreate.map(employee =>
         evaluationApi.create({
-          employee_id: parseInt(employeeId),
+          employee_id: employee.id,
+          department_id: formData.departments[employee.id],
           template_id: parseInt(formData.template_id),
           period: formData.period,
           year: formData.year,
           month: formData.period === "monthly" ? formData.month : undefined,
           quarter: formData.period === "quarterly" ? formData.quarter : undefined,
-          status: "pending",
-          total_score: 0,
-          final_comment: "",
-          has_objection: false,
-          objection_reason: "",
         })
       )
 
@@ -937,7 +807,8 @@ export default function EvaluationsPage() {
       // 重置表单时，月份和年份设置为上个月
       const lastMonthReset = getLastMonth()
       setFormData({
-        employee_ids: [],
+        employees: [],
+        departments: {},
         template_id: "",
         period: "monthly",
         year: lastMonthReset.year,
@@ -945,13 +816,7 @@ export default function EvaluationsPage() {
         quarter: Math.floor((lastMonthReset.month - 1) / 3) + 1,
       })
 
-      // 成功提示
-      const skippedCount = formData.employee_ids.length - employeesToCreate.length
-      let successMessage = `已为 ${employeesToCreate.length} 个员工创建考核`
-      if (skippedCount > 0) {
-        successMessage += `（已跳过 ${skippedCount} 个已存在的考核）`
-      }
-      Alert("创建成功", successMessage)
+      Alert("创建成功", `已为 ${employeesToCreate.length} 个员工创建考核`)
     } catch (error) {
       console.error("创建评估失败:", error)
       const errorMessage = getErrorMessage(error, "创建考核失败，请重试")
@@ -1300,7 +1165,7 @@ export default function EvaluationsPage() {
         if (finalStatus === "manager_evaluated") {
           await Alert("自评", "自评提交成功！由于您没有直接主管，评估已自动转入HR审核阶段。")
         } else {
-          await Alert("自评", "自评提交成功！请等待上级主管评分。")
+          await Alert("自评", "自评提交成功！请等待评分人评分。")
         }
       } else if (stage === "manager") {
         // 如果启用了绩效规则，状态会自动变为pending_confirm
@@ -1365,7 +1230,7 @@ export default function EvaluationsPage() {
         reason: "",
       })
 
-      await Alert("提交异议", "异议已成功提交！上级和HR将收到通知。")
+      await Alert("提交异议", "异议已成功提交！评分人和HR将收到通知。")
     } catch (error) {
       console.error("提交异议失败:", error)
       const errorMessage = getErrorMessage(error, "提交异议失败，请重试。")
@@ -1597,7 +1462,7 @@ export default function EvaluationsPage() {
       setInvitationScores({})
       setInvitationDialogOpen(false)
       setInvitationForm({
-        invitee_ids: [],
+        invitees: [],
         message: "",
       })
     },
@@ -1691,22 +1556,8 @@ export default function EvaluationsPage() {
         // 任何人都可以对自己的考核进行自评（包括主管）
         return evaluation.status === "pending" && evaluation.employee_id === currentUser.id
       case "manager":
-        // 主管只能评估自己直接下属的员工，但不能评估自己
-        // 特殊情况：如果员工没有上级且是HR角色，HR可以手动推进状态（用于完成邀请评分后的状态推进）
-        if (
-          evaluation.status === "self_evaluated" &&
-          evaluation.employee_id === currentUser.id &&
-          evaluation.employee?.role === "hr" &&
-          !evaluation.employee?.manager_id
-        ) {
-          return true
-        }
-        return (
-          evaluation.status === "self_evaluated" &&
-          (isManager || isHR) &&
-          evaluation.employee?.manager_id === currentUser.id &&
-          evaluation.employee_id !== currentUser.id
-        )
+        // 只有这份考核的评分人能主管评分（部门管理员只能看）
+        return evaluation.status === "self_evaluated" && evaluation.evaluator_id === currentUser.id
       case "hr":
         // HR只能审核主管评估的考核
         if (evaluation.status !== "manager_evaluated" || !isHR) {
@@ -1792,18 +1643,14 @@ export default function EvaluationsPage() {
     viewTab === "my"
       ? "您暂无考核记录"
       : viewTab === "team"
-        ? isHR
-          ? currentUser?.department_id
-            ? "暂无团队考核数据"
-            : "您尚未设置所属部门，暂无法查看团队绩效"
-          : "暂无团队考核数据（当前暂无下属或团队考核记录）"
+        ? "暂无团队考核数据（您负责或管理的部门、由您评分的考核）"
         : "暂无考核数据"
 
   const renderStatus = (evaluation: (typeof getFilteredEvaluations)[number]) => (
     <>
       {evaluation.employee?.is_active === false ? (
         <Badge variant="secondary" className="bg-fill text-text-2">
-          {INACTIVE_STATUS_LABELS[evaluation.status] ?? "未知状态"}
+          {EVALUATION_STATUS_LABELS[evaluation.status] ?? "未知状态"}
         </Badge>
       ) : (
         getStatusBadge(evaluation.status)
@@ -1834,13 +1681,47 @@ export default function EvaluationsPage() {
               </DialogHeader>
               <DialogBody>
                 <form id="evaluation-create-form" onSubmit={handleCreateEvaluation} className="space-y-4">
-                  <EmployeeSelector
-                    selectedEmployeeIds={formData.employee_ids}
-                    onSelectionChange={employeeIds => setFormData(prev => ({ ...prev, employee_ids: employeeIds }))}
-                    label="员工"
-                    placeholder="选择员工..."
-                    maxDisplayTags={5}
-                  />
+                  <div className="flex flex-col gap-2">
+                    <Label>员工{formData.employees.length > 0 && `（已选 ${formData.employees.length} 人）`}</Label>
+                    <MemberPicker
+                      value={formData.employees}
+                      onChange={handleCreateEmployeesChange}
+                      departments={departments}
+                      title="选择被考核的员工"
+                      placeholder="还没有选择员工"
+                    />
+                  </div>
+                  {multiDepartmentEmployees.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <Label>考核部门</Label>
+                      <p className="text-xs text-muted-foreground">以下员工在多个部门，请选择这次考核属于哪个部门</p>
+                      {multiDepartmentEmployees.map(employee => (
+                        <div key={employee.id} className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-sm">{employee.name}</span>
+                          <Select
+                            value={formData.departments[employee.id]?.toString() ?? ""}
+                            onValueChange={value =>
+                              setFormData(prev => ({
+                                ...prev,
+                                departments: { ...prev.departments, [employee.id]: parseInt(value) },
+                              }))
+                            }
+                          >
+                            <SelectTrigger className="w-40">
+                              <SelectValue placeholder="选择部门" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {departmentsOf(employee, departments).map(department => (
+                                <SelectItem key={department.id} value={department.id.toString()}>
+                                  {department.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex flex-col gap-2">
                     <Label htmlFor="template">考核模板</Label>
                     <Select
@@ -2062,7 +1943,7 @@ export default function EvaluationsPage() {
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
           {loading && <LoadingInline />}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-auto max-sm:flex-1">
+            <SelectTrigger className={cn(segmentFieldClass, "w-auto max-sm:flex-1")}>
               <SelectValue placeholder="状态筛选" />
             </SelectTrigger>
             <SelectContent>
@@ -2075,15 +1956,11 @@ export default function EvaluationsPage() {
             </SelectContent>
           </Select>
           {(viewTab === "team" || viewTab === "all") && (
-            <EmployeeCombobox
+            <EvaluationScopeFilter
               value={employeeFilter}
               onValueChange={setEmployeeFilter}
-              placeholder="员工筛选"
-              className="min-w-24 justify-between max-sm:flex-1"
-              includeInactive={isHR}
-              limitToDepartmentId={viewTab === "team" && isHR ? currentUser?.department_id : undefined}
-              limitToManagerId={viewTab === "team" && isManager ? currentUser?.id : undefined}
-              disabled={viewTab === "team" && isHR && !currentUser?.department_id}
+              className="min-w-24 max-sm:flex-1"
+              departmentIds={viewTab === "team" ? currentUser?.team_department_ids : undefined}
             />
           )}
           {(statusFilter !== "all" || employeeFilter !== "all") && (
@@ -2133,7 +2010,7 @@ export default function EvaluationsPage() {
                       </div>
                       <div className="mt-0.5 truncate text-xs text-text-3">
                         {[
-                          evaluation.employee?.is_active === false ? "已离职" : evaluation.employee?.department?.name,
+                          evaluation.employee?.is_active === false ? "已离职" : evaluation.department?.name,
                           evaluation.template?.name,
                           getPeriodValue(evaluation),
                         ]
@@ -2204,10 +2081,10 @@ export default function EvaluationsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {evaluation.employee?.is_active === false ? (
-                        <span className="text-muted-foreground">已离职</span>
-                      ) : (
-                        evaluation.employee?.department?.name
+                      {evaluation.department?.name}
+                      {evaluation.department?.deleted && <span className="text-muted-foreground">（已删除）</span>}
+                      {evaluation.employee?.is_active === false && (
+                        <span className="text-muted-foreground"> · 已离职</span>
                       )}
                     </TableCell>
                     <TableCell>{evaluation.template?.name}</TableCell>
@@ -2255,20 +2132,33 @@ export default function EvaluationsPage() {
       </Card>
 
       {/* 评分详情对话框 */}
-      <Dialog open={scoreDialogOpen} onOpenChange={setScoreDialogOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-6xl flex flex-col">
-          <DialogHeader>
-            <DialogTitle>考核详情 - {selectedEvaluation?.employee?.name}</DialogTitle>
-          </DialogHeader>
+      <Sheet open={scoreDialogOpen} onOpenChange={setScoreDialogOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>考核详情 - {selectedEvaluation?.employee?.name}</SheetTitle>
+          </SheetHeader>
           {selectedEvaluation && (
             <>
               {/* 可滚动的内容区域 */}
-              <DialogBody className="flex-1 space-y-4 -mx-6 px-6 pb-2">
+              <SheetBody className="space-y-4">
                 {/* 基本信息卡片 */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <div className="bg-fill p-3 rounded">
-                    <Label className="text-sm text-muted-foreground">员工姓名</Label>
-                    <p className="text-sm font-medium">{selectedEvaluation.employee?.name}</p>
+                    <Label className="text-sm text-muted-foreground">考核部门</Label>
+                    <p className="text-sm font-medium">
+                      {selectedEvaluation.department?.name || selectedEvaluation.department_name || "-"}
+                      {selectedEvaluation.department?.deleted && (
+                        <span className="text-muted-foreground font-normal">（已删除）</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="bg-fill p-3 rounded flex flex-col gap-1">
+                    <Label className="text-sm text-muted-foreground">评分人</Label>
+                    {isHR && ["pending", "self_evaluated"].includes(selectedEvaluation.status) ? (
+                      <EvaluatorPicker evaluation={selectedEvaluation} onChanged={handleEvaluatorChanged} />
+                    ) : (
+                      <p className="text-sm font-medium">{selectedEvaluation.evaluator?.name || "暂无"}</p>
+                    )}
                   </div>
                   <div className="bg-fill p-3 rounded">
                     <Label className="text-sm text-muted-foreground">考核模板</Label>
@@ -2551,7 +2441,7 @@ export default function EvaluationsPage() {
                                               key={invitation.id}
                                               className="text-xs px-2 py-1 bg-info-soft text-info-text rounded"
                                             >
-                                              {invitation.invitee?.name}
+                                              {invitation.invitee?.name || invitation.invitee_name}
                                             </span>
                                           ))}
                                         </div>
@@ -2560,24 +2450,16 @@ export default function EvaluationsPage() {
 
                                     <div className="flex flex-col gap-2">
                                       <Label>选择邀请人员</Label>
-                                      <EmployeeSelector
-                                        selectedEmployeeIds={invitationForm.invitee_ids.map(id => id.toString())}
-                                        onSelectionChange={employeeIds =>
-                                          setInvitationForm(prev => ({
-                                            ...prev,
-                                            invitee_ids: employeeIds.map(id => parseInt(id)),
-                                          }))
-                                        }
-                                        label=""
-                                        placeholder="选择要邀请的人员..."
-                                        maxDisplayTags={3}
-                                        disabledEmployeeIds={
-                                          [
-                                            ...invitations.map(inv => inv.invitee_id),
-                                            currentUser?.id,
-                                            selectedEvaluation?.employee?.id,
-                                          ].filter(Boolean) as number[]
-                                        }
+                                      <MemberPicker
+                                        value={invitationForm.invitees}
+                                        onChange={invitees => setInvitationForm(prev => ({ ...prev, invitees }))}
+                                        disabled={[
+                                          ...invitations.map(inv => inv.invitee_id),
+                                          ...(currentUser ? [currentUser.id] : []),
+                                          selectedEvaluation.employee_id,
+                                        ]}
+                                        title="选择邀请评分的人"
+                                        placeholder="还没有选择要邀请的人"
                                       />
                                     </div>
                                     <div className="flex flex-col gap-2">
@@ -3404,7 +3286,7 @@ export default function EvaluationsPage() {
                                   <div className="flex-1">
                                     <div className="flex items-center mb-2">
                                       <span className="font-medium text-sm">
-                                        {comment.user_id === 0 ? "系统" : comment.user?.name || "未知用户"}
+                                        {comment.user?.name ?? "系统"}
                                       </span>
                                       {comment.user_id !== 0 && (
                                         <span className="text-xs text-muted-foreground ml-2">
@@ -3505,9 +3387,9 @@ export default function EvaluationsPage() {
                     </Card>
                   </TabsContent>
                 </Tabs>
-              </DialogBody>
+              </SheetBody>
 
-              <DialogFooter className="flex-col sm:flex-row justify-end gap-2 sm:space-x-2 sm:gap-0">
+              <SheetFooter>
                 {canPerformAction(selectedEvaluation, "self") && (
                   <Button
                     onClick={() => handleCompleteStage(selectedEvaluation.id, "self")}
@@ -3570,14 +3452,11 @@ export default function EvaluationsPage() {
                       处理异议
                     </Button>
               )}
-              <Button variant="outline" onClick={() => setScoreDialogOpen(false)} className="w-full sm:w-auto">
-                关闭
-              </Button>
-              </DialogFooter>
+              </SheetFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       {/* 员工提交异议对话框 */}
       <Dialog open={submitObjectionDialogOpen} onOpenChange={setSubmitObjectionDialogOpen}>

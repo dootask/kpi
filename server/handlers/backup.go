@@ -20,8 +20,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// 备份目录
-const BackupDir = "/web/db/backups"
+// 备份目录（新版数据目录下，和老版本的备份分开）
+const BackupDir = models.DataDir + "/backups"
 
 // 备份响应结构
 type BackupResponse struct {
@@ -40,45 +40,38 @@ type BackupHistoryResponse struct {
 	DownloadURL string    `json:"download_url"` // 下载URL
 }
 
-// 创建数据库备份 (SQL格式)
-func CreateBackup(c *gin.Context) {
-	// 创建备份目录
+// 写一份 SQL 格式的整库备份到备份目录，返回文件路径
+func writeBackup() (string, error) {
 	if err := os.MkdirAll(BackupDir, 0755); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": "创建备份目录失败",
-		})
-		return
+		return "", fmt.Errorf("创建备份目录失败: %v", err)
 	}
 
-	// 生成备份文件名
-	timestamp := time.Now().Format("20060102_150405")
-	fileName := fmt.Sprintf("backup_%s.sql", timestamp)
+	fileName := fmt.Sprintf("backup_%s.sql", time.Now().Format("20060102_150405"))
 	backupPath := filepath.Join(BackupDir, fileName)
 
-	// 创建备份文件
 	backupFile, err := os.Create(backupPath)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": "创建备份文件失败",
-		})
-		return
+		return "", fmt.Errorf("创建备份文件失败: %v", err)
 	}
 	defer backupFile.Close()
 
-	// 生成SQL备份内容
 	if err := generateSQLBackup(backupFile); err != nil {
-		// 清理失败的备份文件
 		os.Remove(backupPath)
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": "生成SQL备份失败: " + err.Error(),
-		})
+		return "", fmt.Errorf("生成SQL备份失败: %v", err)
+	}
+	return backupPath, nil
+}
+
+// 创建数据库备份 (SQL格式)
+func CreateBackup(c *gin.Context) {
+	backupPath, err := writeBackup()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	// 获取文件信息
 	fileInfo, err := os.Stat(backupPath)
 	if err != nil {
-		os.Remove(backupPath)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "获取备份文件信息失败",
 		})
@@ -86,7 +79,7 @@ func CreateBackup(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, BackupResponse{
-		FileName:  fileName,
+		FileName:  filepath.Base(backupPath),
 		FileSize:  fileInfo.Size(),
 		CreatedAt: fileInfo.ModTime(),
 		Message:   "备份创建成功",
@@ -240,6 +233,16 @@ func RestoreBackup(c *gin.Context) {
 		return
 	}
 
+	// 老版本（自己管员工的）备份不能在新版还原
+	if legacy, err := isLegacyBackup(backupPath); err != nil || legacy {
+		message := "这是旧版本的备份，请在旧版本里还原，或到数据迁移页迁移"
+		if err != nil {
+			message = "读取备份文件失败: " + err.Error()
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"error": message})
+		return
+	}
+
 	// 根据文件类型执行不同的恢复逻辑
 	var err error
 	if strings.HasSuffix(fileName, ".db") {
@@ -257,9 +260,38 @@ func RestoreBackup(c *gin.Context) {
 		return
 	}
 
+	// 老备份的表结构可能落后于当前版本，还原后补齐
+	if err := models.MigrateSchema(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "数据已恢复，但升级表结构失败: " + err.Error(),
+		})
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "数据库恢复成功",
 	})
+}
+
+// 备份里有员工表的是老版本的
+func isLegacyBackup(backupPath string) (bool, error) {
+	if strings.HasSuffix(backupPath, ".sql") {
+		content, err := os.ReadFile(backupPath)
+		if err != nil {
+			return false, err
+		}
+		return strings.Contains(string(content), "CREATE TABLE `employees`"), nil
+	}
+	db, err := sql.Open("sqlite3", "file:"+backupPath+"?mode=ro")
+	if err != nil {
+		return false, err
+	}
+	defer db.Close()
+	var count int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'employees'").Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }
 
 // 删除备份文件
@@ -298,12 +330,9 @@ func DeleteBackup(c *gin.Context) {
 	})
 }
 
-// 生成SQL格式的备份
-func generateSQLBackup(w io.Writer) error {
-	// 业务数据表列表（排除SQLite系统表）
-	businessTables := []string{
-		"departments",
-		"employees",
+// 业务数据表，含迁移进度
+func backupTables() []string {
+	return []string{
 		"kpi_templates",
 		"kpi_items",
 		"kpi_evaluations",
@@ -313,7 +342,15 @@ func generateSQLBackup(w io.Writer) error {
 		"invited_scores",
 		"system_settings",
 		"performance_rules",
+		"legacy_records",
+		"legacy_employee_mappings",
+		"legacy_department_mappings",
 	}
+}
+
+// 生成SQL格式的备份
+func generateSQLBackup(w io.Writer) error {
+	businessTables := backupTables()
 
 	// 写入备份头部信息
 	header := fmt.Sprintf("-- KPI系统数据库备份\n-- 生成时间: %s\n-- 仅包含业务数据表\n\n",
@@ -324,6 +361,9 @@ func generateSQLBackup(w io.Writer) error {
 
 	// 为每个表生成INSERT语句
 	for _, tableName := range businessTables {
+		if !models.DB.Migrator().HasTable(tableName) {
+			continue
+		}
 		if err := generateTableBackup(w, tableName); err != nil {
 			return fmt.Errorf("备份表 %s 失败: %v", tableName, err)
 		}
@@ -485,8 +525,8 @@ func generateCreateTableStatement(tableName string) (string, error) {
 
 // 从.db文件恢复数据库
 func restoreFromDBFile(backupPath string) error {
-	currentDBPath := "db/kpi.db"
-	backupDBPath := "db/kpi_backup_before_restore.db"
+	currentDBPath := models.DBPath
+	backupDBPath := models.DataDir + "/kpi_backup_before_restore.db"
 
 	// 创建当前数据库的备份（以防恢复失败）
 	if err := copyFile(currentDBPath, backupDBPath); err != nil {
@@ -524,8 +564,8 @@ func restoreFromSQLFile(backupPath string) error {
 	}
 
 	// 创建当前数据库的备份（以防恢复失败）
-	currentDBPath := "db/kpi.db"
-	backupDBPath := "db/kpi_backup_before_restore.db"
+	currentDBPath := models.DBPath
+	backupDBPath := models.DataDir + "/kpi_backup_before_restore.db"
 	if err := copyFile(currentDBPath, backupDBPath); err != nil {
 		return fmt.Errorf("创建恢复前备份失败: %v", err)
 	}
@@ -547,7 +587,10 @@ func restoreFromSQLFile(backupPath string) error {
 		models.DB.Exec("PRAGMA foreign_keys = ON")
 	}()
 
-	// 1. 执行所有DROP TABLE语句
+	// 1. 先清掉现有的业务表（备份里没有的也清，比如迁移进度），再执行备份里的 DROP TABLE
+	for _, table := range backupTables() {
+		dropStatements = append([]string{"DROP TABLE IF EXISTS `" + table + "`"}, dropStatements...)
+	}
 	for _, stmt := range dropStatements {
 		if err := models.DB.Exec(stmt).Error; err != nil {
 			// 重新启用外键约束

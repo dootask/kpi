@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react"
 import { useAuth } from "./auth-context"
 import { sseApi } from "./api"
-import { storage } from "./storage"
 
 // 通知事件类型
 export type NotificationEventType =
@@ -98,20 +97,13 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // 连接SSE
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     if (!isAuthenticated || !user || eventSourceRef.current) return
 
     setIsConnecting(true)
 
     try {
-      const token = storage.getItem("auth_token")
-      if (!token) {
-        console.error("No auth token found")
-        setIsConnecting(false)
-        return
-      }
-
-      const eventSource = sseApi.getStream()
+      const eventSource = await sseApi.getStream()
 
       eventSourceRef.current = eventSource
 

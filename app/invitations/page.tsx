@@ -5,10 +5,10 @@ import { PageHeader } from "@/components/page-header"
 import { useState, useEffect, useRef } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
-import { segmentClass, segmentListClass } from "@/components/ui/controls"
+import { segmentClass, segmentFieldClass, segmentListClass } from "@/components/ui/controls"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
@@ -534,7 +534,7 @@ const invitationQueryHandledRef = useRef(false)
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
           {((activeTab === "received" && loading) || (activeTab === "sent" && sentLoading)) && <LoadingInline />}
           <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
-            <SelectTrigger className="w-auto max-sm:flex-1">
+            <SelectTrigger className={cn(segmentFieldClass, "w-auto max-sm:flex-1")}>
               <SelectValue placeholder="状态筛选" />
             </SelectTrigger>
             <SelectContent>
@@ -653,7 +653,7 @@ const invitationQueryHandledRef = useRef(false)
                             {invitation.evaluation?.employee?.name || "员工已删除"}
                           </div>
                           <div className="text-sm text-muted-foreground">
-                            {invitation.evaluation?.employee?.department?.name || "-"}
+                            {invitation.evaluation?.department?.name || "-"}
                           </div>
                         </div>
                       </div>
@@ -746,16 +746,16 @@ const invitationQueryHandledRef = useRef(false)
       </Card>
 
       {/* 邀请详情对话框 */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-6xl flex flex-col">
-          <DialogHeader>
-            <DialogTitle>
+      <Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>
               邀请评分详情 - {selectedInvitation?.evaluation?.employee?.name}
-            </DialogTitle>
-          </DialogHeader>
+            </SheetTitle>
+          </SheetHeader>
           {selectedInvitation && (
             <>
-              <DialogBody className="flex-1 space-y-4 -mx-6 px-6 pb-2" ref={detailsRef}>
+              <SheetBody className="space-y-4" ref={detailsRef}>
                 {/* 基本信息 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="bg-fill p-3 rounded">
@@ -961,9 +961,9 @@ const invitationQueryHandledRef = useRef(false)
                     </div>
                   </div>
                 )}
-              </DialogBody>
+              </SheetBody>
 
-              <DialogFooter className="flex-col sm:flex-row justify-end gap-2 sm:space-x-2 sm:gap-0">
+              <SheetFooter>
                 {selectedInvitation.status === "pending" && (
                   <>
                     <Button
@@ -992,18 +992,11 @@ const invitationQueryHandledRef = useRef(false)
                     完成评分
                   </Button>
                 )}
-                <Button
-                  variant="outline"
-                  onClick={() => setDialogOpen(false)}
-                  className="w-full sm:w-auto"
-                >
-                  关闭
-                </Button>
-              </DialogFooter>
+              </SheetFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   )
 } 

@@ -11,7 +11,7 @@
   /* 配色方案写在根元素上：和 DooTask 不一致时浏览器会给 iframe 铺不透明的白底，透明背景就透不出 canvas */
   color-scheme: light;
   --radius: 0.625rem;
-  /* 胶囊、安全区（lib/dootask-context.tsx 按 DooTask 推送写入，没有时用这里的默认值）；
+  /* 胶囊、安全区（lib/host-layout.ts 按 DooTask 推送写入，没有时用这里的默认值）；
      --capsule-reserve：顶部安全区之下被胶囊占去的高度，弹窗据此避开胶囊 */
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -20,6 +20,10 @@
   --capsule-right: 16px;
   --capsule-inset: 16px;
   --capsule-reserve: 0px;
+  /* 抽屉左右边距：窄屏抽屉占满屏幕，跟胶囊走；宽屏是侧边面板，固定 24px（和 lib/host-layout 的 DRAWER_RIGHT 一致） */
+  --drawer-x: var(--capsule-right);
+  /* 浮层可用区域的上沿：安全区 + 胶囊占去的高度（弹窗、提示条从这条线以下开始） */
+  --overlay-top: calc(var(--safe-area-top) + var(--capsule-reserve));
   /* canvas：应用默认底色（页面不铺底，透出 DooTask 的这个颜色）；block：放在 canvas 上的色块（卡片、侧栏）；segment：分段切换选中项 */
   --canvas: #ffffff;
   --block: #f7f8fa;
@@ -274,16 +278,26 @@
   }
 }
 
-/* 页面区左右边距跟胶囊走；电脑上页面首行和胶囊同一条中线，右边让开胶囊（内容最宽 80rem 居中，胶囊不伸进内容区时不加大） */
+/* 页面区左右边距跟胶囊走；电脑上页面首行和胶囊同一条中线，右边让开胶囊。
+   内容最宽 64rem 居中（侧栏 14rem、左边距 1rem），居中后右侧空白 =（页面宽 − 侧栏 − 左边距 − 64rem + 右边距）/ 2，
+   右边距取刚好让这段空白不小于 --capsule-inset 的值，胶囊不伸进内容区时保持 1.5rem */
 .app-main {
   padding-left: var(--capsule-right);
   padding-right: var(--capsule-right);
 }
-@media (min-width: 64rem) {
+@media (min-width: 48rem) {
   .app-main {
     padding-top: var(--capsule-top);
-    padding-left: 1.5rem;
-    padding-right: max(1.5rem, calc(var(--capsule-inset) - max(0px, (100vw - 16rem - 80rem) / 2)));
+    padding-left: 1rem;
+    padding-right: max(
+      1.5rem,
+      min(var(--capsule-inset), calc(2 * var(--capsule-inset) - (100vw - 14rem - 1rem - 64rem)))
+    );
+  }
+}
+@media (min-width: 48rem) {
+  :root {
+    --drawer-x: 24px;
   }
 }
 /* 手机顶栏：和胶囊同一条中线，右边让开胶囊 */

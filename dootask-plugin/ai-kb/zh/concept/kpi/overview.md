@@ -20,7 +20,7 @@ negative:
   - KPI 不是 OKR，与 OKR 在 DooTask 中是两个独立插件
   - KPI 不是主程序内置功能，未装插件时不可用
   - KPI 用户角色与 DooTask 系统角色不完全等价（详见正文）
-last_verified: v1.7.90
+last_verified: v1.11.0
 ---
 
 # KPI 绩效考核是什么
@@ -30,15 +30,13 @@ KPI（Key Performance Indicator，关键绩效指标）在 DooTask 中由独立�
 
 ## 在 DooTask 中的形态
 - 通过应用市场安装的社区插件（基于 Next.js + Go）
-- 与 DooTask 用户体系打通：用户信息、部门信息自动同步
+- 与 DooTask 用户体系打通：只能从 DooTask 打开，直接使用 DooTask 的成员、部门、负责人和部门管理员，KPI 里不单独维护员工和部门
 - 与 DooTask 主程序作为应用插件集成，菜单挂在「应用」下
 
 ## 用户角色
-KPI 内部有自己独立的三级角色（与 DooTask 系统角色不完全等价）：
-
-- **employee（普通员工）**：查看 / 填写自己的考核、提交异议、参与邀请评分
-- **manager（部门主管）**：员工的全部能力 + 评估下属、导出数据
-- **hr（HR 管理员）**：完整系统权限，管理部门 / 员工 / 模板 / 规则 / 异议
+- **普通员工**：查看 / 填写自己的考核、提交异议、参与邀请评分
+- **部门负责人 / 部门管理员**：按 DooTask 部门设置识别，在「团队」里查看所负责或管理部门的考核；作为评分人时做主管评分
+- **HR**：安装时指定（留空为 DooTask 系统管理员），管理模板 / 规则 / 发起考核 / 评分人 / 异议
 
 ## 关键能力
 - **考核管理**：创建、填写、管理绩效考核
@@ -59,4 +57,5 @@ KPI 内部有自己独立的三级角色（与 DooTask 系统角色不完全等�
 - 插件元信息：[[kpi.plugin.concept]]
 - 入口在哪：[[kpi.entry.menu-map]]
 - 创建考核：[[kpi.create.howto]]
+- 老版本数据迁移：[[kpi.migration.howto]]
 - 评分机制：[[kpi.scoring.concept]]

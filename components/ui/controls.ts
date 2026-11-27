@@ -19,6 +19,9 @@ export const fieldSizeClass = "h-8 px-2.5 pointer-coarse:h-10 pointer-coarse:px-
 /** 分段切换的轨道：填充色块，高 36；窄屏铺满时调用方加 w-full */
 export const segmentListClass = "flex h-9 w-max max-w-full gap-0.5 overflow-x-auto rounded-xl bg-fill p-[3px]"
 
+/** 和分段切换放在同一行的选择框（SelectTrigger）：高度跟分段切换一致，也是 36 */
+export const segmentFieldClass = "data-[size=default]:h-9 pointer-coarse:data-[size=default]:h-9"
+
 /** 分段切换的选项：选中项是浮起的色块（浅色带轻投影，深色靠亮度） */
 export function segmentClass(active: boolean): string {
   return [

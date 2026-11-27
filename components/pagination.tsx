@@ -127,7 +127,7 @@ export function Pagination({
             {/* 首页按钮 */}
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
               onClick={() => onPageChange(1)}
               disabled={currentPage === 1}
               className="hidden sm:flex"
@@ -138,7 +138,7 @@ export function Pagination({
             {/* 上一页按钮 */}
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
               onClick={() => onPageChange(currentPage - 1)}
               disabled={currentPage === 1}
             >
@@ -154,9 +154,8 @@ export function Pagination({
                   ) : (
                     <Button
                       variant={page === currentPage ? "default" : "outline"}
-                      size="sm"
+                      size="icon-sm"
                       onClick={() => onPageChange(page as number)}
-                      className="w-8 h-8 p-0"
                     >
                       {page}
                     </Button>
@@ -168,7 +167,7 @@ export function Pagination({
             {/* 下一页按钮 */}
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
               onClick={() => onPageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
             >
@@ -178,7 +177,7 @@ export function Pagination({
             {/* 末页按钮 */}
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
               onClick={() => onPageChange(totalPages)}
               disabled={currentPage === totalPages}
               className="hidden sm:flex"
@@ -202,7 +201,7 @@ export function Pagination({
                 }
               }}
               placeholder="页码"
-              className="w-16 h-8"
+              className="h-7 w-16 pointer-coarse:h-9"
               min={1}
               max={totalPages}
             />

@@ -16,7 +16,7 @@ func main() {
 	// 初始化数据库
 	models.InitDB()
 
-	// 创建测试数据
+	// 没有模板、绩效规则时写入示例模板和默认规则
 	models.CreateTestData()
 
 	// 设置Gin模式
@@ -28,7 +28,7 @@ func main() {
 	// 配置CORS
 	config := cors.DefaultConfig()
 	config.AllowAllOrigins = true
-	config.AllowHeaders = []string{"Origin", "Content-Length", "Content-Type", "Authorization", "DooTaskAuth"}
+	config.AllowHeaders = []string{"Origin", "Content-Length", "Content-Type", "Authorization"}
 	config.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
 	r.Use(cors.New(config))
 

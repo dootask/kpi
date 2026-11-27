@@ -18,30 +18,6 @@ func SetupRoutes(r *gin.RouterGroup) {
 		})
 	})
 
-	// 内部系统 Hook（公开，仅用于应用内部调用）
-	hookRoutes := r.Group("/hooks")
-	{
-		hookRoutes.POST("/user/onboard", handlers.SystemUserOnboard)
-		hookRoutes.POST("/user/offboard", handlers.SystemUserOffboard)
-	}
-
-	// 认证路由（公开）
-	publicRoutes := r.Group("/auth")
-	{
-		publicRoutes.POST("/register", handlers.Register)
-		publicRoutes.POST("/login", handlers.Login)
-		publicRoutes.POST("/login-by-dootask-token", handlers.LoginByDooTaskToken)
-		publicRoutes.POST("/refresh", handlers.RefreshToken)
-		publicRoutes.GET("/departments", handlers.GetDepartments) // 注册时需要获取部门列表
-	}
-
-	// 系统设置（公开，部分需要HR权限）
-	settingsRoutes := r.Group("/settings")
-	{
-		settingsRoutes.GET("", handlers.GetSystemSettings)                                   // 所有用户可以读取设置
-		settingsRoutes.PUT("", handlers.RoleMiddleware("hr"), handlers.UpdateSystemSettings) // 只有HR可以修改设置
-	}
-
 	// 文件下载（公开）
 	downloadRoutes := r.Group("/download")
 	{
@@ -52,7 +28,7 @@ func SetupRoutes(r *gin.RouterGroup) {
 	// SSE事件流（所有认证用户）
 	sseRoutes := r.Group("/events")
 	{
-		sseRoutes.GET("/stream", handlers.SSEHandler)                              // SSE事件流，通过URL参数token认证
+		sseRoutes.GET("/stream", handlers.SSEHandler)                              // SSE事件流，应用令牌放在URL参数token里
 		sseRoutes.GET("/status", handlers.AuthMiddleware(), handlers.GetSSEStatus) // 获取连接状态，所有认证用户
 	}
 
@@ -63,25 +39,18 @@ func SetupRoutes(r *gin.RouterGroup) {
 		// 当前用户信息
 		protected.GET("/me", handlers.GetCurrentUser)
 
-		// 部门管理（HR和管理员）
-		departmentRoutes := protected.Group("/departments")
-		{
-			departmentRoutes.GET("", handlers.GetDepartments)
-			departmentRoutes.POST("", handlers.RoleMiddleware("hr", "manager"), handlers.CreateDepartment)
-			departmentRoutes.GET("/:id", handlers.GetDepartment)
-			departmentRoutes.PUT("/:id", handlers.RoleMiddleware("hr", "manager"), handlers.UpdateDepartment)
-			departmentRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteDepartment)
-		}
+		// 部门：转给前端用（人和部门都在 DooTask）
+		protected.GET("/departments", handlers.GetDepartments)
+		protected.GET("/departments/:id/members", handlers.GetDepartmentMembers)
+		protected.GET("/users", handlers.GetUsers)
 
-		// 员工管理
-		employeeRoutes := protected.Group("/employees")
+		// 老版本数据迁移（仅HR）
+		migrationRoutes := protected.Group("/migration", handlers.RoleMiddleware("hr"))
 		{
-			employeeRoutes.GET("", handlers.GetEmployees)
-			employeeRoutes.POST("", handlers.RoleMiddleware("hr", "manager"), handlers.CreateEmployee)
-			employeeRoutes.GET("/:id", handlers.GetEmployee)
-			employeeRoutes.PUT("/:id", handlers.RoleMiddleware("hr", "manager"), handlers.UpdateEmployee)
-			employeeRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteEmployee)
-			employeeRoutes.GET("/:id/subordinates", handlers.GetEmployeeSubordinates)
+			migrationRoutes.GET("", handlers.GetMigration)
+			migrationRoutes.PUT("/employees/:id", handlers.UpdateMigrationEmployee)
+			migrationRoutes.PUT("/departments/:id", handlers.UpdateMigrationDepartment)
+			migrationRoutes.POST("/run", handlers.RunMigration)
 		}
 
 		// KPI模板管理（HR和管理员）
@@ -119,6 +88,8 @@ func SetupRoutes(r *gin.RouterGroup) {
 			evaluationRoutes.GET("/:id", handlers.GetEvaluation)
 			evaluationRoutes.PUT("/:id", handlers.UpdateEvaluation)
 			evaluationRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteEvaluation)
+			evaluationRoutes.PUT("/:id/evaluator", handlers.RoleMiddleware("hr"), handlers.UpdateEvaluationEvaluator)
+			evaluationRoutes.GET("/:id/evaluator-candidates", handlers.RoleMiddleware("hr"), handlers.GetEvaluatorCandidates)
 			evaluationRoutes.GET("/employee/:employeeId", handlers.GetEmployeeEvaluations)
 			evaluationRoutes.GET("/pending/:employeeId", handlers.GetPendingEvaluations)
 			evaluationRoutes.GET("/pending/count", handlers.GetPendingCountEvaluations)
@@ -166,7 +137,7 @@ func SetupRoutes(r *gin.RouterGroup) {
 		{
 			scoreRoutes.GET("/evaluation/:evaluationId", handlers.GetEvaluationScores)
 			scoreRoutes.PUT("/:id/self", handlers.UpdateSelfScore)
-			scoreRoutes.PUT("/:id/manager", handlers.RoleMiddleware("manager", "hr"), handlers.UpdateManagerScore)
+			scoreRoutes.PUT("/:id/manager", handlers.UpdateManagerScore) // 只有这份考核的评分人能评，检查在函数内部
 			scoreRoutes.PUT("/:id/hr", handlers.RoleMiddleware("hr"), handlers.UpdateHRScore)
 			scoreRoutes.PUT("/:id/final", handlers.RoleMiddleware("hr"), handlers.UpdateFinalScore)
 		}

@@ -1,6 +1,8 @@
 services:
   kpi:
     image: "dootask/kpi:${PLUGIN_VERSION}"
+    environment:
+      - KPI_HR_USER_IDS=${KPI_HR_USER_IDS}
     volumes:
       - kpi_data:/web/db
     restart: unless-stopped

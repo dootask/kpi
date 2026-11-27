@@ -89,6 +89,11 @@ export default function StatisticsPage() {
   const [selectedQuarter, setSelectedQuarter] = useState(defaultInfo.quarter)
 
   // 图表配置 - 使用CSS变量以支持主题切换
+  // 迁移时没对上的老部门（已不在 DooTask）名字后标「已删除」
+  const departmentStats = (statisticsData?.departmentStats || []).map(stat =>
+    stat.deleted ? { ...stat, name: `${stat.name}（已删除）` } : stat
+  )
+
   const chartConfig = {
     total: {
       label: "总数",
@@ -287,7 +292,7 @@ export default function StatisticsPage() {
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-80 w-full">
-                <BarChart data={statisticsData?.departmentStats || []}>
+                <BarChart data={departmentStats}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="name" tickLine={false} axisLine={false} />
                   <YAxis tickLine={false} axisLine={false} />
@@ -306,7 +311,7 @@ export default function StatisticsPage() {
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-64 w-full">
-                <BarChart data={statisticsData?.departmentStats || []}>
+                <BarChart data={departmentStats}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="name" tickLine={false} axisLine={false} />
                   <YAxis domain={[0, 100]} tickLine={false} axisLine={false} />

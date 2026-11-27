@@ -7,31 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"dootask-kpi-server/models"
-
 	"github.com/gin-gonic/gin"
 )
-
-// ValidateTokenAndGetUserID 验证token并获取用户ID
-func ValidateTokenAndGetUserID(tokenString string) (uint, error) {
-	// 验证token
-	claims, err := verifyToken(tokenString)
-	if err != nil {
-		return 0, err
-	}
-
-	// 检查用户是否存在且激活
-	var user models.Employee
-	if err := models.DB.First(&user, claims.UserID).Error; err != nil {
-		return 0, err
-	}
-
-	if !user.IsActive {
-		return 0, fmt.Errorf("用户账户已被禁用")
-	}
-
-	return claims.UserID, nil
-}
 
 // SSE消息结构
 type SSEMessage struct {
@@ -228,12 +205,13 @@ func SSEHandler(c *gin.Context) {
 		return
 	}
 
-	// 验证token并获取用户ID
-	userID, err := ValidateTokenAndGetUserID(token)
-	if err != nil {
+	// 浏览器的 EventSource 带不了请求头，应用令牌放在 URL 参数里
+	id, err := resolveIdentity(token)
+	if err != nil || !id.IsActive {
 		c.String(http.StatusUnauthorized, "event: error\ndata: {\"error\": \"认证失败\"}\n\n")
 		return
 	}
+	userID := id.ID
 
 	// 设置SSE响应头
 	c.Header("Content-Type", "text/event-stream")

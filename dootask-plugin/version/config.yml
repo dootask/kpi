@@ -1,7 +1,34 @@
 # 应用窗口新配置（key / chrome / permissions）+ @dootask/tools 2.x
+
+# 从 0.x 升上来时，升级前在应用中心弹出确认
+upgrade_notice:
+  zh: |-
+    这一版的员工和部门改用 DooTask 的组织架构，KPI 里不再单独管理员工和部门。
+    升级后考核列表是空的，需要 HR 到「数据迁移」页把旧版本的考核迁过来；模板、绩效规则和系统设置会自动带过来。
+    旧版本的数据原样保留、不会被修改：如需退回，卸载 KPI 时不要勾选删除数据，再安装旧版本即可。退回期间在旧版本新增的考核，再升级后可以接着迁移；但旧版本里对已迁移考核的修改不会同步过来。
+  en: |-
+    Employees and departments now come from DooTask's organization; KPI no longer manages them itself.
+    After upgrading, the evaluation list is empty until HR migrates the old evaluations on the "Data migration" page. Templates, performance rules and settings are carried over automatically.
+    Data from the old version is kept untouched. To roll back, uninstall KPI without choosing to delete data, then install the old version. Evaluations added in the old version meanwhile can be migrated after upgrading again, but changes made there to already migrated evaluations are not synced.
 permissions:
-  - users/info/departments # 首次登录时按 DooTask 部门建档
+  - users/info # 当前用户和负责/管理的部门
+  - users/basic # 按 ID 取姓名头像
+  - users/search # 按部门找成员、迁移时按邮箱对人（含离职）
+  - contacts/departments # 部门树和负责人
   - dialog/msg/sendbot # 考核、邀请评分的机器人通知
+
+fields:
+  - name: KPI_HR_USER_IDS
+    label:
+      en: HR
+      zh: HR
+    placeholder:
+      en: Select users who manage evaluations
+      zh: 选择负责考核管理的人员
+    description:
+      en: Leave empty to let DooTask administrators act as HR. Restart the app after changing.
+      zh: 留空时由 DooTask 系统管理员担任 HR；修改后需重启应用生效
+    type: user_select
 
 menu_items:
   - key: home
@@ -28,14 +55,3 @@ require_version:
   reason:
     en: "Requires the new app window and app token support"
     zh: "需要主程序的新版应用窗口和应用令牌"
-hooks:
-  user_onboard: |
-    # 用户创建/入职时触发
-    curl -sS -X POST "http://kpi:8080/api/hooks/user/onboard" \
-      -H "Content-Type: application/json" \
-      -d "{\"user_id\": ${USER_ID:-0}, \"email\": \"${USER_EMAIL:-}\"}"
-  user_offboard: |
-    # 用户离职/删除时触发
-    curl -sS -X POST "http://kpi:8080/api/hooks/user/offboard" \
-      -H "Content-Type: application/json" \
-      -d "{\"user_id\": ${USER_ID:-0}, \"email\": \"${USER_EMAIL:-}\"}"

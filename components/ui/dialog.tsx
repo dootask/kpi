@@ -53,8 +53,8 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed left-1/2 z-50 flex w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-hidden rounded-2xl bg-overlay p-6 shadow-overlay duration-200 outline-none [--layer:var(--overlay)] sm:max-w-lg",
-          "top-[calc(50%+(var(--safe-area-top,0px)-var(--safe-area-bottom,0px))/2)]",
-          "max-h-[calc(100vh-2rem-var(--safe-area-top,0px)-var(--safe-area-bottom,0px))]",
+          "top-[calc(50%+(var(--overlay-top)-var(--safe-area-bottom))/2)]",
+          "max-h-[calc(100vh-2rem-var(--overlay-top)-var(--safe-area-bottom))]",
           className
         )}
         onOpenAutoFocus={event => {

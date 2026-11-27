@@ -1,23 +1,23 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { BarChart3, ChevronRight, ClipboardList, FileText, Users, type LucideIcon } from "lucide-react"
+import { BarChart3, ChevronRight, ClipboardList, FileText, Scale, type LucideIcon } from "lucide-react"
 import { statisticsApi, type DashboardStats } from "@/lib/api"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAppContext } from "@/lib/app-context"
 import { LoadingInline } from "@/components/loading"
 import { useNotification } from "@/lib/notification-context"
-import { cn, formatScore } from "@/lib/utils"
+import { cn, EVALUATION_STATUS_LABELS, formatScore } from "@/lib/utils"
 import { PageHeader } from "@/components/page-header"
 import { StatStrip } from "@/components/stat-strip"
 
-/** 快捷入口：图标、名称、说明、色调 */
-const QUICK_LINKS: ReadonlyArray<readonly [LucideIcon, string, string, string, string]> = [
-  [FileText, "考核管理", "创建和管理员工评估", "/evaluations", "bg-info-soft text-info-text"],
-  [ClipboardList, "KPI模板", "考核指标与权重", "/templates", "bg-primary-soft text-primary-text"],
-  [BarChart3, "统计分析", "绩效统计与趋势", "/statistics", "bg-violet-soft text-violet-text"],
-  [Users, "员工管理", "员工与组织架构", "/employees", "bg-warning-soft text-warning-text"],
+/** 快捷入口（手机）：图标、名称、色调 */
+const QUICK_LINKS: ReadonlyArray<readonly [LucideIcon, string, string, string]> = [
+  [FileText, "考核管理", "/evaluations", "bg-info-soft text-info-text"],
+  [ClipboardList, "KPI模板", "/templates", "bg-primary-soft text-primary-text"],
+  [BarChart3, "统计分析", "/statistics", "bg-violet-soft text-violet-text"],
+  [Scale, "绩效规则", "/performance-rules", "bg-warning-soft text-warning-text"],
 ]
 
 export default function Dashboard() {
@@ -65,7 +65,7 @@ export default function Dashboard() {
   const recent = stats?.recent_evaluations?.slice(0, 5) ?? []
 
   const recentCard = (
-    <section className="rounded-2xl bg-card p-4">
+    <section className="h-full rounded-2xl bg-card p-4">
       <div className="mb-1 flex items-center">
         <h2 className="flex-1 font-semibold">最近评估</h2>
         {recent.length > 0 && (
@@ -92,7 +92,7 @@ export default function Dashboard() {
                   <span className="shrink-0">{getStatusBadge(evaluation.status)}</span>
                 </div>
                 <div className="truncate text-xs text-text-3">
-                  {[evaluation.employee?.department?.name, evaluation.employee?.position].filter(Boolean).join(" · ")}
+                  {[evaluation.department?.name, evaluation.employee?.position].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <span className="shrink-0 text-base font-semibold tabular-nums">
@@ -136,8 +136,8 @@ export default function Dashboard() {
       </StatStrip>
 
       {/* 手机：快捷入口宫格在最近评估上面 */}
-      <nav className="grid grid-cols-4 gap-1 rounded-2xl bg-card p-2 lg:hidden">
-        {QUICK_LINKS.map(([Icon, name, , href, tone]) => (
+      <nav className="grid grid-cols-4 gap-1 rounded-2xl bg-card p-2 md:hidden">
+        {QUICK_LINKS.map(([Icon, name, href, tone]) => (
           <Link
             key={href}
             href={href}
@@ -151,23 +151,34 @@ export default function Dashboard() {
         ))}
       </nav>
 
-      <div className="grid items-start gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3">
         <div className="lg:col-span-2">{recentCard}</div>
-        {/* 电脑：右栏快捷入口列表 */}
-        <section className="rounded-2xl bg-card p-4 max-lg:hidden">
-          <h2 className="mb-2 font-semibold">快捷入口</h2>
-          {QUICK_LINKS.map(([Icon, name, desc, href, tone]) => (
-            <Link key={href} href={href} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-fill-hover">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", tone)}>
-                <Icon className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{name}</div>
-                <div className="truncate text-xs text-text-3">{desc}</div>
-              </div>
-              <ChevronRight className="size-4 text-text-4" />
-            </Link>
-          ))}
+        {/* 电脑：右栏按状态看考核走到哪一步（快捷入口侧栏里都有，不重复放） */}
+        <section className="rounded-2xl bg-card p-4 max-md:hidden">
+          <h2 className="mb-3 font-semibold">考核进度</h2>
+          {total > 0 ? (
+            <div className="space-y-3.5">
+              {Object.entries(EVALUATION_STATUS_LABELS).map(([status, label]) => {
+                const count = stats?.status_counts?.[status] || 0
+                return (
+                  <div key={status}>
+                    <div className="mb-1.5 flex items-center text-sm">
+                      <span className="flex-1 text-text-2">{label}</span>
+                      <span className="font-semibold tabular-nums">{count}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-fill">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${(count / total) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="py-8 text-center text-sm text-text-3">暂无考核</div>
+          )}
         </section>
       </div>
     </div>

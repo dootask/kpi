@@ -4,37 +4,25 @@ import (
 	"time"
 )
 
-// 部门模型
-type Department struct {
-	ID          uint      `json:"id" gorm:"primaryKey"`
-	Name        string    `json:"name" gorm:"not null"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+// 人和部门都在 DooTask：考核、邀请、评论只存 DooTask 用户 ID / 部门 ID，另存一份当时的姓名作快照。
+// 下面两个类型不落库，返回前按 ID 从 DooTask 取最新资料填上，取不到就用快照。
 
-	// 关联关系
-	Employees []Employee `json:"employees,omitempty" gorm:"foreignKey:DepartmentID"`
+// DooTask 成员
+type Person struct {
+	ID            uint   `json:"id"` // DooTask 用户 ID
+	Name          string `json:"name"`
+	Email         string `json:"email,omitempty"`
+	Avatar        string `json:"avatar,omitempty"`
+	Position      string `json:"position,omitempty"`
+	DepartmentIDs []uint `json:"department_ids,omitempty"`
+	IsActive      bool   `json:"is_active"`
 }
 
-// 员工模型
-type Employee struct {
-	ID            uint      `json:"id" gorm:"primaryKey"`
-	Name          string    `json:"name" gorm:"not null"`
-	Email         string    `json:"email" gorm:"unique;not null"`
-	DooTaskUserID *uint     `json:"-"`                 // DooTask用户ID，JSON中不返回
-	Password      string    `json:"-" gorm:"not null"` // 密码，JSON中不返回
-	Position      string    `json:"position"`
-	DepartmentID  uint      `json:"department_id"`
-	ManagerID     *uint     `json:"manager_id"`                   // 直属上级ID，可以为空
-	Role          string    `json:"role" gorm:"default:employee"` // employee, manager, hr
-	IsActive      bool      `json:"is_active" gorm:"default:true"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
-
-	// 关联关系
-	Department   Department `json:"department,omitempty" gorm:"foreignKey:DepartmentID"`
-	Manager      *Employee  `json:"manager,omitempty" gorm:"foreignKey:ManagerID"`
-	Subordinates []Employee `json:"subordinates,omitempty" gorm:"foreignKey:ManagerID"`
+// DooTask 部门
+type DepartmentRef struct {
+	ID      uint   `json:"id"` // DooTask 部门 ID，迁移时保留为历史部门的为 0
+	Name    string `json:"name"`
+	Deleted bool   `json:"deleted"` // DooTask 里已经没有这个部门
 }
 
 // KPI模板模型
@@ -69,7 +57,12 @@ type KPIItem struct {
 // KPI评估记录模型
 type KPIEvaluation struct {
 	ID              uint      `json:"id" gorm:"primaryKey"`
-	EmployeeID      uint      `json:"employee_id"`
+	EmployeeID      uint      `json:"employee_id" gorm:"index"`   // 被考核人
+	EmployeeName    string    `json:"employee_name"`              // 快照
+	DepartmentID    uint      `json:"department_id" gorm:"index"` // 考核部门，发起时定下
+	DepartmentName  string    `json:"department_name"`            // 快照
+	EvaluatorID     *uint     `json:"evaluator_id" gorm:"index"`  // 评分人（主管评分），发起时定下，HR 可改
+	EvaluatorName   string    `json:"evaluator_name"`             // 快照
 	TemplateID      uint      `json:"template_id"`
 	Period          string    `json:"period"` // 2024-01, 2024-Q1, 2024
 	Year            int       `json:"year"`
@@ -84,9 +77,12 @@ type KPIEvaluation struct {
 	UpdatedAt       time.Time `json:"updated_at"`
 
 	// 关联关系
-	Employee Employee    `json:"employee,omitempty" gorm:"foreignKey:EmployeeID"`
 	Template KPITemplate `json:"template,omitempty" gorm:"foreignKey:TemplateID"`
 	Scores   []KPIScore  `json:"scores,omitempty" gorm:"foreignKey:EvaluationID"`
+
+	Employee   *Person        `json:"employee,omitempty" gorm:"-"`
+	Department *DepartmentRef `json:"department,omitempty" gorm:"-"`
+	Evaluator  *Person        `json:"evaluator,omitempty" gorm:"-"`
 }
 
 // KPI具体得分模型
@@ -115,7 +111,8 @@ type KPIScore struct {
 type EvaluationComment struct {
 	ID           uint      `json:"id" gorm:"primaryKey"`
 	EvaluationID uint      `json:"evaluation_id"`
-	UserID       uint      `json:"user_id"` // 评论者ID
+	UserID       uint      `json:"user_id"`   // 评论人，0 为系统
+	UserName     string    `json:"user_name"` // 快照
 	Content      string    `json:"content" gorm:"not null"`
 	IsPrivate    bool      `json:"is_private" gorm:"default:false"` // 是否仅自己可见
 	CreatedAt    time.Time `json:"created_at"`
@@ -123,7 +120,7 @@ type EvaluationComment struct {
 
 	// 关联关系
 	Evaluation KPIEvaluation `json:"evaluation,omitempty" gorm:"foreignKey:EvaluationID"`
-	User       Employee      `json:"user,omitempty" gorm:"foreignKey:UserID"`
+	User       *Person       `json:"user,omitempty" gorm:"-"`
 }
 
 // 系统设置模型
@@ -140,8 +137,10 @@ type SystemSetting struct {
 type EvaluationInvitation struct {
 	ID           uint      `json:"id" gorm:"primaryKey"`
 	EvaluationID uint      `json:"evaluation_id"`
-	InviterID    uint      `json:"inviter_id"`                    // 邀请者ID（HR）
-	InviteeID    uint      `json:"invitee_id"`                    // 被邀请者ID
+	InviterID    uint      `json:"inviter_id"`                    // 邀请人（HR）
+	InviterName  string    `json:"inviter_name"`                  // 快照
+	InviteeID    uint      `json:"invitee_id" gorm:"index"`       // 被邀请人
+	InviteeName  string    `json:"invitee_name"`                  // 快照
 	Status       string    `json:"status" gorm:"default:pending"` // pending, accepted, declined, completed
 	Message      string    `json:"message"`                       // 邀请消息
 	CreatedAt    time.Time `json:"created_at"`
@@ -149,9 +148,10 @@ type EvaluationInvitation struct {
 
 	// 关联关系
 	Evaluation KPIEvaluation  `json:"evaluation,omitempty" gorm:"foreignKey:EvaluationID"`
-	Inviter    Employee       `json:"inviter,omitempty" gorm:"foreignKey:InviterID"`
-	Invitee    Employee       `json:"invitee,omitempty" gorm:"foreignKey:InviteeID"`
 	Scores     []InvitedScore `json:"scores,omitempty" gorm:"foreignKey:InvitationID"`
+
+	Inviter *Person `json:"inviter,omitempty" gorm:"-"`
+	Invitee *Person `json:"invitee,omitempty" gorm:"-"`
 }
 
 // 邀请评分模型

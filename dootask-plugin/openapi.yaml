@@ -9,17 +9,14 @@ info:
     - 所有路径以 `/api/` 开头（Gin 在 `/api` 下注册，nginx 将 `/apps/kpi/api` 反代到 `kpi:8080/api`）。
     - 鉴权请求头（Token、X-Doo-User-Id、Authorization 等）由 doo app call 自动注入，无需在指令中传递，故规范中不声明这些 header。
     - 通过 `doo app call kpi <operationId>` 调用；query/path/扁平请求体字段会成为指令参数。
-    - 内部回调（系统 hook、登录、SSE 流、文件下载、备份/恢复等）已用 `x-doo-cli: false` 隐藏。
+    - 身份只认 DooTask 应用令牌（Authorization: Bearer）。人一律是 DooTask 用户 ID，部门一律是 DooTask 部门 ID，负责人、部门管理员直接读 DooTask，不做同步。
+    - 内部接口（SSE 流、文件下载、备份/恢复、老数据迁移等）已用 `x-doo-cli: false` 隐藏。
 
 tags:
   - name: auth
-    description: 认证与当前用户
-  - name: settings
-    description: 系统设置
-  - name: departments
-    description: 部门管理
-  - name: employees
-    description: 员工管理
+    description: 当前用户
+  - name: org
+    description: DooTask 的部门和成员（只读）
   - name: templates
     description: KPI 模板与考核项目
   - name: rules
@@ -42,8 +39,8 @@ tags:
     description: 数据备份（内部）
   - name: events
     description: SSE 事件流（内部）
-  - name: hooks
-    description: 系统回调（内部）
+  - name: migration
+    description: 老版本数据迁移（HR，内部）
 
 paths:
   /api/health:
@@ -62,155 +59,6 @@ paths:
                 properties:
                   status: { type: string }
                   message: { type: string }
-
-  /api/hooks/user/onboard:
-    post:
-      operationId: hookUserOnboard
-      summary: 用户入职回调（内部）
-      tags: [hooks]
-      x-doo-cli: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserEventRequest'
-      responses:
-        '200':
-          description: 处理结果
-
-  /api/hooks/user/offboard:
-    post:
-      operationId: hookUserOffboard
-      summary: 用户离职回调（内部）
-      tags: [hooks]
-      x-doo-cli: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserEventRequest'
-      responses:
-        '200':
-          description: 处理结果
-
-  /api/auth/register:
-    post:
-      operationId: register
-      summary: 用户注册
-      tags: [auth]
-      x-doo-cli: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name, email, password, department_id]
-              properties:
-                name: { type: string }
-                email: { type: string, format: email }
-                password: { type: string, minLength: 6 }
-                position: { type: string }
-                department_id: { type: integer }
-      responses:
-        '201':
-          description: 注册成功
-
-  /api/auth/login:
-    post:
-      operationId: login
-      summary: 邮箱密码登录（内部）
-      tags: [auth]
-      x-doo-cli: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string }
-      responses:
-        '200':
-          description: 登录成功
-
-  /api/auth/login-by-dootask-token:
-    post:
-      operationId: loginByDooTaskToken
-      summary: DooTask Token 登录（内部）
-      tags: [auth]
-      x-doo-cli: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, token]
-              properties:
-                email: { type: string, format: email }
-                token: { type: string }
-      responses:
-        '200':
-          description: 登录成功
-
-  /api/auth/refresh:
-    post:
-      operationId: refreshToken
-      summary: 刷新 Token（内部）
-      tags: [auth]
-      x-doo-cli: false
-      responses:
-        '200':
-          description: 新 Token
-
-  /api/auth/departments:
-    get:
-      operationId: getAuthDepartments
-      summary: 获取部门列表（注册用，公开）
-      tags: [auth]
-      parameters:
-        - { name: page, in: query, schema: { type: integer, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, default: 10 } }
-        - { name: search, in: query, schema: { type: string } }
-      responses:
-        '200':
-          description: 部门分页列表
-
-  /api/settings:
-    get:
-      operationId: getSystemSettings
-      summary: 获取系统设置
-      tags: [settings]
-      responses:
-        '200':
-          description: 系统设置
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/SystemSettings'
-    put:
-      operationId: updateSystemSettings
-      summary: 更新系统设置（HR）
-      tags: [settings]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                allow_registration: { type: boolean }
-      responses:
-        '200':
-          description: 更新成功
 
   /api/download/exports/{randomKey}:
     get:
@@ -274,7 +122,7 @@ paths:
   /api/me:
     get:
       operationId: getCurrentUser
-      summary: 获取当前登录用户信息
+      summary: 获取当前用户信息（含所在部门、负责或管理的部门）
       tags: [auth]
       responses:
         '200':
@@ -285,143 +133,136 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/Employee'
+                    $ref: '#/components/schemas/CurrentUser'
 
   /api/departments:
     get:
       operationId: getDepartments
-      summary: 获取部门列表
-      tags: [departments]
-      parameters:
-        - { name: page, in: query, schema: { type: integer, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, default: 10 } }
-        - { name: search, in: query, schema: { type: string } }
+      summary: DooTask 部门列表（含上级、负责人、人数）
+      tags: [org]
       responses:
         '200':
-          description: 部门分页列表
-    post:
-      operationId: createDepartment
-      summary: 创建部门（HR/管理员）
-      tags: [departments]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DepartmentInput'
-      responses:
-        '201':
-          description: 创建成功
+          description: 全部部门
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Department'
 
-  /api/departments/{id}:
+  /api/departments/{id}/members:
     get:
-      operationId: getDepartment
-      summary: 获取单个部门
-      tags: [departments]
+      operationId: getDepartmentMembers
+      summary: 某个 DooTask 部门的在职成员
+      tags: [org]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         '200':
-          description: 部门详情
+          description: 成员列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Person'
+
+  /api/users:
+    get:
+      operationId: getUsers
+      summary: 按 DooTask 用户 ID 取成员资料（含所在部门）
+      tags: [org]
+      parameters:
+        - { name: ids, in: query, required: true, description: 逗号分隔的 DooTask 用户 ID, schema: { type: string } }
+      responses:
+        '200':
+          description: 成员列表（取不到的不返回）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Person'
+
+  /api/migration:
+    get:
+      operationId: getMigration
+      summary: 老数据迁移状态：老员工、老部门各自对应到谁（HR）
+      tags: [migration]
+      x-doo-cli: false
+      responses:
+        '200':
+          description: has_legacy 为 false 时没有老数据
+
+  /api/migration/employees/{id}:
     put:
-      operationId: updateDepartment
-      summary: 更新部门（HR/管理员）
-      tags: [departments]
+      operationId: updateMigrationEmployee
+      summary: 指定老员工对应的 DooTask 成员、跳过或恢复自动匹配（HR）
+      tags: [migration]
+      x-doo-cli: false
       parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: id, in: path, required: true, description: 老员工 ID, schema: { type: integer } }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DepartmentInput'
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [assign, skip, auto] }
+                user_id: { type: integer, description: action 为 assign 时必填 }
       responses:
         '200':
-          description: 更新成功
-    delete:
-      operationId: deleteDepartment
-      summary: 删除部门（HR）
-      tags: [departments]
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
-      responses:
-        '200':
-          description: 删除成功
+          description: 已保存
 
-  /api/employees:
-    get:
-      operationId: getEmployees
-      summary: 获取员工列表
-      tags: [employees]
-      parameters:
-        - { name: page, in: query, schema: { type: integer, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, default: 10 } }
-        - { name: search, in: query, schema: { type: string } }
-        - { name: department_id, in: query, schema: { type: integer } }
-        - { name: role, in: query, schema: { type: string, enum: [employee, manager, hr, "manager,hr"] } }
-        - { name: is_active, in: query, schema: { type: boolean } }
-      responses:
-        '200':
-          description: 员工分页列表
-    post:
-      operationId: createEmployee
-      summary: 创建员工（HR/管理员）
-      tags: [employees]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EmployeeInput'
-      responses:
-        '201':
-          description: 创建成功
-
-  /api/employees/{id}:
-    get:
-      operationId: getEmployee
-      summary: 获取单个员工
-      tags: [employees]
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
-      responses:
-        '200':
-          description: 员工详情
+  /api/migration/departments/{id}:
     put:
-      operationId: updateEmployee
-      summary: 更新员工（HR/管理员）
-      tags: [employees]
+      operationId: updateMigrationDepartment
+      summary: 指定老部门对应的 DooTask 部门、保留为历史部门或恢复自动匹配（HR）
+      tags: [migration]
+      x-doo-cli: false
       parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: id, in: path, required: true, description: 老部门 ID, schema: { type: integer } }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EmployeeInput'
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [assign, history, auto] }
+                department_id: { type: integer, description: action 为 assign 时必填 }
       responses:
         '200':
-          description: 更新成功
-    delete:
-      operationId: deleteEmployee
-      summary: 删除员工（HR）
-      tags: [employees]
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
-      responses:
-        '200':
-          description: 删除成功
+          description: 已保存
 
-  /api/employees/{id}/subordinates:
-    get:
-      operationId: getEmployeeSubordinates
-      summary: 获取员工的下属列表
-      tags: [employees]
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
+  /api/migration/run:
+    post:
+      operationId: runMigration
+      summary: 迁移已对上的老员工的考核（含评分、邀请评分、评论）（HR）
+      tags: [migration]
+      x-doo-cli: false
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legacy_ids: { type: array, items: { type: integer }, description: 只迁这几个老员工；不传迁全部已对上的 }
       responses:
         '200':
-          description: 下属列表
+          description: 迁移结果（成功人数、考核份数、失败名单）
 
   /api/templates:
     get:
@@ -579,9 +420,9 @@ paths:
         - { name: page, in: query, schema: { type: integer, default: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, default: 10 } }
         - { name: status, in: query, schema: { type: string, enum: [pending, self_evaluated, manager_evaluated, pending_confirm, completed] } }
+        - { name: view, in: query, description: my 我的；team 我负责或管理的部门（含下级）及由我评分的；all 全部（HR）, schema: { type: string, enum: [my, team, all], default: my } }
         - { name: employee_id, in: query, schema: { type: integer } }
-        - { name: department_id, in: query, schema: { type: integer } }
-        - { name: manager_id, in: query, schema: { type: integer } }
+        - { name: department_id, in: query, description: 考核部门, schema: { type: integer } }
         - { name: period, in: query, schema: { type: string } }
         - { name: year, in: query, schema: { type: integer } }
         - { name: month, in: query, schema: { type: integer } }
@@ -591,14 +432,14 @@ paths:
           description: 评估分页列表（含统计卡片）
     post:
       operationId: createEvaluation
-      summary: 创建 KPI 评估（HR/管理员）
+      summary: 创建 KPI 评估（HR；部门负责人限自己的部门）
       tags: [evaluations]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EvaluationInput'
+              $ref: '#/components/schemas/EvaluationCreate'
       responses:
         '201':
           description: 创建成功
@@ -638,6 +479,36 @@ paths:
         '200':
           description: 删除成功
 
+
+  /api/evaluations/{id}/evaluator:
+    put:
+      operationId: updateEvaluationEvaluator
+      summary: 更换考核的评分人（HR，主管评分完成前）
+      tags: [evaluations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                evaluator_id: { type: integer, nullable: true, description: 评分人的 DooTask 用户 ID，为空表示暂不指定 }
+      responses:
+        '200':
+          description: 修改成功
+
+  /api/evaluations/{id}/evaluator-candidates:
+    get:
+      operationId: getEvaluatorCandidates
+      summary: 推荐的评分人：考核部门往上各级部门的负责人（HR）
+      tags: [evaluations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: 推荐名单，note 是「某部门负责人」
   /api/evaluations/employee/{employeeId}:
     get:
       operationId: getEmployeeEvaluations
@@ -1215,49 +1086,39 @@ paths:
 
 components:
   schemas:
-    UserEventRequest:
+    Department:
       type: object
-      properties:
-        user_id: { type: integer }
-        email: { type: string }
-        user_name: { type: string }
-        user_role: { type: string }
-
-    SystemSettings:
-      type: object
-      properties:
-        allow_registration: { type: boolean }
-        system_mode: { type: string, enum: [standalone, integrated] }
-
-    DepartmentInput:
-      type: object
-      required: [name]
-      properties:
-        name: { type: string }
-        description: { type: string }
-
-    EmployeeInput:
-      type: object
-      properties:
-        name: { type: string }
-        email: { type: string, format: email }
-        position: { type: string }
-        department_id: { type: integer }
-        manager_id: { type: integer, nullable: true }
-        role: { type: string, enum: [employee, manager, hr] }
-        is_active: { type: boolean }
-
-    Employee:
-      type: object
+      description: DooTask 部门
       properties:
         id: { type: integer }
         name: { type: string }
+        parent_id: { type: integer }
+        owner_userid: { type: integer, description: 负责人的 DooTask 用户 ID }
+        member_count: { type: integer }
+        total_count: { type: integer, description: 含下级部门的人数 }
+
+    Person:
+      type: object
+      description: DooTask 成员
+      properties:
+        id: { type: integer, description: DooTask 用户 ID }
+        name: { type: string }
         email: { type: string }
+        avatar: { type: string }
         position: { type: string }
-        department_id: { type: integer }
-        manager_id: { type: integer, nullable: true }
-        role: { type: string }
-        is_active: { type: boolean }
+        department_ids: { type: array, items: { type: integer } }
+        is_active: { type: boolean, description: false 表示已离职或在 DooTask 里找不到 }
+
+    CurrentUser:
+      allOf:
+        - $ref: '#/components/schemas/Person'
+        - type: object
+          properties:
+            role: { type: string, enum: [employee, manager, hr] }
+            department_names: { type: array, items: { type: string } }
+            managed_department_ids: { type: array, items: { type: integer }, description: 担任负责人或部门管理员的部门 }
+            team_department_ids: { type: array, items: { type: integer }, description: 「团队」范围，含下级部门 }
+            migration_pending: { type: boolean, description: 有老数据待迁移（只告诉 HR） }
 
     TemplateInput:
       type: object
@@ -1278,15 +1139,21 @@ components:
         max_score: { type: number }
         order: { type: integer }
 
-    EvaluationInput:
+    EvaluationCreate:
       type: object
+      required: [employee_id, template_id, period, year]
       properties:
-        employee_id: { type: integer }
+        employee_id: { type: integer, description: 被考核人的 DooTask 用户 ID }
+        department_id: { type: integer, description: 考核部门（DooTask 部门 ID）；员工只在一个部门时可不传，多个部门时必填 }
         template_id: { type: integer }
-        period: { type: string }
+        period: { type: string, enum: [monthly, quarterly, yearly] }
         year: { type: integer }
         month: { type: integer, nullable: true }
         quarter: { type: integer, nullable: true }
+
+    EvaluationInput:
+      type: object
+      properties:
         status: { type: string, enum: [pending, self_evaluated, manager_evaluated, pending_confirm, completed] }
         total_score: { type: number }
         final_comment: { type: string }

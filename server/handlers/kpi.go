@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -151,199 +152,110 @@ func DeleteItem(c *gin.Context) {
 
 // KPI评估管理
 
-// 获取所有评估
-func GetEvaluations(c *gin.Context) {
-	var evaluations []models.KPIEvaluation
+// 考核列表的可见范围（view）：
+// my 自己的考核；team 自己担任负责人或管理员的部门（含下级）的考核，加上自己是评分人的；all 全部（仅HR）
+func evaluationViewScope(c *gin.Context) (func(*gorm.DB) *gorm.DB, bool) {
+	userID := c.GetUint("user_id")
+	view := c.Query("view")
+	if view == "" {
+		view = "my"
+	}
+	switch view {
+	case "all":
+		if c.GetString("user_role") != "hr" {
+			return nil, false
+		}
+		return func(q *gorm.DB) *gorm.DB { return q }, true
+	case "team":
+		team := teamDepartmentIDs(c)
+		return func(q *gorm.DB) *gorm.DB {
+			if len(team) == 0 {
+				return q.Where("kpi_evaluations.evaluator_id = ?", userID)
+			}
+			return q.Where("(kpi_evaluations.department_id IN ? OR kpi_evaluations.evaluator_id = ?)", team, userID)
+		}, true
+	case "my":
+		return func(q *gorm.DB) *gorm.DB { return q.Where("kpi_evaluations.employee_id = ?", userID) }, true
+	}
+	return nil, false
+}
 
-	// 解析分页参数
+// 获取考核列表
+// 参数：view（my / team / all）、status、employee_id、department_id、period、year、month、quarter、page、pageSize
+func GetEvaluations(c *gin.Context) {
+	scope, ok := evaluationViewScope(c)
+	if !ok {
+		c.JSON(http.StatusForbidden, gin.H{"error": "权限不足"})
+		return
+	}
+
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
-	status := c.Query("status")
-	employeeID := c.Query("employee_id")
-	departmentID := c.Query("department_id")
-	managerID := c.Query("manager_id")
-	period := c.Query("period")
-	year := c.Query("year")
-	month := c.Query("month")
-	quarter := c.Query("quarter")
-
-	// 验证分页参数
 	if page < 1 {
 		page = 1
 	}
 	if pageSize < 1 || pageSize > 1000 {
 		pageSize = 10
 	}
+	status := c.Query("status")
 
-	// 构建查询
-	query := models.DB.Preload("Employee.Department").Preload("Template").Preload("Scores")
-
-	// 添加筛选条件
-	if status != "" {
-		query = query.Where("status = ?", status)
-	}
-	if employeeID != "" {
-		query = query.Where("employee_id = ?", employeeID)
-	}
-	// 如果同时提供了departmentID和managerID，使用OR关系（本部门员工 OR 直属下级）
-	if departmentID != "" && managerID != "" {
-		query = query.Where("employee_id IN (SELECT id FROM employees WHERE department_id = ? OR manager_id = ?)", departmentID, managerID)
-	} else {
-		if departmentID != "" {
-			query = query.Where("employee_id IN (SELECT id FROM employees WHERE department_id = ?)", departmentID)
+	// 范围和筛选（不含 status，统计卡片也用）
+	filter := func(q *gorm.DB) *gorm.DB {
+		q = scope(q)
+		for _, field := range []string{"employee_id", "department_id", "period", "year", "month", "quarter"} {
+			if value := c.Query(field); value != "" {
+				q = q.Where("kpi_evaluations."+field+" = ?", value)
+			}
 		}
-		if managerID != "" {
-			query = query.Where("employee_id IN (SELECT id FROM employees WHERE manager_id = ?)", managerID)
-		}
+		return q
 	}
-	if period != "" {
-		query = query.Where("period = ?", period)
-	}
-	if year != "" {
-		query = query.Where("year = ?", year)
-	}
-	if month != "" {
-		query = query.Where("month = ?", month)
-	}
-	if quarter != "" {
-		query = query.Where("quarter = ?", quarter)
-	}
-
-	// 构建基础统计查询（不含 status 筛选，用于统计卡片）
-	// 只统计在职员工的评估
 	buildStatsQuery := func() *gorm.DB {
-		statsQuery := models.DB.Model(&models.KPIEvaluation{}).
-			Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-			Where("employees.is_active = ?", true)
-		if employeeID != "" {
-			statsQuery = statsQuery.Where("kpi_evaluations.employee_id = ?", employeeID)
-		}
-		// 如果同时提供了departmentID和managerID，使用OR关系（本部门员工 OR 直属下级）
-		if departmentID != "" && managerID != "" {
-			statsQuery = statsQuery.Where("(employees.department_id = ? OR employees.manager_id = ?)", departmentID, managerID)
-		} else {
-			if departmentID != "" {
-				statsQuery = statsQuery.Where("employees.department_id = ?", departmentID)
-			}
-			if managerID != "" {
-				statsQuery = statsQuery.Where("employees.manager_id = ?", managerID)
-			}
-		}
-		if period != "" {
-			statsQuery = statsQuery.Where("kpi_evaluations.period = ?", period)
-		}
-		if year != "" {
-			statsQuery = statsQuery.Where("kpi_evaluations.year = ?", year)
-		}
-		if month != "" {
-			statsQuery = statsQuery.Where("kpi_evaluations.month = ?", month)
-		}
-		if quarter != "" {
-			statsQuery = statsQuery.Where("kpi_evaluations.quarter = ?", quarter)
-		}
-		return statsQuery
+		return filter(models.DB.Model(&models.KPIEvaluation{}))
 	}
 
-	// 获取统计数据
-	var statsTotal int64
-	var statsPending int64
-	var statsCompleted int64
-	var statsAvgScore float64
-
-	// 总评估数
-	if err := buildStatsQuery().Count(&statsTotal).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "获取统计数据失败",
-			"message": err.Error(),
-		})
-		return
-	}
-
-	// 待处理数（pending, self_evaluated, manager_evaluated, pending_confirm）
-	if err := buildStatsQuery().Where("kpi_evaluations.status IN ?", []string{"pending", "self_evaluated", "manager_evaluated", "pending_confirm"}).Count(&statsPending).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "获取统计数据失败",
-			"message": err.Error(),
-		})
-		return
-	}
-
-	// 已完成数
-	if err := buildStatsQuery().Where("kpi_evaluations.status = ?", "completed").Count(&statsCompleted).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "获取统计数据失败",
-			"message": err.Error(),
-		})
-		return
-	}
-
-	// 平均分（只计算有分数的评估）
+	var statsTotal, statsPending, statsCompleted int64
 	var avgResult struct {
 		AvgScore float64
 	}
-	if err := buildStatsQuery().Where("kpi_evaluations.total_score > 0").Select("COALESCE(AVG(kpi_evaluations.total_score), 0) as avg_score").Scan(&avgResult).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "获取统计数据失败",
-			"message": err.Error(),
-		})
-		return
+	statsErrors := []error{
+		buildStatsQuery().Count(&statsTotal).Error,
+		buildStatsQuery().Where("kpi_evaluations.status IN ?", []string{"pending", "self_evaluated", "manager_evaluated", "pending_confirm"}).Count(&statsPending).Error,
+		buildStatsQuery().Where("kpi_evaluations.status = ?", "completed").Count(&statsCompleted).Error,
+		buildStatsQuery().Where("kpi_evaluations.total_score > 0").Select("COALESCE(AVG(kpi_evaluations.total_score), 0) as avg_score").Scan(&avgResult).Error,
 	}
-	statsAvgScore = avgResult.AvgScore
+	for _, err := range statsErrors {
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "获取统计数据失败", "message": err.Error()})
+			return
+		}
+	}
 
-	// 获取总数（用于分页，受 status 筛选影响）
+	listFilter := func(q *gorm.DB) *gorm.DB {
+		q = filter(q)
+		if status != "" {
+			q = q.Where("kpi_evaluations.status = ?", status)
+		}
+		return q
+	}
+
 	var total int64
-	countQuery := models.DB.Model(&models.KPIEvaluation{})
-	if status != "" {
-		countQuery = countQuery.Where("status = ?", status)
-	}
-	if employeeID != "" {
-		countQuery = countQuery.Where("employee_id = ?", employeeID)
-	}
-	// 如果同时提供了departmentID和managerID，使用OR关系（本部门员工 OR 直属下级）
-	if departmentID != "" && managerID != "" {
-		countQuery = countQuery.Where("employee_id IN (SELECT id FROM employees WHERE department_id = ? OR manager_id = ?)", departmentID, managerID)
-	} else {
-		if departmentID != "" {
-			countQuery = countQuery.Where("employee_id IN (SELECT id FROM employees WHERE department_id = ?)", departmentID)
-		}
-		if managerID != "" {
-			countQuery = countQuery.Where("employee_id IN (SELECT id FROM employees WHERE manager_id = ?)", managerID)
-		}
-	}
-	if period != "" {
-		countQuery = countQuery.Where("period = ?", period)
-	}
-	if year != "" {
-		countQuery = countQuery.Where("year = ?", year)
-	}
-	if month != "" {
-		countQuery = countQuery.Where("month = ?", month)
-	}
-	if quarter != "" {
-		countQuery = countQuery.Where("quarter = ?", quarter)
-	}
-	if err := countQuery.Count(&total).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "获取评估总数失败",
-			"message": err.Error(),
-		})
+	if err := listFilter(models.DB.Model(&models.KPIEvaluation{})).Count(&total).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取评估总数失败", "message": err.Error()})
 		return
 	}
 
-	// 分页查询，按创建时间倒序
-	offset := (page - 1) * pageSize
-	result := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&evaluations)
+	var evaluations []models.KPIEvaluation
+	result := listFilter(models.DB.Model(&models.KPIEvaluation{})).
+		Preload("Template").Preload("Scores").
+		Offset((page - 1) * pageSize).Limit(pageSize).Order("created_at DESC").
+		Find(&evaluations)
 	if result.Error != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "获取评估列表失败",
-			"message": result.Error.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取评估列表失败", "message": result.Error.Error()})
 		return
 	}
+	fillEvaluations(c.GetString("dootask_token"), evaluations)
 
-	// 计算分页信息
 	totalPages := int((total + int64(pageSize) - 1) / int64(pageSize))
-
 	c.JSON(http.StatusOK, gin.H{
 		"data":       evaluations,
 		"total":      total,
@@ -356,88 +268,236 @@ func GetEvaluations(c *gin.Context) {
 			"total":     statsTotal,
 			"pending":   statsPending,
 			"completed": statsCompleted,
-			"avgScore":  statsAvgScore,
+			"avgScore":  avgResult.AvgScore,
 		},
 	})
 }
 
-// 创建评估
+// 发起考核请求（employee_id 是 DooTask 用户 ID）
+type createEvaluationRequest struct {
+	EmployeeID   uint   `json:"employee_id" binding:"required"`
+	DepartmentID uint   `json:"department_id"` // 员工只在一个部门时可不传
+	TemplateID   uint   `json:"template_id" binding:"required"`
+	Period       string `json:"period" binding:"required"`
+	Year         int    `json:"year" binding:"required"`
+	Month        *int   `json:"month"`
+	Quarter      *int   `json:"quarter"`
+}
+
+// 创建评估：定下考核部门和评分人
 func CreateEvaluation(c *gin.Context) {
-	var evaluation models.KPIEvaluation
+	var req createEvaluationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数错误", "message": err.Error()})
+		return
+	}
+	token := c.GetString("dootask_token")
 
-	if err := c.ShouldBindJSON(&evaluation); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   "请求参数错误",
-			"message": err.Error(),
-		})
+	employee, ok := lookupUser(token, req.EmployeeID)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "成员不存在"})
+		return
+	}
+	if !employee.IsActive {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "该成员已离职"})
+		return
+	}
+	tree, err := loadDepartments(token)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取 DooTask 部门失败", "message": err.Error()})
 		return
 	}
 
-	// 开始数据库事务
-	tx := models.DB.Begin()
-
-	// 创建评估记录
-	result := tx.Create(&evaluation)
-	if result.Error != nil {
-		tx.Rollback()
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "创建评估失败",
-			"message": result.Error.Error(),
-		})
-		return
-	}
-
-	// 获取模板的所有KPI项目
-	var items []models.KPIItem
-	tx.Where("template_id = ?", evaluation.TemplateID).Find(&items)
-
-	// 为每个KPI项目创建评分记录
-	for _, item := range items {
-		score := models.KPIScore{
-			EvaluationID: evaluation.ID,
-			ItemID:       item.ID,
-		}
-		if err := tx.Create(&score).Error; err != nil {
-			tx.Rollback()
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error":   "创建评分记录失败",
-				"message": err.Error(),
-			})
+	// 考核部门：只在一个部门的自动带上，多个部门的必须指定
+	departmentID := req.DepartmentID
+	if departmentID == 0 {
+		switch len(employee.DepartmentIDs) {
+		case 0:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "该成员未加入任何部门，不能发起考核"})
+			return
+		case 1:
+			departmentID = employee.DepartmentIDs[0]
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "该成员在多个部门，请选择考核部门"})
 			return
 		}
+	} else if !slices.Contains(employee.DepartmentIDs, departmentID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "该成员不在所选部门"})
+		return
+	}
+	department, ok := tree.byID[departmentID]
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "部门不存在"})
+		return
 	}
 
-	tx.Commit()
+	// 经理只能给自己团队范围内的部门发起
+	if c.GetString("user_role") != "hr" && !slices.Contains(teamDepartmentIDs(c), departmentID) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "只能给自己负责的部门发起考核"})
+		return
+	}
 
-	// 获取完整的评估信息
-	models.DB.Preload("Employee.Department").Preload("Template").Preload("Scores").First(&evaluation, evaluation.ID)
+	var duplicate int64
+	models.DB.Model(&models.KPIEvaluation{}).
+		Where("employee_id = ? AND department_id = ? AND template_id = ? AND period = ? AND year = ?", req.EmployeeID, departmentID, req.TemplateID, req.Period, req.Year).
+		Where("COALESCE(month, 0) = ? AND COALESCE(quarter, 0) = ?", derefInt(req.Month), derefInt(req.Quarter)).
+		Count(&duplicate)
+	if duplicate > 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "该成员在这个部门、这个周期已有同一模板的考核"})
+		return
+	}
+
+	evaluation := models.KPIEvaluation{
+		EmployeeID:     employee.ID,
+		EmployeeName:   employee.Name,
+		DepartmentID:   departmentID,
+		DepartmentName: department.Name,
+		TemplateID:     req.TemplateID,
+		Period:         req.Period,
+		Year:           req.Year,
+		Month:          req.Month,
+		Quarter:        req.Quarter,
+	}
+	// 评分人：考核部门的负责人；被考核人自己是负责人时往上找
+	if owners := tree.ownerChain(departmentID, employee.ID); len(owners) > 0 {
+		if evaluator, ok := lookupUser(token, owners[0].OwnerUserID); ok {
+			evaluation.EvaluatorID = &evaluator.ID
+			evaluation.EvaluatorName = evaluator.Name
+		}
+	}
+
+	err = models.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&evaluation).Error; err != nil {
+			return err
+		}
+		var items []models.KPIItem
+		tx.Where("template_id = ?", evaluation.TemplateID).Find(&items)
+		for _, item := range items {
+			if err := tx.Create(&models.KPIScore{EvaluationID: evaluation.ID, ItemID: item.ID}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建评估失败", "message": err.Error()})
+		return
+	}
+
+	models.DB.Preload("Template").Preload("Scores").First(&evaluation, evaluation.ID)
+	fillEvaluation(token, &evaluation)
 
 	// 发送 DooTask 机器人通知：创建考核 -> 员工待自评
-	if evaluation.Employee.DooTaskUserID != nil {
-		dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
-		periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
+	periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
+	message := fmt.Sprintf(
+		"**你有一条新的绩效考核**\n- 考核模板：%s\n- 考核周期：%s\n- 被评估员工：%s\n\n> %s",
+		evaluation.Template.Name,
+		periodValue,
+		evaluation.EmployeeName,
+		utils.BuildKPICard(evaluation.ID),
+	)
+	bot := dooTaskClient(c)
+	_ = bot.SendBotMessage(evaluation.EmployeeID, message)
 
-		card := utils.BuildKPICard(evaluation.ID)
-
-		message := fmt.Sprintf(
-			"**你有一条新的绩效考核**\n- 考核模板：%s\n- 考核周期：%s\n- 被评估员工：%s\n\n> %s",
-			evaluation.Template.Name,
-			periodValue,
-			evaluation.Employee.Name,
-			card,
-		)
-
-		_ = dooTaskClient.SendBotMessage(evaluation.Employee.DooTaskUserID, message)
-	}
-
-	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventEvaluationCreated, &evaluation)
+	GetNotificationService().SendNotification(c, EventEvaluationCreated, &evaluation)
 
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "评估创建成功",
 		"data":    evaluation,
 	})
+}
+
+func derefInt(v *int) int {
+	if v == nil {
+		return 0
+	}
+	return *v
+}
+
+// 机器人通知以当前操作人的应用令牌发出
+func dooTaskClient(c *gin.Context) utils.DooTaskClient {
+	return utils.NewDooTaskClient(c.GetString("dootask_token"))
+}
+
+// 改评分人请求：evaluator_id 是 DooTask 用户 ID，为空表示暂不指定
+type updateEvaluatorRequest struct {
+	EvaluatorID *uint `json:"evaluator_id"`
+}
+
+// HR 修改考核的评分人（DooTask 换了负责人、或交给部门管理员评）
+func UpdateEvaluationEvaluator(c *gin.Context) {
+	var req updateEvaluatorRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数错误", "message": err.Error()})
+		return
+	}
+	token := c.GetString("dootask_token")
+
+	var evaluation models.KPIEvaluation
+	if err := models.DB.First(&evaluation, c.Param("id")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "评估不存在"})
+		return
+	}
+	if evaluation.Status != "pending" && evaluation.Status != "self_evaluated" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "主管评分已完成，不能再改评分人"})
+		return
+	}
+	updates := map[string]any{"evaluator_id": nil, "evaluator_name": ""}
+	if req.EvaluatorID != nil {
+		evaluator, ok := lookupUser(token, *req.EvaluatorID)
+		if !ok || !evaluator.IsActive {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "评分人不存在或已离职"})
+			return
+		}
+		if evaluator.ID == evaluation.EmployeeID {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "评分人不能是被考核人自己"})
+			return
+		}
+		updates = map[string]any{"evaluator_id": evaluator.ID, "evaluator_name": evaluator.Name}
+	}
+
+	if err := models.DB.Model(&evaluation).Updates(updates).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "修改评分人失败", "message": err.Error()})
+		return
+	}
+
+	models.DB.Preload("Template").First(&evaluation, evaluation.ID)
+	fillEvaluation(token, &evaluation)
+	GetNotificationService().SendNotification(c, EventEvaluationUpdated, &evaluation)
+	c.JSON(http.StatusOK, gin.H{"message": "评分人已修改", "data": evaluation})
+}
+
+// 改评分人时推荐的人：考核部门往上各级部门的在职负责人（不含被考核人）
+func GetEvaluatorCandidates(c *gin.Context) {
+	token := c.GetString("dootask_token")
+	var evaluation models.KPIEvaluation
+	if err := models.DB.First(&evaluation, c.Param("id")).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "评估不存在"})
+		return
+	}
+	tree, err := loadDepartments(token)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取 DooTask 部门失败"})
+		return
+	}
+
+	type candidate struct {
+		models.Person
+		Note string `json:"note"`
+	}
+	chain := tree.ownerChain(evaluation.DepartmentID, evaluation.EmployeeID)
+	ids := make([]uint, 0, len(chain))
+	for _, d := range chain {
+		ids = append(ids, d.OwnerUserID)
+	}
+	people := lookupUsers(token, ids)
+	candidates := []candidate{}
+	for _, d := range chain {
+		if p, ok := people[d.OwnerUserID]; ok && p.IsActive {
+			candidates = append(candidates, candidate{Person: p, Note: d.Name + "负责人"})
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"data": candidates})
 }
 
 // 获取单个评估
@@ -452,13 +512,14 @@ func GetEvaluation(c *gin.Context) {
 	}
 
 	var evaluation models.KPIEvaluation
-	result := models.DB.Preload("Employee.Department").Preload("Template").Preload("Scores.Item").First(&evaluation, evaluationId)
+	result := models.DB.Preload("Template").Preload("Scores.Item").First(&evaluation, evaluationId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评估不存在",
 		})
 		return
 	}
+	fillEvaluation(c.GetString("dootask_token"), &evaluation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data": evaluation,
@@ -477,7 +538,7 @@ func UpdateEvaluation(c *gin.Context) {
 	}
 
 	var evaluation models.KPIEvaluation
-	result := models.DB.Preload("Employee").First(&evaluation, evaluationId)
+	result := models.DB.First(&evaluation, evaluationId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评估不存在",
@@ -494,17 +555,18 @@ func UpdateEvaluation(c *gin.Context) {
 		return
 	}
 
-	// 特殊处理：如果状态是self_evaluated，检查员工是否有主管
-	// 注意：由于在UpdateSelfScore中已经限制了所有员工（包括HR）必须有直属上级才能开始自评
-	// 所以这里理论上不应该出现没有主管的情况，但为了数据一致性，仍然进行检查
-	if updateData.Status == "self_evaluated" {
-		// 检查员工是否有直属主管
-		if evaluation.Employee.ManagerID == nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "暂无直属上级，请联系HR",
-			})
-			return
-		}
+	// 考核归属和评分人不能从这里改（评分人走 HR 的改评分人接口）
+	updateData.EmployeeID, updateData.EmployeeName = 0, ""
+	updateData.DepartmentID, updateData.DepartmentName = 0, ""
+	updateData.EvaluatorID, updateData.EvaluatorName = nil, ""
+	updateData.TemplateID = 0
+
+	// 提交自评前必须有评分人
+	if updateData.Status == "self_evaluated" && evaluation.EvaluatorID == nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "这份考核暂无评分人，请联系HR指定",
+		})
+		return
 	}
 
 	result = models.DB.Model(&evaluation).Updates(updateData)
@@ -582,7 +644,8 @@ func UpdateEvaluation(c *gin.Context) {
 	}
 
 	// 重新加载更新后的数据
-	models.DB.Preload("Employee.Manager").Preload("Template").First(&evaluation, evaluationId)
+	models.DB.Preload("Template").First(&evaluation, evaluationId)
+	fillEvaluation(c.GetString("dootask_token"), &evaluation)
 
 	// 根据状态变更自动创建绩效评论
 	if updateData.Status != "" {
@@ -599,7 +662,7 @@ func UpdateEvaluation(c *gin.Context) {
 				}
 				// 创建自动评论：员工自评，总分X
 				commentContent := fmt.Sprintf("员工自评，总分%s", formatScore(totalSelfScore))
-				if err := createAutoComment(evaluation.ID, evaluation.EmployeeID, commentContent); err != nil {
+				if err := createAutoComment(evaluation.ID, evaluation.EmployeeID, evaluation.EmployeeName, commentContent); err != nil {
 					// 评论创建失败不影响主流程，仅记录错误
 					fmt.Printf("创建员工自评自动评论失败: %v\n", err)
 				}
@@ -613,9 +676,9 @@ func UpdateEvaluation(c *gin.Context) {
 					}
 				}
 				// 创建自动评论：主管评分，总分X
-				if evaluation.Employee.ManagerID != nil {
+				if evaluation.EvaluatorID != nil {
 					commentContent := fmt.Sprintf("主管评分，总分%s", formatScore(totalManagerScore))
-					if err := createAutoComment(evaluation.ID, *evaluation.Employee.ManagerID, commentContent); err != nil {
+					if err := createAutoComment(evaluation.ID, *evaluation.EvaluatorID, evaluation.EvaluatorName, commentContent); err != nil {
 						fmt.Printf("创建主管评分自动评论失败: %v\n", err)
 					}
 				}
@@ -643,9 +706,8 @@ func UpdateEvaluation(c *gin.Context) {
 						}
 					}
 					// 创建自动评论：HR评分，总分X
-					operatorID := c.GetUint("user_id")
 					commentContent := fmt.Sprintf("HR评分，总分%s", formatScore(totalHRScore))
-					if err := createAutoComment(evaluation.ID, operatorID, commentContent); err != nil {
+					if err := createAutoComment(evaluation.ID, c.GetUint("user_id"), c.GetString("user_name"), commentContent); err != nil {
 						fmt.Printf("创建HR评分自动评论失败: %v\n", err)
 					}
 				}
@@ -655,96 +717,71 @@ func UpdateEvaluation(c *gin.Context) {
 
 	// 发送DooTask机器人通知（根据状态变更）
 	if updateData.Status != "" {
-		dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
+		bot := dooTaskClient(c)
 		periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
+
+		card := utils.BuildKPICard(evaluation.ID)
 
 		switch updateData.Status {
 		case "self_evaluated":
-			// 完成自评：通知主管
-			if evaluation.Employee.Manager != nil && evaluation.Employee.Manager.DooTaskUserID != nil {
-				card := utils.BuildKPICard(evaluation.ID)
-
+			// 完成自评：通知评分人
+			if evaluation.EvaluatorID != nil {
 				message := fmt.Sprintf(
 					"**你有一条绩效考核待评估**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> %s",
 					evaluation.Template.Name,
 					periodValue,
-					evaluation.Employee.Name,
+					evaluation.EmployeeName,
 					card,
 				)
-				_ = dooTaskClient.SendBotMessage(evaluation.Employee.Manager.DooTaskUserID, message)
+				_ = bot.SendBotMessage(*evaluation.EvaluatorID, message)
 			}
 
 		case "manager_evaluated":
 			// 完成主管评分：如仍处于待HR审核阶段，则通知HR
 			// （当启用了绩效规则且自动推进到 pending_confirm 时，这里不会进入）
-			card := utils.BuildKPICard(evaluation.ID)
-
-			hrUserIDs := GetNotificationService().GetAllHRUsers()
-			for _, hrID := range hrUserIDs {
-				var hr models.Employee
-				if err := models.DB.First(&hr, hrID).Error; err != nil || hr.DooTaskUserID == nil {
-					continue
-				}
-
-				message := fmt.Sprintf(
-					"**你有一条绩效考核待审核**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> %s",
-					evaluation.Template.Name,
-					periodValue,
-					evaluation.Employee.Name,
-					card,
-				)
-
-				_ = dooTaskClient.SendBotMessage(hr.DooTaskUserID, message)
+			message := fmt.Sprintf(
+				"**你有一条绩效考核待审核**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n\n> %s",
+				evaluation.Template.Name,
+				periodValue,
+				evaluation.EmployeeName,
+				card,
+			)
+			for _, hrID := range hrUserList(c.GetString("dootask_token")) {
+				_ = bot.SendBotMessage(hrID, message)
 			}
 
 		case "pending_confirm":
 			// 完成审核（HR人工或规则自动）：通知员工确认
-			if evaluation.Employee.DooTaskUserID != nil {
-				card := utils.BuildKPICard(evaluation.ID)
-
-				message := fmt.Sprintf(
-					"**你的绩效已审核完成，请确认结果**\n- 考核模板：%s\n- 考核周期：%s\n- 总分：%.1f\n\n> %s",
-					evaluation.Template.Name,
-					periodValue,
-					evaluation.TotalScore,
-					card,
-				)
-				_ = dooTaskClient.SendBotMessage(evaluation.Employee.DooTaskUserID, message)
-			}
+			message := fmt.Sprintf(
+				"**你的绩效已审核完成，请确认结果**\n- 考核模板：%s\n- 考核周期：%s\n- 总分：%.1f\n\n> %s",
+				evaluation.Template.Name,
+				periodValue,
+				evaluation.TotalScore,
+				card,
+			)
+			_ = bot.SendBotMessage(evaluation.EmployeeID, message)
 
 		case "completed":
 			// 员工确认完成：通知 HR
-			card := utils.BuildKPICard(evaluation.ID)
-
-			hrUserIDs := GetNotificationService().GetAllHRUsers()
-			for _, hrID := range hrUserIDs {
-				var hr models.Employee
-				if err := models.DB.First(&hr, hrID).Error; err != nil || hr.DooTaskUserID == nil {
-					continue
-				}
-
-				message := fmt.Sprintf(
-					"**绩效已完成**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n- 总分：%.1f\n\n> %s",
-					evaluation.Template.Name,
-					periodValue,
-					evaluation.Employee.Name,
-					evaluation.TotalScore,
-					card,
-				)
-
-				_ = dooTaskClient.SendBotMessage(hr.DooTaskUserID, message)
+			message := fmt.Sprintf(
+				"**绩效已完成**\n- 考核模板：%s\n- 考核周期：%s\n- 部门员工：%s\n- 总分：%.1f\n\n> %s",
+				evaluation.Template.Name,
+				periodValue,
+				evaluation.EmployeeName,
+				evaluation.TotalScore,
+				card,
+			)
+			for _, hrID := range hrUserList(c.GetString("dootask_token")) {
+				_ = bot.SendBotMessage(hrID, message)
 			}
 		}
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
 	if updateData.Status != "" {
-		// 状态变更通知
-		GetNotificationService().SendNotification(operatorID, EventEvaluationStatusChange, &evaluation)
+		GetNotificationService().SendNotification(c, EventEvaluationStatusChange, &evaluation)
 	} else {
-		// 一般更新通知
-		GetNotificationService().SendNotification(operatorID, EventEvaluationUpdated, &evaluation)
+		GetNotificationService().SendNotification(c, EventEvaluationUpdated, &evaluation)
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -766,7 +803,7 @@ func DeleteEvaluation(c *gin.Context) {
 
 	// 在删除前获取评估信息用于通知
 	var evaluation models.KPIEvaluation
-	if err := models.DB.Preload("Employee").First(&evaluation, evaluationId).Error; err != nil {
+	if err := models.DB.Preload("Template").First(&evaluation, evaluationId).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评估不存在",
 		})
@@ -789,8 +826,7 @@ func DeleteEvaluation(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventEvaluationDeleted, &evaluation)
+	GetNotificationService().SendNotification(c, EventEvaluationDeleted, &evaluation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "评估删除成功",
@@ -817,6 +853,7 @@ func GetEmployeeEvaluations(c *gin.Context) {
 		})
 		return
 	}
+	fillEvaluations(c.GetString("dootask_token"), evaluations)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data":  evaluations,
@@ -838,7 +875,7 @@ func GetPendingEvaluations(c *gin.Context) {
 	var evaluations []models.KPIEvaluation
 
 	// 获取需要当前员工处理的评估
-	result := models.DB.Preload("Employee.Department").Preload("Template").Where("employee_id = ? AND status IN ?", empId, []string{"pending", "self_evaluated"}).Find(&evaluations)
+	result := models.DB.Preload("Template").Where("employee_id = ? AND status IN ?", empId, []string{"pending", "self_evaluated"}).Find(&evaluations)
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "获取待处理评估失败",
@@ -846,6 +883,7 @@ func GetPendingEvaluations(c *gin.Context) {
 		})
 		return
 	}
+	fillEvaluations(c.GetString("dootask_token"), evaluations)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data":  evaluations,
@@ -857,13 +895,6 @@ func GetPendingEvaluations(c *gin.Context) {
 func GetPendingCountEvaluations(c *gin.Context) {
 	userID := c.GetUint("user_id")
 
-	// 获取当前用户信息，用于根据角色计算待处理数量
-	var user models.Employee
-	if err := models.DB.First(&user, userID).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取用户信息失败"})
-		return
-	}
-
 	var totalCount int64
 
 	// 所有角色：自己的待自评 + 待确认
@@ -874,21 +905,18 @@ func GetPendingCountEvaluations(c *gin.Context) {
 		return
 	}
 
-	// 主管：增加部门内员工的 self_evaluated（待主管评估）
-	if user.Role == "manager" {
-		var deptSelfEvaluatedCount int64
-		if err := models.DB.Model(&models.KPIEvaluation{}).
-			Joins("JOIN employees ON employees.id = kpi_evaluations.employee_id").
-			Where("employees.department_id = ? AND kpi_evaluations.status = ?", user.DepartmentID, "self_evaluated").
-			Count(&deptSelfEvaluatedCount).Error; err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "获取待确认评估数量失败"})
-			return
-		}
-		totalCount += deptSelfEvaluatedCount
+	// 评分人：等自己主管评分的
+	var toEvaluateCount int64
+	if err := models.DB.Model(&models.KPIEvaluation{}).
+		Where("evaluator_id = ? AND status = ?", userID, "self_evaluated").
+		Count(&toEvaluateCount).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取待确认评估数量失败"})
+		return
 	}
+	totalCount += toEvaluateCount
 
-	// HR：增加所有 manager_evaluated（待HR审核）+ 部门内员工的 self_evaluated
-	if user.Role == "hr" {
+	// HR：所有待 HR 审核
+	if c.GetString("user_role") == "hr" {
 		var managerEvaluatedCount int64
 		if err := models.DB.Model(&models.KPIEvaluation{}).
 			Where("status = ?", "manager_evaluated").
@@ -897,16 +925,6 @@ func GetPendingCountEvaluations(c *gin.Context) {
 			return
 		}
 		totalCount += managerEvaluatedCount
-
-		var deptSelfEvaluatedCount int64
-		if err := models.DB.Model(&models.KPIEvaluation{}).
-			Joins("JOIN employees ON employees.id = kpi_evaluations.employee_id").
-			Where("employees.department_id = ? AND kpi_evaluations.status = ?", user.DepartmentID, "self_evaluated").
-			Count(&deptSelfEvaluatedCount).Error; err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "获取待确认评估数量失败"})
-			return
-		}
-		totalCount += deptSelfEvaluatedCount
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -953,11 +971,19 @@ func UpdateSelfScore(c *gin.Context) {
 	}
 
 	var score models.KPIScore
-	result := models.DB.Preload("Evaluation.Employee").First(&score, scoreId)
+	result := models.DB.Preload("Evaluation").First(&score, scoreId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评分记录不存在",
 		})
+		return
+	}
+	if score.Evaluation.EmployeeID != c.GetUint("user_id") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "只能填写自己的自评"})
+		return
+	}
+	if score.Evaluation.Status != "pending" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "自评已提交，不能再修改"})
 		return
 	}
 
@@ -974,18 +1000,6 @@ func UpdateSelfScore(c *gin.Context) {
 		return
 	}
 
-	// 检查是否是第一次保存自评分数（开始自评时）
-	// 如果之前没有自评分数，且现在要保存自评分数，则检查是否有直属上级
-	if score.SelfScore == nil && updateData.SelfScore != nil {
-		// 检查被评估员工是否有直属上级（所有角色都需要检查）
-		if score.Evaluation.Employee.ManagerID == nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "暂无直属上级，请联系HR",
-			})
-			return
-		}
-	}
-
 	result = models.DB.Model(&score).Updates(map[string]interface{}{
 		"self_score":   updateData.SelfScore,
 		"self_comment": updateData.SelfComment,
@@ -1000,8 +1014,7 @@ func UpdateSelfScore(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventSelfScoreUpdated, &score)
+	GetNotificationService().SendNotification(c, EventSelfScoreUpdated, &score)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "自评分数更新成功",
@@ -1021,11 +1034,15 @@ func UpdateManagerScore(c *gin.Context) {
 	}
 
 	var score models.KPIScore
-	result := models.DB.First(&score, scoreId)
+	result := models.DB.Preload("Evaluation").First(&score, scoreId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评分记录不存在",
 		})
+		return
+	}
+	if evaluator := score.Evaluation.EvaluatorID; evaluator == nil || *evaluator != c.GetUint("user_id") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "只有这份考核的评分人可以主管评分"})
 		return
 	}
 
@@ -1056,8 +1073,7 @@ func UpdateManagerScore(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventManagerScoreUpdated, &score)
+	GetNotificationService().SendNotification(c, EventManagerScoreUpdated, &score)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "上级评分更新成功",
@@ -1112,8 +1128,7 @@ func UpdateHRScore(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventHRScoreUpdated, &score)
+	GetNotificationService().SendNotification(c, EventHRScoreUpdated, &score)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "HR评分更新成功",
@@ -1185,7 +1200,7 @@ func SubmitObjection(c *gin.Context) {
 	}
 
 	var evaluation models.KPIEvaluation
-	result := models.DB.Preload("Employee").Preload("Employee.Manager").First(&evaluation, evaluationId)
+	result := models.DB.First(&evaluation, evaluationId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评估不存在",
@@ -1245,59 +1260,33 @@ func SubmitObjection(c *gin.Context) {
 	}
 
 	// 重新加载评估数据
-	models.DB.Preload("Employee").Preload("Employee.Manager").Preload("Template").First(&evaluation, evaluationId)
+	models.DB.Preload("Template").First(&evaluation, evaluationId)
+	fillEvaluation(c.GetString("dootask_token"), &evaluation)
 
 	// 发送 DooTask 机器人通知给主管和所有HR
-	dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
+	bot := dooTaskClient(c)
 	periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
 
 	card := utils.BuildKPICard(evaluation.ID)
 
-	// 通知主管（如果有）
-	if evaluation.Employee.Manager != nil && evaluation.Employee.Manager.DooTaskUserID != nil {
-		message := fmt.Sprintf(
-			"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> %s",
-			evaluation.Employee.Name,
-			evaluation.Template.Name,
-			periodValue,
-			objectionData.Reason,
-			card,
-		)
-		_ = dooTaskClient.SendBotMessage(evaluation.Employee.Manager.DooTaskUserID, message)
+	// 通知评分人（如果有）
+	message := fmt.Sprintf(
+		"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> %s",
+		evaluation.EmployeeName,
+		evaluation.Template.Name,
+		periodValue,
+		objectionData.Reason,
+		card,
+	)
+	receivers := hrUserList(c.GetString("dootask_token"))
+	if evaluation.EvaluatorID != nil && !slices.Contains(receivers, *evaluation.EvaluatorID) {
+		receivers = append(receivers, *evaluation.EvaluatorID)
+	}
+	for _, userID := range receivers {
+		_ = bot.SendBotMessage(userID, message)
 	}
 
-	// 通知所有HR
-	hrUserIDsForBot := GetNotificationService().GetAllHRUsers()
-	for _, hrID := range hrUserIDsForBot {
-		var hr models.Employee
-		if err := models.DB.First(&hr, hrID).Error; err != nil || hr.DooTaskUserID == nil {
-			continue
-		}
-
-		message := fmt.Sprintf(
-			"**有绩效异议待处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 异议原因：%s\n\n> %s",
-			evaluation.Employee.Name,
-			evaluation.Template.Name,
-			periodValue,
-			objectionData.Reason,
-			card,
-		)
-		_ = dooTaskClient.SendBotMessage(hr.DooTaskUserID, message)
-	}
-
-	// 发送通知给上级和HR
-	notificationService := GetNotificationService()
-
-	// 通知上级（如果有）
-	if evaluation.Employee.Manager != nil {
-		notificationService.SendNotification(evaluation.Employee.Manager.ID, EventObjectionSubmitted, &evaluation)
-	}
-
-	// 通知所有HR
-	hrUserIDs := notificationService.GetAllHRUsers()
-	for _, hrID := range hrUserIDs {
-		notificationService.SendNotification(hrID, EventObjectionSubmitted, &evaluation)
-	}
+	GetNotificationService().SendNotification(c, EventObjectionSubmitted, &evaluation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "异议提交成功",
@@ -1317,7 +1306,7 @@ func HandleObjection(c *gin.Context) {
 	}
 
 	var evaluation models.KPIEvaluation
-	result := models.DB.Preload("Employee").First(&evaluation, evaluationId)
+	result := models.DB.First(&evaluation, evaluationId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评估不存在",
@@ -1362,16 +1351,17 @@ func HandleObjection(c *gin.Context) {
 	}
 
 	// 重新加载评估数据
-	models.DB.Preload("Employee").Preload("Template").First(&evaluation, evaluationId)
+	models.DB.Preload("Template").First(&evaluation, evaluationId)
+	fillEvaluation(c.GetString("dootask_token"), &evaluation)
 
-	// 发送 DooTask 机器人通知给员工（和可选主管）
-	dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
+	// 发送 DooTask 机器人通知给员工（和评分人）
+	bot := dooTaskClient(c)
 	periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
 
 	card := utils.BuildKPICard(evaluation.ID)
 
 	// 通知员工
-	if evaluation.Employee.DooTaskUserID != nil {
+	{
 		message := fmt.Sprintf(
 			"**你的绩效异议已处理，请重新确认**\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n- 处理说明：%s\n\n> %s",
 			evaluation.Template.Name,
@@ -1380,27 +1370,23 @@ func HandleObjection(c *gin.Context) {
 			handleData.FinalComment,
 			card,
 		)
-		_ = dooTaskClient.SendBotMessage(evaluation.Employee.DooTaskUserID, message)
+		_ = bot.SendBotMessage(evaluation.EmployeeID, message)
 	}
 
-	// 通知主管（如果有）
-	var employee models.Employee
-	if err := models.DB.Preload("Manager").First(&employee, evaluation.EmployeeID).Error; err == nil {
-		if employee.Manager != nil && employee.Manager.DooTaskUserID != nil {
-			message := fmt.Sprintf(
-				"**部门员工的绩效异议已处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n\n> %s",
-				employee.Name,
-				evaluation.Template.Name,
-				periodValue,
-				handleData.TotalScore,
-				card,
-			)
-			_ = dooTaskClient.SendBotMessage(employee.Manager.DooTaskUserID, message)
-		}
+	// 通知评分人（如果有）
+	if evaluation.EvaluatorID != nil {
+		message := fmt.Sprintf(
+			"**部门员工的绩效异议已处理**\n- 部门员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 调整后总分：%.2f\n\n> %s",
+			evaluation.EmployeeName,
+			evaluation.Template.Name,
+			periodValue,
+			handleData.TotalScore,
+			card,
+		)
+		_ = bot.SendBotMessage(*evaluation.EvaluatorID, message)
 	}
 
-	// 发送通知给员工
-	GetNotificationService().SendNotification(evaluation.EmployeeID, EventObjectionHandled, &evaluation)
+	GetNotificationService().SendNotification(c, EventObjectionHandled, &evaluation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "异议处理成功",
@@ -1424,10 +1410,11 @@ func formatScore(score float64) string {
 }
 
 // createAutoComment 自动创建绩效评论
-func createAutoComment(evaluationID uint, userID uint, content string) error {
+func createAutoComment(evaluationID uint, userID uint, userName string, content string) error {
 	comment := models.EvaluationComment{
 		EvaluationID: evaluationID,
 		UserID:       userID,
+		UserName:     userName,
 		Content:      content,
 		IsPrivate:    false,
 	}
@@ -1490,7 +1477,7 @@ func applyPerformanceRuleForEvaluation(evaluationID uint) error {
 	}
 
 	var evaluation models.KPIEvaluation
-	if err := models.DB.Preload("Employee").First(&evaluation, evaluationID).Error; err != nil {
+	if err := models.DB.First(&evaluation, evaluationID).Error; err != nil {
 		return err
 	}
 
@@ -1504,7 +1491,6 @@ func applyPerformanceRuleForEvaluation(evaluationID uint) error {
 
 	var invitations []models.EvaluationInvitation
 	if err := models.DB.
-		Preload("Invitee").
 		Preload("Scores").
 		Where("evaluation_id = ? AND status = ?", evaluationID, "completed").
 		Find(&invitations).Error; err != nil {

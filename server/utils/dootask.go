@@ -23,9 +23,9 @@ func NewDooTaskClient(token string) DooTaskClient {
 	}
 }
 
-// SendBotMessage 发送 DooTask 机器人通知
-func (d *DooTaskClient) SendBotMessage(userID *uint, message string) error {
-	if userID == nil || *userID == 0 {
+// SendBotMessage 发送 DooTask 机器人通知（userID 是 DooTask 用户 ID，为 0 时不发）
+func (d *DooTaskClient) SendBotMessage(userID uint, message string) error {
+	if userID == 0 {
 		return errors.New("userID is required")
 	}
 
@@ -34,7 +34,7 @@ func (d *DooTaskClient) SendBotMessage(userID *uint, message string) error {
 	}
 
 	req := dootask.SendBotMessageRequest{
-		UserID:  int(*userID),
+		UserID:  int(userID),
 		Text:    message,
 		BotType: "system-msg",
 	}

@@ -28,29 +28,12 @@ func CreateInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID（邀请者）
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	inviterID := currentUserID.(uint)
-
-	// 验证当前用户是否是HR
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, inviterID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
-	if currentUser.Role != "hr" {
-		c.JSON(http.StatusForbidden, gin.H{"error": "只有HR可以发起邀请"})
-		return
-	}
+	inviter := currentIdentity(c)
+	token := c.GetString("dootask_token")
 
 	// 验证评估是否存在且状态为self_evaluated或manager_evaluated
 	var evaluation models.KPIEvaluation
-	if err := models.DB.Preload("Template").Preload("Employee").First(&evaluation, evalID).Error; err != nil {
+	if err := models.DB.Preload("Template").First(&evaluation, evalID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "评估不存在"})
 		return
 	}
@@ -67,10 +50,15 @@ func CreateInvitation(c *gin.Context) {
 		return
 	}
 
-	// 禁止邀请被评估员工本人
+	// 被邀请人是 DooTask 在职成员，且不能是被评估员工本人
+	invitees := lookupUsers(token, req.InviteeIDs)
 	for _, inviteeID := range req.InviteeIDs {
 		if inviteeID == evaluation.EmployeeID {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "不能邀请被评估员工本人进行评分"})
+			return
+		}
+		if p, ok := invitees[inviteeID]; !ok || !p.IsActive {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "被邀请人不存在或已离职"})
 			return
 		}
 	}
@@ -104,8 +92,10 @@ func CreateInvitation(c *gin.Context) {
 		// 创建邀请记录
 		invitation := models.EvaluationInvitation{
 			EvaluationID: uint(evalID),
-			InviterID:    inviterID,
+			InviterID:    inviter.ID,
+			InviterName:  inviter.Name,
 			InviteeID:    inviteeID,
+			InviteeName:  invitees[inviteeID].Name,
 			Status:       "pending",
 			Message:      req.Message,
 		}
@@ -135,39 +125,30 @@ func CreateInvitation(c *gin.Context) {
 	tx.Commit()
 
 	// 为每个被邀请人发送 DooTask 机器人通知
+	message := req.Message
+	if message == "" {
+		message = "-"
+	}
+	bot := dooTaskClient(c)
+	periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
 	for _, invitation := range createdInvitations {
-		// 获取被邀请人信息
-		message := req.Message
-		if message == "" {
-			message = "-"
-		}
-		var invitee models.Employee
-		if err := models.DB.First(&invitee, invitation.InviteeID).Error; err == nil {
-			// 发送邀请通知
-			dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
-			card := utils.BuildKPIInvitationCard(invitation.ID, evaluation.ID)
-			periodValue := utils.GetPeriodValue(evaluation.Period, evaluation.Year, evaluation.Month, evaluation.Quarter)
-
-			if invitee.DooTaskUserID != nil {
-				inviteMessage := fmt.Sprintf(
-					"**你收到绩效评分邀请，需要完成评分**\n- 被评估员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 邀请人：%s\n- 邀请消息：%s\n\n> %s",
-					evaluation.Employee.Name,
-					evaluation.Template.Name,
-					periodValue,
-					c.GetString("user_name"),
-					message,
-					card,
-				)
-				_ = dooTaskClient.SendBotMessage(invitee.DooTaskUserID, inviteMessage)
-			}
-		}
+		inviteMessage := fmt.Sprintf(
+			"**你收到绩效评分邀请，需要完成评分**\n- 被评估员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 邀请人：%s\n- 邀请消息：%s\n\n> %s",
+			evaluation.EmployeeName,
+			evaluation.Template.Name,
+			periodValue,
+			inviter.Name,
+			message,
+			utils.BuildKPIInvitationCard(invitation.ID, evaluation.ID),
+		)
+		_ = bot.SendBotMessage(invitation.InviteeID, inviteMessage)
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	for _, invitation := range createdInvitations {
-		GetNotificationService().SendNotification(operatorID, EventInvitationCreated, &invitation)
+	for i := range createdInvitations {
+		GetNotificationService().SendNotification(c, EventInvitationCreated, &createdInvitations[i])
 	}
+	fillInvitations(token, createdInvitations)
 
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "邀请创建成功",
@@ -184,34 +165,19 @@ func GetEvaluationInvitations(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
-	// 验证当前用户
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
-	// 验证评估是否存在且评估对象存在
 	var evaluation models.KPIEvaluation
-	if err := models.DB.Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-		First(&evaluation, evalID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "评估不存在或评估对象已被删除"})
+	if err := models.DB.First(&evaluation, evalID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "评估不存在"})
 		return
 	}
 
 	// 权限检查：HR可以查看所有邀请，被邀请人可以查看自己相关的邀请，被评估员工可以查看自己的评估的邀请
 	var invitations []models.EvaluationInvitation
-	query := models.DB.Preload("Invitee").Preload("Inviter")
+	query := models.DB
 
-	if currentUser.Role == "hr" {
+	if c.GetString("user_role") == "hr" {
 		// HR可以查看所有邀请
 		query = query.Where("evaluation_id = ?", evalID)
 	} else if evaluation.EmployeeID == userID {
@@ -226,6 +192,7 @@ func GetEvaluationInvitations(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取邀请列表失败"})
 		return
 	}
+	fillInvitations(c.GetString("dootask_token"), invitations)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data": invitations,
@@ -234,13 +201,7 @@ func GetEvaluationInvitations(c *gin.Context) {
 
 // 获取我的邀请列表
 func GetMyInvitations(c *gin.Context) {
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 解析分页参数
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -255,13 +216,9 @@ func GetMyInvitations(c *gin.Context) {
 		pageSize = 10
 	}
 
-	// 构建查询条件 - 只查询评估对象存在的邀请，排除已离职员工
-	query := models.DB.Model(&models.EvaluationInvitation{}).
-		Joins("JOIN kpi_evaluations ON evaluation_invitations.evaluation_id = kpi_evaluations.id").
-		Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-		Where("evaluation_invitations.invitee_id = ? AND employees.is_active = ?", userID, true)
+	query := models.DB.Model(&models.EvaluationInvitation{}).Where("invitee_id = ?", userID)
 	if status != "" && status != "all" {
-		query = query.Where("evaluation_invitations.status = ?", status)
+		query = query.Where("status = ?", status)
 	}
 
 	// 获取总数
@@ -274,20 +231,17 @@ func GetMyInvitations(c *gin.Context) {
 	// 分页查询
 	var invitations []models.EvaluationInvitation
 	offset := (page - 1) * pageSize
-	queryBuilder := models.DB.Preload("Evaluation.Employee.Department").Preload("Evaluation.Employee").Preload("Evaluation.Template").
-		Preload("Inviter").
-		Joins("JOIN kpi_evaluations ON evaluation_invitations.evaluation_id = kpi_evaluations.id").
-		Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-		Where("evaluation_invitations.invitee_id = ? AND employees.is_active = ?", userID, true)
+	queryBuilder := models.DB.Preload("Evaluation.Template").Where("invitee_id = ?", userID)
 
 	if status != "" && status != "all" {
-		queryBuilder = queryBuilder.Where("evaluation_invitations.status = ?", status)
+		queryBuilder = queryBuilder.Where("status = ?", status)
 	}
 
-	if err := queryBuilder.Order("evaluation_invitations.created_at DESC").Offset(offset).Limit(pageSize).Find(&invitations).Error; err != nil {
+	if err := queryBuilder.Order("created_at DESC").Offset(offset).Limit(pageSize).Find(&invitations).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取邀请列表失败"})
 		return
 	}
+	fillInvitations(c.GetString("dootask_token"), invitations)
 
 	// 计算分页信息
 	totalPages := int((total + int64(pageSize) - 1) / int64(pageSize))
@@ -305,13 +259,7 @@ func GetMyInvitations(c *gin.Context) {
 
 // 获取我发出的邀请列表
 func GetMySentInvitations(c *gin.Context) {
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 解析分页参数
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -326,13 +274,9 @@ func GetMySentInvitations(c *gin.Context) {
 		pageSize = 10
 	}
 
-	// 构建查询条件 - 只查询评估对象存在的邀请，排除已离职员工
-	query := models.DB.Model(&models.EvaluationInvitation{}).
-		Joins("JOIN kpi_evaluations ON evaluation_invitations.evaluation_id = kpi_evaluations.id").
-		Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-		Where("evaluation_invitations.inviter_id = ? AND employees.is_active = ?", userID, true)
+	query := models.DB.Model(&models.EvaluationInvitation{}).Where("inviter_id = ?", userID)
 	if status != "" && status != "all" {
-		query = query.Where("evaluation_invitations.status = ?", status)
+		query = query.Where("status = ?", status)
 	}
 
 	// 获取总数
@@ -345,20 +289,17 @@ func GetMySentInvitations(c *gin.Context) {
 	// 分页查询
 	var invitations []models.EvaluationInvitation
 	offset := (page - 1) * pageSize
-	queryBuilder := models.DB.Preload("Evaluation.Employee.Department").Preload("Evaluation.Employee").Preload("Evaluation.Template").
-		Preload("Invitee").
-		Joins("JOIN kpi_evaluations ON evaluation_invitations.evaluation_id = kpi_evaluations.id").
-		Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-		Where("evaluation_invitations.inviter_id = ? AND employees.is_active = ?", userID, true)
+	queryBuilder := models.DB.Preload("Evaluation.Template").Where("inviter_id = ?", userID)
 
 	if status != "" && status != "all" {
-		queryBuilder = queryBuilder.Where("evaluation_invitations.status = ?", status)
+		queryBuilder = queryBuilder.Where("status = ?", status)
 	}
 
-	if err := queryBuilder.Order("evaluation_invitations.created_at DESC").Offset(offset).Limit(pageSize).Find(&invitations).Error; err != nil {
+	if err := queryBuilder.Order("created_at DESC").Offset(offset).Limit(pageSize).Find(&invitations).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取邀请列表失败"})
 		return
 	}
+	fillInvitations(c.GetString("dootask_token"), invitations)
 
 	// 计算分页信息
 	totalPages := int((total + int64(pageSize) - 1) / int64(pageSize))
@@ -383,13 +324,7 @@ func AcceptInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 验证邀请是否存在且属于当前用户
 	var invitation models.EvaluationInvitation
@@ -416,8 +351,7 @@ func AcceptInvitation(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitationStatusChange, &invitation)
+	GetNotificationService().SendNotification(c, EventInvitationStatusChange, &invitation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "邀请接受成功",
@@ -434,13 +368,7 @@ func DeclineInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 验证邀请是否存在且属于当前用户
 	var invitation models.EvaluationInvitation
@@ -467,8 +395,7 @@ func DeclineInvitation(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitationStatusChange, &invitation)
+	GetNotificationService().SendNotification(c, EventInvitationStatusChange, &invitation)
 
 	// 检查评估状态，如果处于manager_evaluated且启用了绩效规则，检查是否所有邀请都已完成
 	var evaluation models.KPIEvaluation
@@ -505,13 +432,7 @@ func GetInvitationScores(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 验证邀请是否存在
 	var invitation models.EvaluationInvitation
@@ -520,16 +441,9 @@ func GetInvitationScores(c *gin.Context) {
 		return
 	}
 
-	// 验证权限：被邀请人、被评估员工或HR可以查看
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
 	// 检查权限：被邀请人、被评估员工或HR可以查看
 	canView := invitation.InviteeID == userID || // 被邀请人
-		currentUser.Role == "hr" || // HR
+		c.GetString("user_role") == "hr" || // HR
 		invitation.Evaluation.EmployeeID == userID // 被评估员工
 
 	if !canView {
@@ -558,13 +472,7 @@ func UpdateInvitedScore(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 验证评分记录是否存在
 	var score models.InvitedScore
@@ -605,8 +513,7 @@ func UpdateInvitedScore(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitedScoreUpdated, &score)
+	GetNotificationService().SendNotification(c, EventInvitedScoreUpdated, &score)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "评分更新成功",
@@ -623,13 +530,7 @@ func CompleteInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 验证邀请是否存在且属于当前用户
 	var invitation models.EvaluationInvitation
@@ -678,27 +579,16 @@ func CompleteInvitation(c *gin.Context) {
 			}
 		}
 
-		// 获取被邀请人信息
-		var invitee models.Employee
-		if err := models.DB.First(&invitee, invitation.InviteeID).Error; err == nil {
-			// 创建自动评论：邀请评分（XXX），总分X
-			commentContent := fmt.Sprintf("邀请评分（%s），总分%s", invitee.Name, formatScore(totalInvitedScore))
-			comment := models.EvaluationComment{
-				EvaluationID: invitation.EvaluationID,
-				UserID:       invitation.InviteeID,
-				Content:      commentContent,
-				IsPrivate:    false,
-			}
-			if err := models.DB.Create(&comment).Error; err != nil {
-				// 评论创建失败不影响主流程，仅记录错误
-				fmt.Printf("创建邀请评分自动评论失败: %v\n", err)
-			}
+		// 创建自动评论：邀请评分（XXX），总分X
+		commentContent := fmt.Sprintf("邀请评分（%s），总分%s", invitation.InviteeName, formatScore(totalInvitedScore))
+		if err := createAutoComment(invitation.EvaluationID, invitation.InviteeID, invitation.InviteeName, commentContent); err != nil {
+			// 评论创建失败不影响主流程，仅记录错误
+			fmt.Printf("创建邀请评分自动评论失败: %v\n", err)
 		}
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitationStatusChange, &invitation)
+	GetNotificationService().SendNotification(c, EventInvitationStatusChange, &invitation)
 
 	// 检查评估状态，如果处于manager_evaluated且启用了绩效规则，检查是否所有邀请都已完成
 	var evaluation models.KPIEvaluation
@@ -735,30 +625,17 @@ func GetInvitationDetails(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	// 验证邀请是否存在
 	var invitation models.EvaluationInvitation
-	if err := models.DB.Preload("Evaluation.Employee.Department").Preload("Evaluation.Employee").Preload("Evaluation.Template").
-		Preload("Inviter").Preload("Invitee").First(&invitation, inviteID).Error; err != nil {
+	if err := models.DB.Preload("Evaluation.Template").First(&invitation, inviteID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "邀请不存在"})
 		return
 	}
 
 	// 验证权限：只有被邀请人或HR可以查看详情
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
-	if invitation.InviteeID != userID && currentUser.Role != "hr" {
+	if invitation.InviteeID != userID && c.GetString("user_role") != "hr" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "无权限查看此邀请详情"})
 		return
 	}
@@ -771,6 +648,7 @@ func GetInvitationDetails(c *gin.Context) {
 	}
 
 	invitation.Scores = scores
+	fillInvitation(c.GetString("dootask_token"), &invitation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data": invitation,
@@ -787,29 +665,14 @@ func CancelInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
-
-	// 验证用户是否为HR
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
-	if currentUser.Role != "hr" {
+	if c.GetString("user_role") != "hr" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "只有HR可以撤销邀请"})
 		return
 	}
 
 	// 验证邀请是否存在
 	var invitation models.EvaluationInvitation
-	if err := models.DB.Preload("Invitee").Preload("Inviter").First(&invitation, uint(inviteID)).Error; err != nil {
+	if err := models.DB.First(&invitation, uint(inviteID)).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "邀请不存在"})
 		return
 	}
@@ -850,8 +713,7 @@ func CancelInvitation(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitationStatusChange, &invitation)
+	GetNotificationService().SendNotification(c, EventInvitationStatusChange, &invitation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data":    invitation,
@@ -869,29 +731,14 @@ func ReinviteInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
-
-	// 验证用户是否为HR
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
-	if currentUser.Role != "hr" {
+	if c.GetString("user_role") != "hr" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "只有HR可以重新邀请"})
 		return
 	}
 
 	// 验证邀请是否存在
 	var invitation models.EvaluationInvitation
-	if err := models.DB.Preload("Invitee").Preload("Inviter").Preload("Evaluation.Employee").Preload("Evaluation.Template").First(&invitation, uint(inviteID)).Error; err != nil {
+	if err := models.DB.Preload("Evaluation.Template").First(&invitation, uint(inviteID)).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "邀请不存在"})
 		return
 	}
@@ -909,25 +756,22 @@ func ReinviteInvitation(c *gin.Context) {
 	}
 
 	// 发送 DooTask 机器人通知
-	dooTaskClient := utils.NewDooTaskClient(c.GetHeader("DooTaskAuth"))
+	bot := dooTaskClient(c)
 	card := utils.BuildKPIInvitationCard(invitation.ID, invitation.EvaluationID)
 	periodValue := utils.GetPeriodValue(invitation.Evaluation.Period, invitation.Evaluation.Year, invitation.Evaluation.Month, invitation.Evaluation.Quarter)
 
-	if invitation.Invitee.DooTaskUserID != nil {
-		reinviteMessage := fmt.Sprintf(
-			"**【重新邀请】你收到绩效评分邀请，请及时处理**\n- 被评估员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 邀请人：%s\n\n> %s",
-			invitation.Evaluation.Employee.Name,
-			invitation.Evaluation.Template.Name,
-			periodValue,
-			c.GetString("user_name"),
-			card,
-		)
-		_ = dooTaskClient.SendBotMessage(invitation.Invitee.DooTaskUserID, reinviteMessage)
-	}
+	reinviteMessage := fmt.Sprintf(
+		"**【重新邀请】你收到绩效评分邀请，请及时处理**\n- 被评估员工：%s\n- 考核模板：%s\n- 考核周期：%s\n- 邀请人：%s\n\n> %s",
+		invitation.Evaluation.EmployeeName,
+		invitation.Evaluation.Template.Name,
+		periodValue,
+		c.GetString("user_name"),
+		card,
+	)
+	_ = bot.SendBotMessage(invitation.InviteeID, reinviteMessage)
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitationStatusChange, &invitation)
+	GetNotificationService().SendNotification(c, EventInvitationStatusChange, &invitation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"data":    invitation,
@@ -945,22 +789,7 @@ func DeleteInvitation(c *gin.Context) {
 		return
 	}
 
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-	userID := currentUserID.(uint)
-
-	// 验证用户是否为HR
-	var currentUser models.Employee
-	if err := models.DB.First(&currentUser, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
-		return
-	}
-
-	if currentUser.Role != "hr" {
+	if c.GetString("user_role") != "hr" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "只有HR可以删除邀请"})
 		return
 	}
@@ -1018,8 +847,7 @@ func DeleteInvitation(c *gin.Context) {
 	}
 
 	// 发送实时通知
-	operatorID := c.GetUint("user_id")
-	GetNotificationService().SendNotification(operatorID, EventInvitationDeleted, &invitation)
+	GetNotificationService().SendNotification(c, EventInvitationDeleted, &invitation)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "邀请删除成功",
@@ -1028,14 +856,7 @@ func DeleteInvitation(c *gin.Context) {
 
 // 获取待确认邀请数量
 func GetPendingCountInvitations(c *gin.Context) {
-	// 获取当前用户ID
-	currentUserID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未找到用户信息"})
-		return
-	}
-
-	userID := currentUserID.(uint)
+	userID := c.GetUint("user_id")
 
 	var count int64
 	if err := models.DB.Model(&models.EvaluationInvitation{}).

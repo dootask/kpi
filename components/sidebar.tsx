@@ -4,12 +4,9 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import {
-  Users,
-  Building,
   ClipboardList,
   FileText,
   BarChart3,
-  Settings,
   Home,
   Menu,
   X,
@@ -17,13 +14,13 @@ import {
   MessageSquare,
   Database,
   Scale,
+  DatabaseZap,
 } from "lucide-react"
 import { useEffect, useMemo } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { Button } from "./ui/button"
 import { useRouter } from "next/navigation"
 import { Badge } from "./ui/badge"
-import { useDootaskContext } from "@/lib/dootask-context"
 import { useUnreadContext } from "@/lib/unread-context"
 import { useBackLayer } from "@/lib/back-intercept"
 import { APP_TITLE, PAGE_TITLES, usePageTitle } from "@/lib/page-title"
@@ -37,7 +34,6 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
   const pathname = usePathname()
   const router = useRouter()
   const { user: currentUser, isHR } = useAuth()
-  const { isDootask } = useDootaskContext()
   const { unreadInvitations, unreadEvaluations } = useUnreadContext()
 
   // 根据用户角色生成角色徽章
@@ -77,8 +73,9 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
         {
           category: "管理功能",
           items: [
-            { name: PAGE_TITLES["/departments"], href: "/departments", icon: Building },
-            { name: PAGE_TITLES["/employees"], href: "/employees", icon: Users },
+            ...(currentUser?.migration_pending
+              ? [{ name: PAGE_TITLES["/migration"], href: "/migration", icon: DatabaseZap }]
+              : []),
             { name: PAGE_TITLES["/templates"], href: "/templates", icon: ClipboardList },
             { name: PAGE_TITLES["/performance-rules"], href: "/performance-rules", icon: Scale },
           ],
@@ -87,7 +84,6 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
           category: "其他功能",
           items: [
             { name: PAGE_TITLES["/backup"], href: "/backup", icon: Database },
-            { name: PAGE_TITLES["/settings"], href: "/settings", icon: Settings, hidden: isDootask },
             { name: PAGE_TITLES["/help"], href: "/help", icon: HelpCircle },
           ],
         },
@@ -113,21 +109,13 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
         },
         {
           category: "系统功能",
-          items: [
-            { name: PAGE_TITLES["/settings"], href: "/settings", icon: Settings },
-            { name: PAGE_TITLES["/help"], href: "/help", icon: HelpCircle },
-          ],
+          items: [{ name: PAGE_TITLES["/help"], href: "/help", icon: HelpCircle }],
         },
       ]
     }
 
     return menus
-      .map(menu => ({
-        ...menu,
-        items: menu.items.filter(item => !("hidden" in item && item.hidden)),
-      }))
-      .filter(menu => menu.items.length > 0)
-  }, [isHR, isDootask, unreadInvitations, unreadEvaluations])
+  }, [isHR, unreadInvitations, unreadEvaluations, currentUser?.migration_pending])
 
   // 手机上菜单开着时，返回键、侧滑、Esc 先关菜单
   useBackLayer(isMobileMenuOpen, () => setIsMobileMenuOpen(false))
@@ -141,7 +129,7 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
   useEffect(() => {
     if (isHR) return
 
-    if (!["/evaluations", "/invitations", "/settings", "/help", "/status"].includes(pathname)) {
+    if (!["/evaluations", "/invitations", "/help", "/status"].includes(pathname)) {
       router.push("/evaluations")
     }
   }, [isHR, router, pathname])
@@ -149,7 +137,7 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
   // 监听屏幕尺寸变化，在桌面端自动关闭移动菜单
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 1024) {
+      if (window.innerWidth >= 768) {
         setIsMobileMenuOpen(false)
       }
     }
@@ -162,39 +150,43 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
     <>
       {/* 移动端遮罩层 */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 bg-mask z-10 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />
+        <div className="fixed inset-0 bg-mask z-10 md:hidden" onClick={() => setIsMobileMenuOpen(false)} />
       )}
 
-      {/* 侧边栏 */}
+      {/* 侧边栏：电脑上不加底色、不放个人信息，和 DooTask 其他应用一样只是应用名 + 菜单；手机上是滑出的菜单 */}
       <div
         className={cn(
-          "fixed lg:static inset-y-0 left-0 z-20 w-64 h-screen lg:h-full bg-sidebar max-lg:shadow-overlay transform transition-transform duration-300 ease-in-out lg:transform-none flex flex-col pt-[var(--safe-area-top)] lg:pt-0 pb-[var(--safe-area-bottom)]",
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "fixed inset-y-0 left-0 z-20 flex h-screen w-64 transform flex-col bg-sidebar pt-[var(--safe-area-top)] pb-[var(--safe-area-bottom)] transition-transform duration-300 ease-in-out max-md:shadow-overlay md:static md:h-full md:w-56 md:shrink-0 md:transform-none md:bg-transparent md:pt-0",
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
-        {/* 头部 - 移动端显示关闭按钮 */}
-        {/* 电脑上标题和胶囊同一条中线 */}
-        <div className="flex items-start justify-between pl-6 pr-2 lg:pr-6 py-4 lg:pt-[var(--capsule-top)] lg:justify-start flex-shrink-0">
-          <div className="flex flex-col gap-0.5">
-            <h1 className="text-lg leading-8 font-semibold text-sidebar-foreground">{APP_TITLE}</h1>
+        {/* 电脑上应用名和胶囊同一条中线 */}
+        <div className="flex shrink-0 items-start justify-between py-4 pr-2 pl-6 md:mt-[var(--capsule-top)] md:h-[var(--capsule-height)] md:items-center md:p-0 md:px-6">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="text-lg leading-8 font-semibold text-sidebar-foreground md:text-base">{APP_TITLE}</h1>
             {currentUser && (
-              <div className="text-sm text-text-2 flex items-center gap-2">
-                <div>{[currentUser.name, currentUser.department?.name].filter(Boolean).join(" - ")}</div>
-                <div>{getRoleBadge(currentUser.role)}</div>
+              <div className="flex flex-col gap-0.5 md:hidden">
+                <div className="flex min-w-0 items-center gap-2 text-sm text-text-2">
+                  <span className="truncate">{currentUser.name}</span>
+                  <span className="shrink-0">{getRoleBadge(currentUser.role)}</span>
+                </div>
+                {currentUser.department_names.length > 0 && (
+                  <div className="truncate text-xs text-text-3">{currentUser.department_names.join("、")}</div>
+                )}
               </div>
             )}
           </div>
-          <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} className="lg:hidden">
+          <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} className="md:hidden">
             <X className="text-text-2" />
           </Button>
         </div>
 
         {/* 导航菜单 - 可滚动区域 */}
-        <nav className="flex-1 overflow-y-auto py-1 px-3">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-1 md:pt-5">
           {navigation.map(section => (
-            <div key={section.category} className="mb-3">
+            <div key={section.category}>
               {/* 分类标题 */}
-              <div className="px-3 pt-2 pb-1 text-xs text-text-3">{section.category}</div>
+              <div className="px-3 pb-1 text-xs text-text-3">{section.category}</div>
 
               {/* 分类下的菜单项 */}
               {section.items.map(item => {
@@ -205,14 +197,12 @@ export function Sidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: SidebarProps)
                     href={item.href}
                     onClick={handleNavClick}
                     className={cn(
-                      "flex items-center justify-between h-9 px-3 rounded-lg text-sm transition-colors pointer-coarse:h-11",
-                      isActive
-                        ? "bg-primary-soft text-primary-text font-medium"
-                        : "text-text-2 hover:bg-fill-hover hover:text-foreground"
+                      "flex h-9 items-center justify-between rounded-lg px-3 text-sm transition-colors pointer-coarse:h-11",
+                      isActive ? "bg-fill font-medium text-foreground" : "text-text-2 hover:bg-fill-hover"
                     )}
                   >
-                    <div className="flex items-center">
-                      <item.icon className="size-4 mr-3" />
+                    <div className="flex items-center gap-2.5">
+                      <item.icon className={cn("size-4", isActive && "text-primary-text")} />
                       {item.name}
                     </div>
                     {"badge" in item && item.badge && (
@@ -237,7 +227,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const unread = unreadEvaluations + unreadInvitations
   const title = usePageTitle()
   return (
-    <div className="lg:hidden flex-shrink-0 pt-[var(--capsule-top)] pb-[calc(var(--capsule-top)_-_var(--safe-area-top))]">
+    <div className="md:hidden flex-shrink-0 pt-[var(--capsule-top)] pb-[calc(var(--capsule-top)_-_var(--safe-area-top))]">
       <div className="app-header-bar flex min-h-[var(--capsule-height)] items-center gap-1">
         <Button variant="ghost" size="icon" onClick={onMenuClick} className="relative -ml-2" aria-label="菜单">
           <Menu className="size-5 text-text-2" />

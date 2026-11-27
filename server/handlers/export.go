@@ -66,13 +66,14 @@ func ExportEvaluationToExcel(c *gin.Context) {
 	}
 
 	var evaluation models.KPIEvaluation
-	result := models.DB.Preload("Employee.Department").Preload("Template").Preload("Scores.Item").First(&evaluation, evaluationId)
+	result := models.DB.Preload("Template").Preload("Scores.Item").First(&evaluation, evaluationId)
 	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "评估不存在",
 		})
 		return
 	}
+	fillEvaluation(c.GetString("dootask_token"), &evaluation)
 
 	// 创建Excel文件
 	f := excelize.NewFile()
@@ -107,7 +108,7 @@ func ExportEvaluationToExcel(c *gin.Context) {
 	f.SetCellValue(sheetName, "A"+strconv.Itoa(row), "员工姓名:")
 	f.SetCellValue(sheetName, "B"+strconv.Itoa(row), evaluation.Employee.Name)
 	f.SetCellValue(sheetName, "D"+strconv.Itoa(row), "部门:")
-	f.SetCellValue(sheetName, "E"+strconv.Itoa(row), evaluation.Employee.Department.Name)
+	f.SetCellValue(sheetName, "E"+strconv.Itoa(row), evaluation.Department.Name)
 
 	row++
 	f.SetCellValue(sheetName, "A"+strconv.Itoa(row), "考核模板:")
@@ -272,18 +273,19 @@ func ExportDepartmentToExcel(c *gin.Context) {
 		return
 	}
 
-	var department models.Department
-	if err := models.DB.First(&department, departmentId).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"error": "部门不存在",
+	token := c.GetString("dootask_token")
+	tree, err := loadDepartments(token)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{
+			"error": "读取 DooTask 部门失败",
 		})
 		return
 	}
 
 	var evaluations []models.KPIEvaluation
-	result := models.DB.Preload("Employee.Department").Preload("Template").
-		Joins("JOIN employees ON kpi_evaluations.employee_id = employees.id").
-		Where("employees.department_id = ?", departmentId).
+	result := models.DB.Preload("Template").
+		Where("department_id = ?", departmentId).
+		Order("id DESC").
 		Find(&evaluations)
 
 	if result.Error != nil {
@@ -292,6 +294,18 @@ func ExportDepartmentToExcel(c *gin.Context) {
 		})
 		return
 	}
+	snapshot := ""
+	if len(evaluations) > 0 {
+		snapshot = evaluations[0].DepartmentName
+	}
+	if _, exists := tree.byID[uint(departmentId)]; !exists && len(evaluations) == 0 {
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": "部门不存在",
+		})
+		return
+	}
+	department := tree.ref(uint(departmentId), snapshot)
+	fillEvaluations(token, evaluations)
 
 	// 创建Excel文件
 	f := excelize.NewFile()
@@ -448,25 +462,18 @@ func ExportPeriodToExcel(c *gin.Context) {
 	quarter := c.DefaultQuery("quarter", "")
 
 	var evaluations []models.KPIEvaluation
-	query := models.DB.Preload("Employee.Department").Preload("Template").Preload("Scores.Item")
-
-	// 根据周期类型筛选（与统计页面查询逻辑保持一致）
-	if period == "monthly" && month != "" {
-		query = query.Where("period = ? AND year = ? AND month = ?", "monthly", year, month)
-	} else if period == "quarterly" && quarter != "" {
-		query = query.Where("period = ? AND year = ? AND quarter = ?", "quarterly", year, quarter)
-	} else if period == "yearly" {
-		// 兼容历史数据格式，支持 period="yearly" 和 period="年份"
-		query = query.Where("(period = ? OR period = ?) AND year = ?", "yearly", year, year)
-	}
-
-	result := query.Find(&evaluations)
+	token := c.GetString("dootask_token")
+	// 筛选条件与统计页面一致
+	result := models.DB.Preload("Template").Preload("Scores.Item").
+		Scopes(periodScope(period, year, month, quarter)).
+		Find(&evaluations)
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "获取周期评估数据失败",
 		})
 		return
 	}
+	fillEvaluations(token, evaluations)
 
 	// 获取所有评估的邀请评分数据
 	var evaluationIDs []uint
@@ -476,9 +483,10 @@ func ExportPeriodToExcel(c *gin.Context) {
 
 	var invitations []models.EvaluationInvitation
 	if len(evaluationIDs) > 0 {
-		models.DB.Preload("Inviter").Preload("Invitee").Preload("Scores.Item").
+		models.DB.Preload("Scores.Item").
 			Where("evaluation_id IN ?", evaluationIDs).
 			Find(&invitations)
+		fillInvitations(token, invitations)
 	}
 
 	// 创建Excel文件
@@ -671,7 +679,7 @@ func createOverviewSheet(f *excelize.File, sheetName, title string, evaluations 
 		row++
 		f.SetCellValue(sheetName, "A"+strconv.Itoa(row), idx+1)
 		f.SetCellValue(sheetName, "B"+strconv.Itoa(row), evaluation.Employee.Name)
-		f.SetCellValue(sheetName, "C"+strconv.Itoa(row), evaluation.Employee.Department.Name)
+		f.SetCellValue(sheetName, "C"+strconv.Itoa(row), evaluation.Department.Name)
 		f.SetCellValue(sheetName, "D"+strconv.Itoa(row), evaluation.Template.Name)
 
 		// 使用格式化的周期显示
@@ -776,7 +784,7 @@ func createDetailSheet(f *excelize.File, sheetName string, evaluation models.KPI
 	f.SetCellValue(sheetName, "A"+strconv.Itoa(currentRow), "员工姓名:")
 	f.SetCellValue(sheetName, "B"+strconv.Itoa(currentRow), evaluation.Employee.Name)
 	f.SetCellValue(sheetName, "D"+strconv.Itoa(currentRow), "部门:")
-	f.SetCellValue(sheetName, "E"+strconv.Itoa(currentRow), evaluation.Employee.Department.Name)
+	f.SetCellValue(sheetName, "E"+strconv.Itoa(currentRow), evaluation.Department.Name)
 	currentRow++
 
 	f.SetCellValue(sheetName, "A"+strconv.Itoa(currentRow), "考核模板:")
@@ -1052,6 +1060,8 @@ func getInvitationStatusText(status string) string {
 		return "已拒绝"
 	case "completed":
 		return "已完成"
+	case "cancelled":
+		return "已取消"
 	default:
 		return "未知状态"
 	}

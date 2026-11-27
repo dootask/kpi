@@ -1,7 +1,6 @@
 import axios from "axios"
 import { getAppToken } from "@dootask/tools"
 import { hosted } from "./dootask"
-import { storage } from "./storage"
 
 // 获取API基础URL
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api"
@@ -15,64 +14,63 @@ const api = axios.create({
   },
 })
 
-// 添加请求拦截器，自动附加token
+/** DooTask 应用令牌：身份只认它，不在 DooTask 里打开时为空 */
+async function appToken(): Promise<string> {
+  if (!(await hosted())) return ""
+  try {
+    return await getAppToken()
+  } catch {
+    return ""
+  }
+}
+
+// 每个请求带上应用令牌，服务端到 DooTask 核实身份
 api.interceptors.request.use(
   async config => {
-    // 添加Authorization
-    const token = storage.getItem("auth_token")
+    const token = await appToken()
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
-    }
-    // 在 DooTask 里附带应用令牌，服务端用它以当前用户身份发 DooTask 机器人通知
-    if (await hosted()) {
-      try {
-        config.headers.DooTaskAuth = await getAppToken()
-      } catch {
-        // 取不到令牌时不发通知，不影响请求本身
-      }
     }
     return config
   },
   error => Promise.reject(error)
 )
 
-// 响应拦截器
 api.interceptors.response.use(
   response => response.data,
   error => {
     console.error("API Error:", error)
-
-    // 处理401错误，触发认证状态更新
-    if (error.response?.status === 401) {
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("auth_unauthorized"))
-      }
-    }
     return Promise.reject(error)
   }
 )
 
 // 接口类型定义
+// DooTask 部门（contacts/departments）
 export interface Department {
   id: number
   name: string
-  description: string
-  created_at: string
-  employees?: { length: number }
+  parent_id: number
+  owner_userid: number
+  member_count: number
+  total_count: number
 }
 
-export interface Employee {
+// 考核上记的部门：DooTask 里已删除的、迁移时保留的历史部门 deleted 为 true
+export interface DepartmentRef {
   id: number
   name: string
-  email: string
-  position: string
-  department_id: number
-  manager_id?: number
-  role: string
+  deleted: boolean
+}
+
+// DooTask 成员
+export interface Person {
+  id: number
+  name: string
+  email?: string
+  avatar?: string
+  position?: string
+  department_ids?: number[]
   is_active: boolean
-  created_at: string
-  department?: { name: string }
-  manager?: { name: string }
 }
 
 export interface KPITemplate {
@@ -98,6 +96,11 @@ export interface KPIItem {
 export interface KPIEvaluation {
   id: number
   employee_id: number
+  department_id: number
+  evaluator_id?: number | null
+  employee_name: string
+  department_name: string
+  evaluator_name: string
   template_id: number
   period: string
   year: number
@@ -109,9 +112,26 @@ export interface KPIEvaluation {
   has_objection: boolean
   objection_reason: string
   created_at: string
-  employee?: Employee
+  employee?: Person
+  department?: DepartmentRef
+  evaluator?: Person | null
   template?: KPITemplate
   scores?: KPIScore[]
+}
+
+export interface EvaluatorCandidate extends Person {
+  note: string
+}
+
+// 发起考核：员工只在一个部门时 department_id 可不传
+export interface CreateEvaluationRequest {
+  employee_id: number
+  department_id?: number
+  template_id: number
+  period: string
+  year: number
+  month?: number
+  quarter?: number
 }
 
 export interface KPIScore {
@@ -136,14 +156,16 @@ export interface EvaluationInvitation {
   id: number
   evaluation_id: number
   inviter_id: number
+  inviter_name: string
   invitee_id: number
+  invitee_name: string
   status: "pending" | "accepted" | "declined" | "completed" | "cancelled"
   message: string
   created_at: string
   updated_at: string
   evaluation?: KPIEvaluation
-  inviter?: Employee
-  invitee?: Employee
+  inviter?: Person
+  invitee?: Person
   scores?: InvitedScore[]
 }
 
@@ -196,12 +218,15 @@ export interface DashboardStats {
   pending_evaluations: number
   completed_evaluations: number
   average_score: number
+  /** 各状态的考核数 */
+  status_counts: Record<string, number>
   recent_evaluations: KPIEvaluation[]
 }
 
 // 统计相关接口
 export interface DepartmentStats {
   name: string
+  deleted: boolean
   total: number
   completed: number
   pending: number
@@ -258,69 +283,83 @@ export interface ExportResponse {
   message: string
 }
 
-// 系统设置请求类型
-export interface SystemSettingsRequest {
-  allow_registration: boolean
-}
-
-// 系统设置响应类型
-export interface SystemSettingsResponse {
-  allow_registration: boolean
-  system_mode: "standalone" | "integrated" // 系统模式，独立模式: standalone，集成模式: integrated
-}
-
 // 消息类型
 export interface Message {
   type: "success" | "error" | "info" | "warning" | ""
   content: string
 }
 
-// 认证相关接口类型
-export interface LoginRequest {
-  email: string
-  password: string
+// 当前用户：DooTask 成员 + 角色 + 担任负责人或管理员的部门 + 「团队」范围（含下级部门）
+export interface AuthUser extends Person {
+  role: "hr" | "manager" | "employee"
+  department_names: string[]
+  managed_department_ids: number[]
+  team_department_ids: number[]
+  migration_pending: boolean // 有老数据待迁移（只告诉 HR）
 }
 
-// 用户登录（DooTaskToken）请求类型
-export interface LoginByDooTaskTokenRequest {
-  token: string
-}
-
-export interface RegisterRequest {
-  name: string
-  email: string
-  password: string
-  position: string
-  department_id: number
-}
-
-export interface LoginResponse {
-  token: string
-  user: Employee
-}
-
-export interface AuthUser {
-  id: number
-  name: string
-  email: string
-  position: string
-  department_id: number
-  manager_id?: number
-  role: string
-  is_active: boolean
-  created_at: string
-  department?: { name: string }
-  manager?: { name: string }
-}
-
-// 部门API
+// 部门（DooTask）
 export const departmentApi = {
-  getAll: (params?: PaginationParams): Promise<PaginatedResponse<Department>> => api.get("/departments", { params }),
-  getById: (id: number): Promise<{ data: Department }> => api.get(`/departments/${id}`),
-  create: (data: Omit<Department, "id" | "created_at">): Promise<{ data: Department }> =>
-    api.post("/departments", data),
-  update: (id: number, data: Partial<Department>): Promise<{ data: Department }> => api.put(`/departments/${id}`, data),
-  delete: (id: number): Promise<void> => api.delete(`/departments/${id}`),
+  getAll: (): Promise<{ data: Department[] }> => api.get("/departments"),
+  getMembers: (id: number): Promise<{ data: Person[] }> => api.get(`/departments/${id}/members`),
+}
+
+export const userApi = {
+  // 按 DooTask 用户 ID 取资料（含所在部门）
+  getByIds: (ids: number[]): Promise<{ data: Person[] }> => api.get("/users", { params: { ids: ids.join(",") } }),
+}
+
+// 老版本数据迁移（HR）
+export type MigrationEmployeeStatus = "matched" | "manual" | "unmatched" | "skipped" | "migrated"
+export type MigrationDepartmentStatus = "matched" | "manual" | "history" | "unmatched"
+
+export interface MigrationEmployee {
+  legacy_id: number
+  name: string
+  email: string
+  position: string
+  department_name: string
+  is_active: boolean
+  evaluation_count: number // 老考核总数
+  migrated_count: number // 其中已迁过来的
+  status: MigrationEmployeeStatus
+  match?: "dootask_id" | "email"
+  user: Person | null
+}
+
+export interface MigrationDepartment {
+  legacy_id: number
+  name: string
+  employee_count: number
+  status: MigrationDepartmentStatus
+  department: DepartmentRef | null
+}
+
+export interface MigrationState {
+  has_legacy: boolean
+  pending?: boolean
+  employees?: MigrationEmployee[]
+  departments?: MigrationDepartment[]
+}
+
+export interface MigrationResult {
+  employees: number
+  evaluations: number
+  failed: { name: string; error: string }[]
+}
+
+export const migrationApi = {
+  get: (): Promise<{ data: MigrationState }> => api.get("/migration"),
+  updateEmployee: (
+    legacyId: number,
+    data: { action: "assign"; user_id: number } | { action: "skip" | "auto" }
+  ): Promise<{ message: string }> => api.put(`/migration/employees/${legacyId}`, data),
+  updateDepartment: (
+    legacyId: number,
+    data: { action: "assign"; department_id: number } | { action: "history" | "auto" }
+  ): Promise<{ message: string }> => api.put(`/migration/departments/${legacyId}`, data),
+  run: (legacyIds?: number[]): Promise<{ data: MigrationResult; message: string }> =>
+    api.post("/migration/run", { legacy_ids: legacyIds }),
 }
 
 // 分页响应接口
@@ -353,8 +392,11 @@ export interface PaginationParams {
   pageSize?: number
   search?: string
   department_id?: string
+  /** 逗号分隔，在其中任一部门 */
+  department_ids?: string
   role?: string
   is_active?: boolean
+  linked?: boolean
 }
 
 // 评估分页查询参数接口
@@ -365,19 +407,11 @@ export interface EvaluationPaginationParams extends PaginationParams {
   year?: string
   month?: string
   quarter?: string
-  manager_id?: string
+  view?: EvaluationView
 }
 
-// 员工API
-export const employeeApi = {
-  getAll: (params?: PaginationParams): Promise<PaginatedResponse<Employee>> => api.get("/employees", { params }),
-  getById: (id: number): Promise<{ data: Employee }> => api.get(`/employees/${id}`),
-  create: (data: Omit<Employee, "id" | "created_at">): Promise<{ data: Employee }> => api.post("/employees", data),
-  update: (id: number, data: Partial<Employee>): Promise<{ data: Employee }> => api.put(`/employees/${id}`, data),
-  delete: (id: number): Promise<void> => api.delete(`/employees/${id}`),
-  getSubordinates: (id: number): Promise<{ data: Employee[]; total: number }> =>
-    api.get(`/employees/${id}/subordinates`),
-}
+// 考核列表视图：我的 / 团队（负责或管理的部门、自己评分的）/ 全部（HR）
+export type EvaluationView = "my" | "team" | "all"
 
 // KPI模板API
 export const templateApi = {
@@ -401,8 +435,7 @@ export const itemApi = {
 // 绩效规则API
 export const performanceRuleApi = {
   get: (): Promise<{ data: PerformanceRule }> => api.get("/performance-rules"),
-  update: (data: PerformanceRuleRequest): Promise<{ data: PerformanceRule }> =>
-    api.put("/performance-rules", data),
+  update: (data: PerformanceRuleRequest): Promise<{ data: PerformanceRule }> => api.put("/performance-rules", data),
 }
 
 // KPI评估API
@@ -410,8 +443,13 @@ export const evaluationApi = {
   getAll: (params?: EvaluationPaginationParams): Promise<EvaluationPaginatedResponse> =>
     api.get("/evaluations", { params }),
   getById: (id: number): Promise<{ data: KPIEvaluation }> => api.get(`/evaluations/${id}`),
-  create: (data: Omit<KPIEvaluation, "id" | "created_at">): Promise<{ data: KPIEvaluation }> =>
-    api.post("/evaluations", data),
+  create: (data: CreateEvaluationRequest): Promise<{ data: KPIEvaluation }> => api.post("/evaluations", data),
+  // 推荐的评分人：考核部门往上各级部门的负责人
+  getEvaluatorCandidates: (id: number): Promise<{ data: EvaluatorCandidate[] }> =>
+    api.get(`/evaluations/${id}/evaluator-candidates`),
+  // 评分人传 DooTask 用户 ID，null 表示暂不指定
+  updateEvaluator: (id: number, evaluatorId: number | null): Promise<{ data: KPIEvaluation }> =>
+    api.put(`/evaluations/${id}/evaluator`, { evaluator_id: evaluatorId }),
   update: (id: number, data: Partial<KPIEvaluation>): Promise<{ data: KPIEvaluation }> =>
     api.put(`/evaluations/${id}`, data),
   delete: (id: number): Promise<void> => api.delete(`/evaluations/${id}`),
@@ -422,8 +460,10 @@ export const evaluationApi = {
   getPendingCount: (): Promise<{ count: number }> => api.get("/evaluations/pending/count"),
   submitObjection: (id: number, data: { reason: string }): Promise<{ data: KPIEvaluation }> =>
     api.post(`/evaluations/${id}/objection`, data),
-  handleObjection: (id: number, data: { total_score: number; final_comment: string }): Promise<{ data: KPIEvaluation }> =>
-    api.put(`/evaluations/${id}/objection/handle`, data),
+  handleObjection: (
+    id: number,
+    data: { total_score: number; final_comment: string }
+  ): Promise<{ data: KPIEvaluation }> => api.put(`/evaluations/${id}/objection/handle`, data),
 }
 
 // KPI评分API
@@ -448,9 +488,6 @@ export const statisticsApi = {
     month?: string
     quarter?: string
   }): Promise<{ data: DashboardStats }> => api.get("/statistics/dashboard", { params }),
-  getDepartment: (id: number): Promise<StatisticsResponse> => api.get("/statistics/department/" + id),
-  getEmployee: (id: number): Promise<StatisticsResponse> => api.get("/statistics/employee/" + id),
-  getTrends: (period?: string): Promise<StatisticsResponse> => api.get("/statistics/trends", { params: { period } }),
   getData: (params?: {
     year?: string
     period?: string
@@ -471,20 +508,13 @@ export const exportApi = {
 export interface EvaluationComment {
   id: number
   evaluation_id: number
-  user_id: number
+  user_id: number // 0 为系统
+  user_name: string
   content: string
   is_private: boolean
   created_at: string
   updated_at: string
-  user?: {
-    id: number
-    name: string
-    email: string
-    position: string
-    department?: {
-      name: string
-    }
-  }
+  user?: Person
 }
 
 // 评论API
@@ -506,62 +536,7 @@ export const commentApi = {
 
 // 认证API
 export const authApi = {
-  // 用户登录
-  login: (data: LoginRequest): Promise<LoginResponse> => api.post("/auth/login", data),
-
-  // 用户登录（DooTaskToken）
-  loginByDooTaskToken: (data: LoginByDooTaskTokenRequest): Promise<LoginResponse> => api.post("/auth/login-by-dootask-token", data),
-
-  // 用户注册
-  register: (data: RegisterRequest): Promise<LoginResponse> => api.post("/auth/register", data),
-
-  // 获取当前用户信息
   getCurrentUser: (): Promise<{ data: AuthUser }> => api.get("/me"),
-
-  // 刷新token
-  refreshToken: (): Promise<{ token: string }> => api.post("/auth/refresh"),
-
-  // 获取部门列表（公开接口，用于注册）
-  getDepartments: (): Promise<{ data: Department[] }> => api.get("/auth/departments"),
-
-  // 登出（清除本地token）
-  logout: () => {
-    storage.removeItem("auth_token")
-    storage.removeItem("user_info")
-  },
-
-  // 检查是否已认证
-  isAuthenticated: (): boolean => {
-    const token = storage.getItem("auth_token")
-    return !!token
-  },
-
-  // 获取当前用户token
-  getToken: (): string | null => {
-    return storage.getItem("auth_token")
-  },
-
-  // 设置用户token和信息
-  setAuth: (token: string, user: AuthUser) => {
-    storage.setItem("auth_token", token)
-    storage.setItem("user_info", JSON.stringify(user))
-  },
-
-  // 获取用户信息
-  getUser: (): AuthUser | null => {
-    const userInfo = storage.getItem("user_info")
-    return userInfo ? JSON.parse(userInfo) : null
-  },
-}
-
-// 系统设置API
-export const settingsApi = {
-  // 获取系统设置
-  get: (): Promise<{ data: SystemSettingsResponse }> => api.get("/settings"),
-
-  // 更新系统设置
-  update: (data: SystemSettingsRequest): Promise<{ data: SystemSettingsResponse; message: string }> =>
-    api.put("/settings", data),
 }
 
 // 邀请评分API
@@ -617,8 +592,7 @@ export const invitationApi = {
     api.put(`/invitations/${invitationId}/reinvite`),
 
   // 删除邀请
-  delete: (invitationId: number): Promise<{ message: string }> =>
-    api.delete(`/invitations/${invitationId}`),
+  delete: (invitationId: number): Promise<{ message: string }> => api.delete(`/invitations/${invitationId}`),
 }
 
 // 邀请评分记录API
@@ -627,8 +601,7 @@ export const invitedScoreApi = {
   update: (
     scoreId: number,
     data: { score?: number; comment: string }
-  ): Promise<{ data: InvitedScore; message: string }> =>
-    api.put(`/invited-scores/${scoreId}`, data),
+  ): Promise<{ data: InvitedScore; message: string }> => api.put(`/invited-scores/${scoreId}`, data),
 }
 
 // SSE状态接口
@@ -645,7 +618,7 @@ export interface BackupHistory {
   file_name: string
   file_size: number
   created_at: string
-  file_type?: 'db' | 'sql' // 文件类型
+  file_type?: "db" | "sql" // 文件类型
   download_url: string
 }
 
@@ -660,30 +633,28 @@ export interface BackupResponse {
 // 备份API
 export const backupApi = {
   // 创建备份
-  create: (): Promise<BackupResponse> => api.post('/backup'),
+  create: (): Promise<BackupResponse> => api.post("/backup"),
 
   // 获取备份历史
-  getHistory: (): Promise<{ data: BackupHistory[] }> => api.get('/backup'),
+  getHistory: (): Promise<{ data: BackupHistory[] }> => api.get("/backup"),
 
   // 恢复备份
-  restore: (fileName: string): Promise<{ message: string }> =>
-    api.post(`/backup/restore/${fileName}`),
+  restore: (fileName: string): Promise<{ message: string }> => api.post(`/backup/restore/${fileName}`),
 
   // 删除备份
-  delete: (fileName: string): Promise<{ message: string }> =>
-    api.delete(`/backup/${fileName}`),
+  delete: (fileName: string): Promise<{ message: string }> => api.delete(`/backup/${fileName}`),
 }
 
 // SSE API
 export const sseApi = {
   // 获取SSE状态
-  getStatus: (): Promise<SSEStatus> => api.get('/events/status'),
+  getStatus: (): Promise<SSEStatus> => api.get("/events/status"),
 
   // 获取SSE流
-  getStream: (): EventSource => {
-    const token = storage.getItem("auth_token")
+  getStream: async (): Promise<EventSource> => {
+    const token = await appToken()
     if (!token) {
-      throw new Error("No auth token found")
+      throw new Error("未取得 DooTask 应用令牌")
     }
     return new EventSource(`${API_BASE_URL}/events/stream?token=${encodeURIComponent(token)}`)
   },

@@ -4,12 +4,12 @@ import { PageHeader } from "@/components/page-header"
 import { useEffect, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Users, FileText, Settings, Shield, MessageCircle, BookOpen, Building } from "lucide-react"
+import { Users, FileText, Shield, MessageCircle, BookOpen } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { useRouter } from "next/navigation"
 import { scrollToElement } from "@/lib/utils"
 
-type HelpSection = "overview" | "roles" | "evaluation" | "hr-features" | "settings" | "faq"
+type HelpSection = "overview" | "roles" | "evaluation" | "hr-features" | "faq"
 
 export default function HelpPage() {
   const router = useRouter()
@@ -55,12 +55,6 @@ export default function HelpPage() {
       available: isHR,
     },
     {
-      id: "settings" as HelpSection,
-      label: "系统设置",
-      icon: <Settings className="w-4 h-4" />,
-      available: true,
-    },
-    {
       id: "faq" as HelpSection,
       label: "常见问题",
       icon: <MessageCircle className="w-4 h-4" />,
@@ -90,11 +84,9 @@ export default function HelpPage() {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li>• <strong>考核管理</strong>：创建、填写和管理绩效考核</li>
             <li>• <strong>邀请评分</strong>：邀请同事参与评分，获得多角度评价</li>
-            <li>• <strong>部门管理</strong>：组织架构和部门信息管理</li>
-            <li>• <strong>员工管理</strong>：员工信息和权限管理</li>
+            <li>• <strong>组织架构</strong>：直接使用 DooTask 的成员、部门、负责人和部门管理员，无需单独维护</li>
             <li>• <strong>模板管理</strong>：KPI 考核模板的创建和维护</li>
             <li>• <strong>统计分析</strong>：考核数据的图表和报表分析</li>
-            <li>• <strong>系统设置</strong>：个性化配置和系统管理</li>
           </ul>
         </div>
 
@@ -104,13 +96,13 @@ export default function HelpPage() {
             <div className="p-3 bg-fill rounded-lg">
               <h5 className="font-medium text-sm">员工用户</h5>
               <p className="text-xs text-muted-foreground mt-1">
-                登录后可查看和填写分配给自己的考核任务
+                从 DooTask 打开即可查看和填写分配给自己的考核任务
               </p>
             </div>
             <div className="p-3 bg-fill rounded-lg">
-              <h5 className="font-medium text-sm">主管用户</h5>
+              <h5 className="font-medium text-sm">部门负责人 / 管理员</h5>
               <p className="text-xs text-muted-foreground mt-1">
-                可以评估下属员工的考核并提供反馈
+                在「团队」里查看本部门的考核；作为评分人时进行主管评分
               </p>
             </div>
             <div className="p-3 bg-fill rounded-lg">
@@ -170,21 +162,9 @@ export default function HelpPage() {
                 </div>
               </Button>
             )}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="justify-start h-auto p-3"
-              onClick={() => setActiveSection("settings")}
-            >
-              <Settings className="w-4 h-4 mr-2" />
-              <div className="text-left">
-                <div className="font-medium text-sm">系统设置</div>
-                <div className="text-xs text-muted-foreground">个性化和配置</div>
-              </div>
-            </Button>
-                          <Button 
-                variant="outline" 
-                size="sm" 
+            <Button
+                variant="outline"
+                size="sm"
                 className="justify-start h-auto p-3"
                 onClick={() => router.push('/invitations')}
               >
@@ -213,7 +193,7 @@ export default function HelpPage() {
           <h4 className="font-medium mb-2">💡 使用建议</h4>
           <ul className="space-y-1 text-sm text-muted-foreground">
             <li>• 首次使用建议先阅读&quot;角色权限&quot;了解功能范围</li>
-            <li>• 遇到问题可查看&quot;常见问题&quot;或联系系统管理员</li>
+            <li>• 遇到问题可查看&quot;常见问题&quot;或联系 HR</li>
             <li>• 定期检查考核任务，确保及时完成</li>
             <li>• 收到邀请评分时请及时响应，认真客观地进行评价</li>
           </ul>
@@ -246,26 +226,17 @@ export default function HelpPage() {
             </div>
             <div>
               <h4 className="font-semibold">HR 用户</h4>
-              <p className="text-sm text-muted-foreground">系统管理员，拥有最高权限</p>
+              <p className="text-sm text-muted-foreground">安装插件时指定；未指定时由 DooTask 系统管理员担任</p>
             </div>
           </div>
           
           <div className="space-y-3">
             <div>
-              <h5 className="font-medium text-sm mb-2">🏢 部门管理</h5>
+              <h5 className="font-medium text-sm mb-2">🏢 人员与评分人</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 创建、编辑和删除部门</li>
-                <li>• 设置部门负责人</li>
-                <li>• 查看部门组织架构</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">👥 员工管理</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 添加和编辑员工信息</li>
-                <li>• 分配员工角色和权限</li>
-                <li>• 管理员工部门归属</li>
+                <li>• 发起考核时从 DooTask 选人，或按部门选成员</li>
+                <li>• 为考核指定或更换评分人</li>
+                <li>• 升级前有老数据时，在「数据迁移」里把老员工、老部门对应到 DooTask</li>
               </ul>
             </div>
             
@@ -305,8 +276,8 @@ export default function HelpPage() {
               <Users className="w-4 h-4 text-primary" />
             </div>
             <div>
-              <h4 className="font-semibold">主管用户</h4>
-              <p className="text-sm text-muted-foreground">部门负责人，管理下属考核</p>
+              <h4 className="font-semibold">部门负责人 / 部门管理员</h4>
+              <p className="text-sm text-muted-foreground">按 DooTask 部门设置自动识别，只对自己负责或管理的部门生效</p>
             </div>
           </div>
           
@@ -314,8 +285,8 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">📝 考核管理</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 创建下属员工的考核任务</li>
-                <li>• 评估下属的考核结果</li>
+                <li>• 作为考核的评分人进行主管评分（默认是考核部门的负责人）</li>
+                <li>• 部门管理员只能查看，HR 把评分人改成本人后才能评分</li>
                 <li>• 提供考核反馈和建议</li>
               </ul>
             </div>
@@ -323,19 +294,11 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">👀 查看权限</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 查看本部门考核数据</li>
-                <li>• 查看下属员工考核历史</li>
-                <li>• 查看部门考核统计</li>
+                <li>• 在「团队」里查看所负责或管理的部门（含下级部门）的考核</li>
+                <li>• 查看由自己评分的考核</li>
               </ul>
             </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">⚙️ 系统设置</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 个人外观设置</li>
-                <li>• 安全退出登录</li>
-              </ul>
-            </div>
+
           </div>
         </div>
 
@@ -379,22 +342,15 @@ export default function HelpPage() {
                 <li>• 查看个人绩效趋势</li>
               </ul>
             </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">⚙️ 系统设置</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 个人外观设置</li>
-                <li>• 安全退出登录</li>
-              </ul>
-            </div>
+
           </div>
         </div>
 
         <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">🔒 权限说明</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
-            <li>• 系统会根据登录用户的角色自动显示相应的功能菜单</li>
-            <li>• 如需更改角色权限，请联系 HR 或系统管理员</li>
+            <li>• 系统会根据您的角色自动显示相应的功能菜单</li>
+            <li>• 负责人、部门管理员跟随 DooTask 部门设置，变更后几分钟内生效</li>
             <li>• 每个用户只能查看和操作自己权限范围内的数据</li>
             <li>• 所有操作都会记录日志，确保数据安全</li>
           </ul>
@@ -427,7 +383,7 @@ export default function HelpPage() {
               <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center text-sm font-medium text-primary">1</div>
               <div>
                 <h5 className="font-medium text-sm">创建考核</h5>
-                <p className="text-sm text-muted-foreground">HR 或主管创建考核任务，选择模板和被考核人员</p>
+                <p className="text-sm text-muted-foreground">HR 创建考核任务，选择模板、被考核人员和考核部门</p>
               </div>
             </div>
             <div className="flex items-start space-x-3">
@@ -479,6 +435,8 @@ export default function HelpPage() {
                 <li>• 填写考核基本信息：考核周期（月度/季度/年度）、年份</li>
                 <li>• 选择考核模板（从 KPI 模板中选择）</li>
                 <li>• 选择被考核人员（可单选或批量选择）</li>
+                <li>• 员工在多个部门时，为每人选择这次考核属于哪个部门</li>
+                <li>• 评分人自动取考核部门的负责人（本人就是负责人时取上级部门负责人），可在考核详情里更改</li>
                 <li>• 保存并发布考核任务</li>
               </ul>
             </div>
@@ -522,7 +480,7 @@ export default function HelpPage() {
           <h4 className="font-semibold mb-3">👨‍💼 主管操作指南</h4>
           <div className="space-y-4">
             <div>
-              <h5 className="font-medium text-sm mb-2">评估下属</h5>
+              <h5 className="font-medium text-sm mb-2">主管评分</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
                 <li>• 在&quot;考核管理&quot;中查看需要评估的员工</li>
                 <li>• 点击&quot;查看&quot;按钮进入考核详情页面</li>
@@ -536,9 +494,9 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">管理权限</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 只能评估直接下属的员工考核</li>
+                <li>• 只能评分自己是评分人的考核</li>
                 <li>• 不能评估自己的考核</li>
-                <li>• 可以查看部门内的考核统计</li>
+                <li>• 可以在「团队」里查看负责或管理的部门的考核</li>
                 <li>• 不能修改已提交的评估</li>
               </ul>
             </div>
@@ -714,70 +672,38 @@ export default function HelpPage() {
       <CardContent className="space-y-6">
         <div>
           <p className="text-muted-foreground mb-6">
-            HR 用户拥有系统的完整管理权限，可以管理组织架构、员工信息、考核模板和数据分析。
+            HR 用户负责考核模板、发起考核、审核与数据分析；员工和部门直接使用 DooTask 的，在 DooTask 里调整即可。
           </p>
         </div>
 
-        {/* 部门管理 */}
+        {/* 组织架构 */}
         <div className="border rounded-lg p-4">
-          <h4 className="font-semibold mb-3">🏢 部门管理</h4>
+          <h4 className="font-semibold mb-3">🏢 组织架构</h4>
           <div className="space-y-4">
             <div>
-              <h5 className="font-medium text-sm mb-2">创建部门</h5>
+              <h5 className="font-medium text-sm mb-2">数据来源</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 点击&quot;创建部门&quot;按钮</li>
-                <li>• 输入部门名称和描述</li>
-                <li>• 选择上级部门（可选）</li>
-                <li>• 设置部门负责人</li>
-                <li>• 保存部门信息</li>
+                <li>• 员工姓名、邮箱、职位、所在部门、在职状态都来自 DooTask</li>
+                <li>• 部门层级、负责人、部门管理员也来自 DooTask</li>
+                <li>• 不用同步，DooTask 里改了几分钟内这里就跟着变</li>
               </ul>
             </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">管理部门</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 编辑部门信息：名称、描述、负责人</li>
-                <li>• 查看部门员工列表</li>
-                <li>• 调整部门层级结构</li>
-                <li>• 删除空的部门</li>
-              </ul>
-            </div>
-          </div>
-        </div>
 
-        {/* 员工管理 */}
-        <div className="border rounded-lg p-4">
-          <h4 className="font-semibold mb-3">👥 员工管理</h4>
-          <div className="space-y-4">
             <div>
-              <h5 className="font-medium text-sm mb-2">添加员工</h5>
+              <h5 className="font-medium text-sm mb-2">特殊情况</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 点击&quot;添加员工&quot;按钮</li>
-                <li>• 填写员工基本信息：姓名、邮箱、职位</li>
-                <li>• 选择员工所属部门</li>
-                <li>• 设置员工角色：员工、主管、HR</li>
-                <li>• 设置登录密码</li>
-                <li>• 保存员工信息</li>
+                <li>• 离职员工：历史考核照常显示姓名，可看可导出</li>
+                <li>• 已删除部门：考核上保留部门名，显示「已删除」</li>
+                <li>• 老版本数据：HR 在「数据迁移」里按关联账号或邮箱一键迁移，对不上的手动指定或跳过；处理完入口自动消失</li>
+                <li>• 老版本的数据库只读不改：卸载时不勾选删除数据、再装老版本，数据和升级前一样</li>
               </ul>
             </div>
-            
+
             <div>
-              <h5 className="font-medium text-sm mb-2">管理员工</h5>
+              <h5 className="font-medium text-sm mb-2">评分人</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 编辑员工信息：职位、部门、角色</li>
-                <li>• 重置员工密码</li>
-                <li>• 查看员工考核历史</li>
-                <li>• 停用或启用员工账户</li>
-                <li>• 员工部门调动</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">权限管理</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 员工：只能查看和填写自己的考核</li>
-                <li>• 主管：可以评估下属员工的考核</li>
-                <li>• HR：拥有所有功能的访问权限</li>
+                <li>• 发起考核时记下评分人，之后 DooTask 换负责人也不会自动更换</li>
+                <li>• 主管评分完成前，可在考核详情里改成上级部门负责人，或从 DooTask 选其他人</li>
               </ul>
             </div>
           </div>
@@ -909,15 +835,6 @@ export default function HelpPage() {
           <h4 className="font-semibold mb-3">⚙️ 系统管理</h4>
           <div className="space-y-4">
             <div>
-              <h5 className="font-medium text-sm mb-2">用户注册设置</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 开启或关闭用户注册功能</li>
-                <li>• 设置默认新用户角色</li>
-                <li>• 管理注册审批流程</li>
-              </ul>
-            </div>
-            
-            <div>
               <h5 className="font-medium text-sm mb-2">数据备份</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
                 <li>• 定期备份考核数据</li>
@@ -931,172 +848,12 @@ export default function HelpPage() {
         <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">👑 HR 管理建议</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
-            <li>• 定期检查和更新组织架构</li>
-            <li>• 及时处理员工角色变更</li>
+            <li>• 组织有变动时直接在 DooTask 调整</li>
             <li>• 根据业务需求调整 KPI 模板</li>
             <li>• 定期分析绩效数据，优化考核流程</li>
             <li>• 合理使用邀请评分功能，获得多角度评价</li>
             <li>• 选择合适的人员进行邀请评分，确保评价质量</li>
             <li>• 保持系统数据的准确性和完整性</li>
-          </ul>
-        </div>
-      </CardContent>
-    </Card>
-  )
-
-  // 渲染系统设置内容
-  const renderSettingsContent = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <Settings className="w-5 h-5 mr-2" />
-          系统设置指南
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div>
-          <p className="text-muted-foreground mb-6">
-            系统设置允许用户个性化界面和管理系统配置。
-          </p>
-        </div>
-
-        {/* 快捷操作 */}
-        <div className="border rounded-lg p-4 bg-fill">
-          <h4 className="font-semibold mb-3">⚡ 快捷操作</h4>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push('/settings')}
-              className="text-xs"
-            >
-              <Settings className="w-3 h-3 mr-1" />
-              打开设置页面
-            </Button>
-                          <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push('/evaluations')}
-                className="text-xs"
-              >
-                <FileText className="w-3 h-3 mr-1" />
-                查看考核任务
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push('/invitations')}
-                className="text-xs"
-              >
-                <Users className="w-3 h-3 mr-1" />
-                邀请评分
-              </Button>
-            {isHR && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => router.push('/employees')}
-                  className="text-xs"
-                >
-                  <Users className="w-3 h-3 mr-1" />
-                  员工管理
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => router.push('/departments')}
-                  className="text-xs"
-                >
-                  <Building className="w-3 h-3 mr-1" />
-                  部门管理
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* 外观设置 */}
-        <div className="border rounded-lg p-4">
-          <h4 className="font-semibold mb-3">🎨 外观设置</h4>
-          <div className="space-y-4">
-            <div>
-              <h5 className="font-medium text-sm mb-2">主题模式</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 浅色模式：适合明亮环境使用</li>
-                <li>• 深色模式：适合暗光环境，减少眼疲劳</li>
-                <li>• 跟随系统：自动根据设备系统主题切换</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">设置方法</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 进入&quot;系统设置&quot;页面</li>
-                <li>• 在左侧菜单选择&quot;外观设置&quot;</li>
-                <li>• 点击对应的主题卡片即可切换</li>
-                <li>• 设置立即生效，无需保存</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* 系统配置 */}
-        <div className="border rounded-lg p-4">
-          <h4 className="font-semibold mb-3">⚙️ 系统配置（HR专用）</h4>
-          <div className="space-y-4">
-            <div>
-              <h5 className="font-medium text-sm mb-2">用户注册管理</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 开启注册：允许新用户自行注册</li>
-                <li>• 关闭注册：仅允许管理员创建账户</li>
-                <li>• 修改设置后需要点击&quot;保存设置&quot;按钮</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">安全设置</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 定期更改密码</li>
-                <li>• 使用复杂密码</li>
-                <li>• 及时退出系统</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* 账户管理 */}
-        <div className="border rounded-lg p-4">
-          <h4 className="font-semibold mb-3">👤 账户管理</h4>
-          <div className="space-y-4">
-            <div>
-              <h5 className="font-medium text-sm mb-2">退出登录</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 点击左侧菜单的&quot;退出登录&quot;</li>
-                <li>• 确认退出操作</li>
-                <li>• 系统会清除登录状态</li>
-                <li>• 建议每次使用完毕后退出</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">密码安全</h5>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 如需修改密码，请联系管理员</li>
-                <li>• 不要与他人共享账户</li>
-                <li>• 发现异常登录及时报告</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 bg-fill rounded-lg">
-          <h4 className="font-medium mb-2">🔧 设置建议</h4>
-          <ul className="text-sm text-muted-foreground space-y-1">
-            <li>• 根据使用环境选择合适的主题模式</li>
-            <li>• 定期检查系统设置是否符合需求</li>
-            <li>• 及时查看邀请评分通知，避免错过重要任务</li>
-            <li>• 保持良好的账户安全习惯</li>
           </ul>
         </div>
       </CardContent>
@@ -1119,28 +876,21 @@ export default function HelpPage() {
           </p>
         </div>
 
-        {/* 登录问题 */}
+        {/* 进入问题 */}
         <div className="border rounded-lg p-4">
-          <h4 className="font-semibold mb-3">🔐 登录问题</h4>
+          <h4 className="font-semibold mb-3">🔐 进入问题</h4>
           <div className="space-y-4">
             <div>
-              <h5 className="font-medium text-sm mb-2">Q: 忘记密码怎么办？</h5>
+              <h5 className="font-medium text-sm mb-2">Q: 怎么进入绩效考核？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 请联系您的 HR 或系统管理员重置密码。出于安全考虑，系统不支持用户自行重置密码。
+                A: 从 DooTask 的应用里打开即可，使用 DooTask 帐号，无需单独登录。
               </p>
             </div>
-            
+
             <div>
-              <h5 className="font-medium text-sm mb-2">Q: 登录后页面空白或报错？</h5>
+              <h5 className="font-medium text-sm mb-2">Q: 提示「无法进入」？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 请尝试刷新页面或清除浏览器缓存。如果问题持续，请联系技术支持。
-              </p>
-            </div>
-            
-            <div>
-              <h5 className="font-medium text-sm mb-2">Q: 账户被锁定怎么办？</h5>
-              <p className="text-sm text-muted-foreground ml-4">
-                A: 多次登录失败可能导致账户锁定。请联系管理员解锁账户。
+                A: 请关闭后从 DooTask 重新打开。已离职或被停用的帐号不能进入。
               </p>
             </div>
           </div>
@@ -1187,21 +937,21 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 无法访问某些功能？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 系统根据用户角色限制功能访问。如需更多权限，请联系 HR 调整您的角色权限。
+                A: 系统根据角色限制功能访问。负责人、部门管理员以 DooTask 的部门设置为准；HR 在插件配置中指定。
               </p>
             </div>
             
             <div>
-              <h5 className="font-medium text-sm mb-2">Q: 如何申请管理员权限？</h5>
+              <h5 className="font-medium text-sm mb-2">Q: 为什么我不能给这份考核评分？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 管理员权限需要由现有 HR 用户分配。请向您的 HR 部门提出申请。
+                A: 主管评分只能由这份考核的评分人进行。部门管理员默认只能查看，如需由您评分，请联系 HR 更改评分人。
               </p>
             </div>
             
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 主管权限包括哪些功能？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 主管可以评估下属员工的考核、查看部门绩效数据，但不能管理员工信息和系统设置。
+                A: 负责人和部门管理员可以在「团队」里查看所负责或管理部门（含下级部门）的考核；作为评分人时进行主管评分。
               </p>
             </div>
           </div>
@@ -1289,7 +1039,7 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 如何更改个人信息？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 个人信息需要由 HR 在员工管理页面进行修改。如需更改，请联系 HR 部门。
+                A: 姓名、职位、部门等信息来自 DooTask，请在 DooTask 中修改，这里会自动跟着变。
               </p>
             </div>
             
@@ -1334,8 +1084,6 @@ export default function HelpPage() {
             </div>
           </div>
         )
-      case "settings":
-        return renderSettingsContent()
       case "faq":
         return renderFAQContent()
       default:

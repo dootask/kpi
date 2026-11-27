@@ -1,132 +1,65 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState } from "react"
-import { authApi, LoginRequest, RegisterRequest, type AuthUser } from "@/lib/api"
-import { useDootaskContext } from "./dootask-context"
+import { createContext, useCallback, useContext, useEffect, useState } from "react"
+import axios from "axios"
+import { authApi, type AuthUser } from "@/lib/api"
 
 interface AuthContextType {
   user: AuthUser | null
   userId: number | null
   loading: boolean
+  /** 进不来的原因（不在 DooTask 里打开、已离职等），有值时整页显示它 */
+  error: string | null
   isAuthenticated: boolean
-  login: (data: LoginRequest) => Promise<void>
-  register: (data: RegisterRequest) => Promise<void>
-  logout: () => void
   refreshUser: () => Promise<void>
 
-  // 角色判断
   isHR: boolean
+  /** 担任某个部门的负责人或部门管理员 */
   isManager: boolean
-  isEmployee: boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+function describeError(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401) return "请从 DooTask 打开绩效考核"
+    const message = error.response?.data?.error
+    if (typeof message === "string" && message) return message
+  }
+  return error instanceof Error ? error.message : String(error)
+}
+
+// 身份只认 DooTask 应用令牌（见 lib/api），这里只取一次当前用户
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { loading: dooTaskLoading } = useDootaskContext()
   const [user, setUser] = useState<AuthUser | null>(null)
-  const [userId, setUserId] = useState<number>(0)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  // 初始化时检查用户状态
-  useEffect(() => {
-    if (dooTaskLoading) {
-      return
-    }
-
-    const initializeAuth = async () => {
-      try {
-        const token = authApi.getToken()
-        const savedUser = authApi.getUser()
-
-        if (token && savedUser) {
-          setUser(savedUser)
-          // 验证token是否仍然有效
-          try {
-            const response = await authApi.getCurrentUser()
-            setUser(response.data)
-            authApi.setAuth(token, response.data)
-          } catch {
-            // Token无效，清除本地存储
-            authApi.logout()
-            setUser(null)
-          }
-        }
-      } catch (error) {
-        console.error("初始化认证失败:", error)
-        authApi.logout()
-        setUser(null)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    initializeAuth()
-  }, [dooTaskLoading])
-
-  useEffect(() => {
-    setUserId(user?.id || 0)
-  }, [user])
-
-  const login = async (data: LoginRequest) => {
-    try {
-      const response = await authApi.login(data)
-      authApi.setAuth(response.token, response.user)
-      setUser(response.user)
-    } catch (error) {
-      throw error
-    }
-  }
-
-  const register = async (data: {
-    name: string
-    email: string
-    password: string
-    position: string
-    department_id: number
-  }) => {
-    try {
-      const response = await authApi.register(data)
-      authApi.setAuth(response.token, response.user)
-      setUser(response.user)
-    } catch (error) {
-      throw error
-    }
-  }
-
-  const logout = () => {
-    authApi.logout()
-    setUser(null)
-  }
-
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const response = await authApi.getCurrentUser()
       setUser(response.data)
-      const token = authApi.getToken()
-      if (token) {
-        authApi.setAuth(token, response.data)
-      }
-    } catch (error) {
-      console.error("刷新用户信息失败:", error)
-      logout()
+      setError(null)
+    } catch (err) {
+      setUser(null)
+      setError(describeError(err))
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    refreshUser().finally(() => setLoading(false))
+  }, [refreshUser])
 
   const value: AuthContextType = {
     user,
-    userId,
+    userId: user?.id ?? null,
     loading,
+    error,
     isAuthenticated: !!user,
-    login,
-    register,
-    logout,
     refreshUser,
 
-    // 角色判断
     isHR: user?.role === "hr",
-    isManager: user?.role === "manager",
-    isEmployee: user?.role === "employee",
+    isManager: (user?.managed_department_ids.length ?? 0) > 0,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
