@@ -18,7 +18,7 @@ import {
   type PerformanceRuleEmployeeInvite,
 } from "@/lib/api"
 import { useAuth } from "@/lib/auth-context"
-import { toast } from "sonner"
+import { toast } from "@/lib/dootask"
 import { Info, RefreshCw } from "lucide-react"
 
 type PerformanceRuleForm = {

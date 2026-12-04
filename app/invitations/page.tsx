@@ -41,7 +41,7 @@ import { useNotification } from "@/lib/notification-context"
 import { generateInputPlaceholder, getPeriodValue, isUnknown, scoreInputValidation, formatScore, cn } from "@/lib/utils"
 import { Pagination, usePagination } from "@/components/pagination"
 import { LoadingInline } from "@/components/loading"
-import { toast } from "sonner"
+import { toast } from "@/lib/dootask"
 
 const INVITATION_TABS = [
   ["received", "收到的"],

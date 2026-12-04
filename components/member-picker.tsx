@@ -19,7 +19,7 @@ import {
 import { CommandInputExpand } from "@/components/ui/command.expand"
 import { useAppContext } from "@/lib/app-context"
 import { cn, getErrorMessage } from "@/lib/utils"
-import { toast } from "sonner"
+import { toast } from "@/lib/dootask"
 
 // 按选中顺序补齐资料：已有的直接用，缺的去后端取
 async function resolvePeople(ids: number[], known: Person[]) {

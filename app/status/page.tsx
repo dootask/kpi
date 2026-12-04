@@ -23,7 +23,7 @@ import { useAuth } from "@/lib/auth-context"
 import { useNotification, type SSEMessage } from "@/lib/notification-context"
 import { useUnreadContext } from "@/lib/unread-context"
 import { evaluationApi, invitationApi, sseApi, type SSEStatus } from "@/lib/api"
-import { toast } from "sonner"
+import { toast } from "@/lib/dootask"
 
 interface MessageTypeInfo {
   label: string

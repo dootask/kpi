@@ -5,7 +5,7 @@ import { selectUsers } from "@dootask/tools"
 import { evaluationApi, type EvaluatorCandidate, type KPIEvaluation } from "@/lib/api"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getErrorMessage } from "@/lib/utils"
-import { toast } from "sonner"
+import { toast } from "@/lib/dootask"
 
 const NONE = "none"
 const OTHER = "other"

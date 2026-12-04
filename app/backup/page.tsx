@@ -6,14 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Download, RotateCcw, Trash2, Database, HardDrive } from "lucide-react"
-import { toast } from "sonner"
 import { LoadingInline } from "@/components/loading"
 import { backupApi, type BackupHistory } from "@/lib/api"
-import { downloadFile } from "@/lib/dootask"
+import { useAppContext } from "@/lib/app-context"
+import { downloadFile, toast } from "@/lib/dootask"
 
 export default function BackupPage() {
+  const { Confirm } = useAppContext()
   const [backups, setBackups] = useState<BackupHistory[]>([])
   const [loading, setLoading] = useState(true)
   const [backupLoading, setBackupLoading] = useState(false)
@@ -200,64 +200,36 @@ export default function BackupPage() {
                         <Download className="w-4 h-4" />
                       </Button>
 
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                          >
-                            <RotateCcw className="w-4 h-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>确认恢复数据库</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              您即将从备份文件 <strong>{backup.file_name}</strong> 恢复数据库。
-                              此操作将覆盖当前所有数据，且不可撤销。
-                              <br /><br />
-                              <span className="text-danger-text font-semibold">
-                                ⚠️ 请确保您了解此操作的后果！
-                              </span>
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>取消</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => restoreBackup(backup.file_name)}
-                            >
-                              确认
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>确认删除备份</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              您即将删除备份文件 <strong>{backup.file_name}</strong>。
-                              此操作不可撤销。
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>取消</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => deleteBackup(backup.file_name)}
-                            >
-                              确认
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          const ok = await Confirm({
+                            title: "确认恢复数据库",
+                            message: `您即将从备份文件「${backup.file_name}」恢复数据库。此操作将覆盖当前所有数据，且不可撤销。\n\n请确保您了解此操作的后果！`,
+                            confirmText: "确认恢复",
+                            okType: "danger",
+                          })
+                          if (ok) await restoreBackup(backup.file_name)
+                        }}
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          const ok = await Confirm({
+                            title: "确认删除备份",
+                            message: `您即将删除备份文件「${backup.file_name}」。此操作不可撤销。`,
+                            confirmText: "删除",
+                            okType: "danger",
+                          })
+                          if (ok) await deleteBackup(backup.file_name)
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}

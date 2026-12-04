@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import AlertLayout, { AlertLayoutRef, AlertProps } from "@/components/alert"
 import { Toaster } from "@/components/ui/sonner"
 import { Badge } from "@/components/ui/badge"
+import { hostAlert, hostConfirm } from "@/lib/dootask"
 import { CheckCircle, Clock, Eye, FileText, Star } from "lucide-react"
 
 interface AppContextType {
@@ -20,13 +21,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isTouch, setIsTouch] = useState(false)
   const alertLayoutRef = useRef<AlertLayoutRef>(null)
 
-  const Alert = useCallback((title: string | AlertProps, message?: string) => {
+  const Alert = useCallback(async (title: string | AlertProps, message?: string) => {
+    const props: AlertProps = typeof title === "string" ? { title, message } : { message, ...title }
+    if (
+      await hostAlert({
+        title: props.title,
+        content: props.message,
+        okText: props.confirmText,
+        okType: props.okType,
+      })
+    ) {
+      return
+    }
     return new Promise<void>(resolve => {
       alertLayoutRef.current?.setAlert({
         type: "alert",
-        message,
-        ...(typeof title === "string" ? { title } : title),
-
+        ...props,
         onConfirm: () => {
           resolve()
         },
@@ -34,13 +44,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  const Confirm = useCallback((title: string | AlertProps, message?: string) => {
+  const Confirm = useCallback(async (title: string | AlertProps, message?: string) => {
+    const props: AlertProps = typeof title === "string" ? { title, message } : { message, ...title }
+    const hostedResult = await hostConfirm({
+      title: props.title,
+      content: props.message,
+      okText: props.confirmText,
+      cancelText: props.cancelText,
+      okType: props.okType,
+    })
+    if (hostedResult !== null) {
+      return hostedResult
+    }
     return new Promise<boolean>(resolve => {
       alertLayoutRef.current?.setAlert({
         type: "confirm",
-        message,
-        ...(typeof title === "string" ? { title } : title),
-
+        ...props,
         onConfirm: () => {
           resolve(true)
         },

@@ -12,9 +12,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
+import type { DialogOkType } from "@dootask/tools"
+
 export interface AlertProps extends AlertLayoutProps {
   title?: string
   message?: string
+  okType?: DialogOkType
 }
 
 export interface AlertItemProps extends AlertProps {
