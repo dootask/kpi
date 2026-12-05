@@ -299,7 +299,7 @@ func GetMigration(c *gin.Context) {
 	}
 	s, err := loadLegacyState(c.GetString("dootask_token"))
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "读取老数据或 DooTask 组织失败：" + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取老数据或组织架构失败：" + err.Error()})
 		return
 	}
 
@@ -390,7 +390,7 @@ func UpdateMigrationEmployee(c *gin.Context) {
 		mapping.Status = "skipped"
 	case "assign":
 		if _, ok := lookupUser(c.GetString("dootask_token"), req.UserID); !ok {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "DooTask 里找不到这个成员"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "通讯录中找不到这个成员"})
 			return
 		}
 		mapping.Status = "manual"
@@ -436,11 +436,11 @@ func UpdateMigrationDepartment(c *gin.Context) {
 	case "assign":
 		tree, err := loadDepartments(c.GetString("dootask_token"))
 		if err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "读取 DooTask 部门失败"})
+			c.JSON(http.StatusBadGateway, gin.H{"error": "读取部门失败"})
 			return
 		}
 		if _, ok := tree.byID[req.DepartmentID]; !ok {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "DooTask 里找不到这个部门"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "通讯录中找不到这个部门"})
 			return
 		}
 		mapping.DepartmentID = req.DepartmentID
@@ -464,7 +464,7 @@ func RunMigration(c *gin.Context) {
 	}
 	s, err := loadLegacyState(c.GetString("dootask_token"))
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "读取老数据或 DooTask 组织失败：" + err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取老数据或组织架构失败：" + err.Error()})
 		return
 	}
 

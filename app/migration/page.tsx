@@ -202,7 +202,7 @@ export default function MigrationPage() {
         <Alert>
           <Info className="size-4 text-info-text" aria-hidden="true" />
           <AlertTitle>没有需要迁移的老数据</AlertTitle>
-          <AlertDescription>员工和部门已直接使用 DooTask 的成员和部门。</AlertDescription>
+          <AlertDescription>员工和部门已直接使用系统的成员和部门。</AlertDescription>
         </Alert>
       </div>
     )
@@ -223,11 +223,10 @@ export default function MigrationPage() {
 
       <Alert>
         <Info className="size-4 text-info-text" aria-hidden="true" />
-        <AlertTitle>{state.pending ? "老版本的员工和部门需要对应到 DooTask" : "老数据已全部处理"}</AlertTitle>
+        <AlertTitle>{state.pending ? "老版本的员工和部门需要对应到当前组织架构" : "老数据已全部处理"}</AlertTitle>
         <AlertDescription>
           <p>
-            新版本直接使用 DooTask
-            的成员和部门。老员工按关联账号或邮箱自动对上，部门按名称自动对上；没对上的请手动指定，或跳过（这名员工的考核不迁移）。
+            新版本直接使用系统的成员和部门。老员工按关联账号或邮箱自动对上，部门按名称自动对上；没对上的请手动指定，或跳过（这名员工的考核不迁移）。
           </p>
           <p>
             先确认部门，再迁移员工：考核会记到对应的部门上，没对上的部门保留原名作为历史部门。评分人、邀请人没对上的只保留姓名。
@@ -276,7 +275,7 @@ export default function MigrationPage() {
                   {busyId === key && <Loader2 className="size-4 animate-spin text-text-3" />}
                   <Select value={value} onValueChange={next => changeDepartment(department, next)} disabled={!!busyId}>
                     <SelectTrigger className="w-full sm:w-56">
-                      <SelectValue placeholder="选择 DooTask 部门" />
+                      <SelectValue placeholder="选择部门" />
                     </SelectTrigger>
                     <SelectContent>
                       {department.status === "manual" || department.status === "history" ? (

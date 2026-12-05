@@ -654,7 +654,7 @@ export const sseApi = {
   getStream: async (): Promise<EventSource> => {
     const token = await appToken()
     if (!token) {
-      throw new Error("未取得 DooTask 应用令牌")
+      throw new Error("未取得应用令牌")
     }
     return new EventSource(`${API_BASE_URL}/events/stream?token=${encodeURIComponent(token)}`)
   },

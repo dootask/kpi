@@ -711,7 +711,7 @@ export default function EvaluationsPage() {
 
     const noDepartment = formData.employees.filter(employee => departmentsOf(employee, departments).length === 0)
     if (noDepartment.length > 0) {
-      Alert("验证失败", `${noDepartment.map(employee => employee.name).join("、")} 不在任何部门，请先在 DooTask 里分配部门`)
+      Alert("验证失败", `${noDepartment.map(employee => employee.name).join("、")} 不在任何部门，请先在通讯录中分配部门`)
       return
     }
     const missingDepartment = formData.employees.filter(employee => !formData.departments[employee.id])

@@ -304,7 +304,7 @@ func CreateEvaluation(c *gin.Context) {
 	}
 	tree, err := loadDepartments(token)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "读取 DooTask 部门失败", "message": err.Error()})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取部门失败", "message": err.Error()})
 		return
 	}
 
@@ -477,7 +477,7 @@ func GetEvaluatorCandidates(c *gin.Context) {
 	}
 	tree, err := loadDepartments(token)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "读取 DooTask 部门失败"})
+		c.JSON(http.StatusBadGateway, gin.H{"error": "读取部门失败"})
 		return
 	}
 

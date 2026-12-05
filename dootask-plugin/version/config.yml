@@ -16,8 +16,8 @@ fields:
       en: Select users who manage evaluations
       zh: 选择负责考核管理的人员
     description:
-      en: Leave empty to let DooTask administrators act as HR. Restart the app after changing.
-      zh: 留空时由 DooTask 系统管理员担任 HR；修改后需重启应用生效
+      en: Leave empty to let system administrators act as HR. Restart the app after changing.
+      zh: 留空时由系统管理员担任 HR；修改后需重启应用生效
     type: user_select
 
 menu_items:

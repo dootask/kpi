@@ -84,7 +84,7 @@ export default function HelpPage() {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li>• <strong>考核管理</strong>：创建、填写和管理绩效考核</li>
             <li>• <strong>邀请评分</strong>：邀请同事参与评分，获得多角度评价</li>
-            <li>• <strong>组织架构</strong>：直接使用 DooTask 的成员、部门、负责人和部门管理员，无需单独维护</li>
+            <li>• <strong>组织架构</strong>：直接使用系统的成员、部门、负责人和部门管理员，无需单独维护</li>
             <li>• <strong>模板管理</strong>：KPI 考核模板的创建和维护</li>
             <li>• <strong>统计分析</strong>：考核数据的图表和报表分析</li>
           </ul>
@@ -96,7 +96,7 @@ export default function HelpPage() {
             <div className="p-3 bg-fill rounded-lg">
               <h5 className="font-medium text-sm">员工用户</h5>
               <p className="text-xs text-muted-foreground mt-1">
-                从 DooTask 打开即可查看和填写分配给自己的考核任务
+                打开应用即可查看和填写分配给自己的考核任务
               </p>
             </div>
             <div className="p-3 bg-fill rounded-lg">
@@ -226,7 +226,7 @@ export default function HelpPage() {
             </div>
             <div>
               <h4 className="font-semibold">HR 用户</h4>
-              <p className="text-sm text-muted-foreground">安装插件时指定；未指定时由 DooTask 系统管理员担任</p>
+              <p className="text-sm text-muted-foreground">安装应用时指定；未指定时由系统管理员担任</p>
             </div>
           </div>
           
@@ -234,9 +234,9 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">🏢 人员与评分人</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 发起考核时从 DooTask 选人，或按部门选成员</li>
+                <li>• 发起考核时从通讯录选人，或按部门选成员</li>
                 <li>• 为考核指定或更换评分人</li>
-                <li>• 升级前有老数据时，在「数据迁移」里把老员工、老部门对应到 DooTask</li>
+                <li>• 升级前有老数据时，在「数据迁移」里把老员工、老部门对应到当前组织架构</li>
               </ul>
             </div>
             
@@ -277,7 +277,7 @@ export default function HelpPage() {
             </div>
             <div>
               <h4 className="font-semibold">部门负责人 / 部门管理员</h4>
-              <p className="text-sm text-muted-foreground">按 DooTask 部门设置自动识别，只对自己负责或管理的部门生效</p>
+              <p className="text-sm text-muted-foreground">按部门设置自动识别，只对自己负责或管理的部门生效</p>
             </div>
           </div>
           
@@ -350,7 +350,7 @@ export default function HelpPage() {
           <h4 className="font-medium mb-2">🔒 权限说明</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• 系统会根据您的角色自动显示相应的功能菜单</li>
-            <li>• 负责人、部门管理员跟随 DooTask 部门设置，变更后几分钟内生效</li>
+            <li>• 负责人、部门管理员跟随部门设置，变更后几分钟内生效</li>
             <li>• 每个用户只能查看和操作自己权限范围内的数据</li>
             <li>• 所有操作都会记录日志，确保数据安全</li>
           </ul>
@@ -672,7 +672,7 @@ export default function HelpPage() {
       <CardContent className="space-y-6">
         <div>
           <p className="text-muted-foreground mb-6">
-            HR 用户负责考核模板、发起考核、审核与数据分析；员工和部门直接使用 DooTask 的，在 DooTask 里调整即可。
+            HR 用户负责考核模板、发起考核、审核与数据分析；员工和部门直接使用系统通讯录，在组织架构中调整即可。
           </p>
         </div>
 
@@ -683,9 +683,9 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">数据来源</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 员工姓名、邮箱、职位、所在部门、在职状态都来自 DooTask</li>
-                <li>• 部门层级、负责人、部门管理员也来自 DooTask</li>
-                <li>• 不用同步，DooTask 里改了几分钟内这里就跟着变</li>
+                <li>• 员工姓名、邮箱、职位、所在部门、在职状态都来自系统通讯录</li>
+                <li>• 部门层级、负责人、部门管理员也来自系统组织架构</li>
+                <li>• 不用手动同步，组织架构修改后几分钟内这里就跟着变</li>
               </ul>
             </div>
 
@@ -702,8 +702,8 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">评分人</h5>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4">
-                <li>• 发起考核时记下评分人，之后 DooTask 换负责人也不会自动更换</li>
-                <li>• 主管评分完成前，可在考核详情里改成上级部门负责人，或从 DooTask 选其他人</li>
+                <li>• 发起考核时记下评分人，之后更换部门负责人也不会自动更换</li>
+                <li>• 主管评分完成前，可在考核详情里改成上级部门负责人，或从通讯录选其他人</li>
               </ul>
             </div>
           </div>
@@ -848,7 +848,7 @@ export default function HelpPage() {
         <div className="p-4 bg-fill rounded-lg">
           <h4 className="font-medium mb-2">👑 HR 管理建议</h4>
           <ul className="text-sm text-muted-foreground space-y-1">
-            <li>• 组织有变动时直接在 DooTask 调整</li>
+            <li>• 组织有变动时直接在通讯录中调整</li>
             <li>• 根据业务需求调整 KPI 模板</li>
             <li>• 定期分析绩效数据，优化考核流程</li>
             <li>• 合理使用邀请评分功能，获得多角度评价</li>
@@ -883,14 +883,14 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 怎么进入绩效考核？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 从 DooTask 的应用里打开即可，使用 DooTask 帐号，无需单独登录。
+                A: 从应用中心打开即可，自动复用当前帐号，无需单独登录。
               </p>
             </div>
 
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 提示「无法进入」？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 请关闭后从 DooTask 重新打开。已离职或被停用的帐号不能进入。
+                A: 请关闭后从应用中心重新打开。已离职或被停用的帐号不能进入。
               </p>
             </div>
           </div>
@@ -937,7 +937,7 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 无法访问某些功能？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 系统根据角色限制功能访问。负责人、部门管理员以 DooTask 的部门设置为准；HR 在插件配置中指定。
+                A: 系统根据角色限制功能访问。负责人、部门管理员以系统部门设置为准；HR 在应用配置中指定。
               </p>
             </div>
             
@@ -1039,7 +1039,7 @@ export default function HelpPage() {
             <div>
               <h5 className="font-medium text-sm mb-2">Q: 如何更改个人信息？</h5>
               <p className="text-sm text-muted-foreground ml-4">
-                A: 姓名、职位、部门等信息来自 DooTask，请在 DooTask 中修改，这里会自动跟着变。
+                A: 姓名、职位、部门等信息来自系统通讯录，请在个人设置或通讯录中修改，这里会自动跟着变。
               </p>
             </div>
             
