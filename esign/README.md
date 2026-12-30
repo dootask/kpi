@@ -4,8 +4,8 @@ An end-to-end electronic signature workbench for PDF contracts, offers, and auth
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="E-Sign Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="E-Sign Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

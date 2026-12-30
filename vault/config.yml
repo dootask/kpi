@@ -15,3 +15,7 @@ tags:
   - 运维
 categories:
   - ops
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

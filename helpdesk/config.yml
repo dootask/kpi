@@ -16,3 +16,7 @@ tags:
   - SLA
 categories:
   - customer
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

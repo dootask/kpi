@@ -4,8 +4,8 @@ End-to-end internal audit governance workspace replacing scattered annual audit 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Internal Audit Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Internal Audit Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

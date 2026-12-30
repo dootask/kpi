@@ -15,3 +15,7 @@ categories:
 author: kuaifan
 website: https://www.dootask.com/
 github: https://github.com/dootask/plugins/tree/main/payslip
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

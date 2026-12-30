@@ -4,8 +4,8 @@ Run onboarding lessons, compliance training, and skill checks directly inside yo
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Academy, Courses & Exams Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Academy, Courses & Exams Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

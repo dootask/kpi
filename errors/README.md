@@ -4,8 +4,8 @@ A lightweight, privacy-first error tracking workspace designed for engineering a
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Error Tracking (`errors`) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Error Tracking (`errors`) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

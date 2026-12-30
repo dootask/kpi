@@ -4,8 +4,8 @@ Create custom short links and dynamic live QR codes with smart device/A-B routin
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Shortlinks Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Shortlinks Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

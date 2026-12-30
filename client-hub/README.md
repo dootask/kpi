@@ -4,8 +4,8 @@
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Client Hub Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Client Hub Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

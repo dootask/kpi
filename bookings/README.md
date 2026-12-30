@@ -4,8 +4,8 @@ Quit the endless "does Wednesday at 3 PM work?" back-and-forth for sales demos a
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Bookings & Scheduling Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Bookings & Scheduling Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

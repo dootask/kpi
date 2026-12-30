@@ -4,8 +4,8 @@
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="员工入离职与转正流程中心界面预览" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="员工入离职与转正流程中心界面预览" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

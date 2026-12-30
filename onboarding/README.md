@@ -4,8 +4,8 @@ A new hire shows up without a laptop, a probation date slips by unnoticed, or an
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Employee Onboarding & Offboarding Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Employee Onboarding & Offboarding Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

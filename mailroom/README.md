@@ -4,8 +4,8 @@ Enterprise mailroom and parcel delivery management app replacing ad-hoc chat gro
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Mailroom Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Mailroom Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

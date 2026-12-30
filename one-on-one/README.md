@@ -4,8 +4,8 @@ A private 1-on-1 coaching and alignment workspace for managers and team members,
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="One-on-One Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="One-on-One Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

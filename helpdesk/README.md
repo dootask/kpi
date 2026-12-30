@@ -4,8 +4,8 @@ Bring internal IT requests, workplace fixes, and external customer support into 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Helpdesk & Ticketing Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Helpdesk & Ticketing Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

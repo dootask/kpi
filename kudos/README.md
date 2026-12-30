@@ -4,8 +4,8 @@ A quick "thanks" in a side chat disappears by lunch, and annual reviews come way
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Kudos & Culture Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Kudos & Culture Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

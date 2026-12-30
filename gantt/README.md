@@ -4,8 +4,8 @@ Connect straight to live workspace projects and tasks to plan multi-project time
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Project Gantt & Resource Scheduling Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Project Gantt & Resource Scheduling Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

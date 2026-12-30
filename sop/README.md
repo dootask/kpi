@@ -4,8 +4,8 @@ Executable Standard Operating Procedures workspace designed for procedure owners
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Standard Operating Procedures (SOP) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Standard Operating Procedures (SOP) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

@@ -4,8 +4,8 @@ An infinite collaborative whiteboard workspace built for system architecture, pr
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Whiteboard Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Whiteboard Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

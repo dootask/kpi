@@ -4,8 +4,8 @@ A multi-entity, multi-account bank and payment statement reconciliation workspac
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Bank Reconciliation Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Bank Reconciliation Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

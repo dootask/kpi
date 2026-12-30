@@ -4,8 +4,8 @@ Outpatient clinic operations workbench for scheduling, waiting queue management,
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Clinic Operations (`clinic`) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Clinic Operations (`clinic`) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

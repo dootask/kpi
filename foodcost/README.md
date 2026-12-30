@@ -4,8 +4,8 @@ Managerial food cost and usage variance workbench for restaurants and multi-stor
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Food Cost Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Food Cost Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

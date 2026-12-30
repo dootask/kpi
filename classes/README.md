@@ -4,8 +4,8 @@ A single-binary MoonBit 1.0 Native + SQLite WAL + React 19 workbench for academi
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Class Scheduling (`classes`) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Class Scheduling (`classes`) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

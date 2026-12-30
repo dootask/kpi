@@ -4,8 +4,8 @@ Keep customer profiles, contacts, interaction notes, and sales deals together in
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="CRM Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="CRM Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

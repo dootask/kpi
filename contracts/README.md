@@ -4,8 +4,8 @@ When contracts sit scattered across chat threads and personal folders, installme
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Contracts & Billing Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Contracts & Billing Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

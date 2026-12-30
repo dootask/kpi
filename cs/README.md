@@ -4,8 +4,8 @@ Post-sale customer success and renewal health workbench designed for Customer Su
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Customer Success Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Customer Success Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

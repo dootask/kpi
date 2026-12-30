@@ -3,8 +3,8 @@
 DooTask KPI 绩效考核插件是面向企业与团队的绩效管理应用，直接沿用 DooTask 组织架构与成员身份，支持指标模板配置、员工自评、主管评议、邀请评分、异议申诉与统计报表导出。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="KPI 绩效考核界面预览" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="KPI 绩效考核界面预览" src="docs/preview.webp">
 </picture>
 
 ## 功能概览

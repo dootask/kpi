@@ -4,8 +4,8 @@ Retail merchandising standard and store display audit workspace built as a singl
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Planogram & Store Audit Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Planogram & Store Audit Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

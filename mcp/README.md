@@ -3,8 +3,8 @@
 本仓库提供一套可部署在 DooTask 插件平台上的 MCP（Model Context Protocol）服务端及配套说明页，便于远程客户端（如 Claude Code、Cursor、VS Code、Claude Desktop、Codex 等）访问工作区工具集。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="MCP 服务界面预览" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="MCP 服务界面预览" src="docs/preview.webp">
 </picture>
 
 - **MCP 服务端**：直接由 [`doo` CLI](https://github.com/dootask/tools) 内置的 `doo mcp` 提供（基于官方 Go MCP SDK），默认暴露 **17 个读写分离聚合工具**（9 个可选模块，含已安装应用调用），支持 `?modules=...` 按模块裁剪，把客户端携带的 DooTask 个人访问令牌（`dtp_` 开头）通过 `Authorization: Bearer` 透传调用工作区接口。

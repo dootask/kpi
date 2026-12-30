@@ -4,8 +4,8 @@ Continuous enterprise risk control workspace built for risk administrators, busi
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Risk Control Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Risk Control Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

@@ -4,8 +4,8 @@ Export trade documentation workbench for merchandising, sales, document review, 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Trade Documents (`trade-docs`) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Trade Documents (`trade-docs`) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

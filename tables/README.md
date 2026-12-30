@@ -4,8 +4,8 @@ Turn spreadsheets passed around in chat into live team ledgers. View the same re
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Multi-Dimensional Tables Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Multi-Dimensional Tables Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

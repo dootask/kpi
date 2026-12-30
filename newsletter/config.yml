@@ -19,3 +19,7 @@ tags:
 categories:
   - marketing
   - operations
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

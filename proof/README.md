@@ -4,8 +4,8 @@ A structured creative proofing workspace for design, marketing, and video teams 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Creative Proofing Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Creative Proofing Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

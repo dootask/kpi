@@ -20,3 +20,7 @@ tags:
 categories:
   - customer
   - project
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

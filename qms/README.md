@@ -4,8 +4,8 @@ End-to-end closed-loop quality nonconformance and CAPA workbench built for manuf
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Quality Management System (QMS) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Quality Management System (QMS) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

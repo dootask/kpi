@@ -12,3 +12,7 @@ categories:
   - customer
 author: DooTask
 github: https://github.com/dootask/plugins/tree/main/crm
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

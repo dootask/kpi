@@ -4,8 +4,8 @@ An on-site queueing and counter calling workspace designed for service halls, re
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Queue Desk Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Queue Desk Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

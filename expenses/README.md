@@ -4,8 +4,8 @@ Keep expense claims, travel limits, cash advances, budgets, and finance payouts 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Expenses & Budgets Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Expenses & Budgets Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

@@ -4,8 +4,8 @@
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="案件管理 (`legalcase`)界面预览" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="案件管理 (`legalcase`)界面预览" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

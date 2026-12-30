@@ -4,8 +4,8 @@ Stop guessing who borrowed the company seal or whether a signed contract was eve
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Seals & Stamping Ledger Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Seals & Stamping Ledger Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

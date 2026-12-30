@@ -4,8 +4,8 @@ Document Vault is an archival and certificate management workspace designed for 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Document Vault Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Document Vault Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

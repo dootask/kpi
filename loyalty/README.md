@@ -4,8 +4,8 @@ Enterprise customer loyalty, immutable points ledger, coupon redemption, and ant
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Customer Loyalty Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Customer Loyalty Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

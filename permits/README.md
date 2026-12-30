@@ -4,8 +4,8 @@ High-risk field operation permit management workspace for site teams, safety off
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Permit to Work Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Permit to Work Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

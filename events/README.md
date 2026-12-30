@@ -4,8 +4,8 @@ An all-in-one event registration, multi-tier ticketing, breakout session, automa
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Events Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Events Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

@@ -4,8 +4,8 @@ An all-in-one enterprise meal ordering, subsidy ledger, QR pickup verification, 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Team Lunch Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Team Lunch Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

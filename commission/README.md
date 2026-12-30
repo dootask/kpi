@@ -4,8 +4,8 @@ An enterprise sales commission calculation and settlement workspace designed to 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Sales Commission Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Sales Commission Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

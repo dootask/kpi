@@ -4,8 +4,8 @@ Stop chasing manual status spreadsheets every Friday. Pull live task progress st
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Cross-Project BI Insights Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Cross-Project BI Insights Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

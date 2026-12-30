@@ -4,8 +4,8 @@ Full-stack product warranty management workspace built with **MoonBit 1.0 Native
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Warranty Service (`warranty`) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Warranty Service (`warranty`) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

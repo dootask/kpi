@@ -4,8 +4,8 @@ A lightweight, privacy-first PDF workbench built for everyday office document pr
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="PDF Tools Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="PDF Tools Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

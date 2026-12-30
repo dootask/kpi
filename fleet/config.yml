@@ -17,3 +17,7 @@ tags:
   - vehicles
 categories:
   - admin
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

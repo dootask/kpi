@@ -4,8 +4,8 @@ A compliant newsletter & email subscription workspace built for marketing editor
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Newsletter Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Newsletter Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

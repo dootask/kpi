@@ -4,8 +4,8 @@ End-to-end engineering technical submittal workbench for construction materials,
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Technical Submittal Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Technical Submittal Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

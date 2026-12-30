@@ -4,8 +4,8 @@ Stop asking "who's on call right now?" in group chat, losing track of verbal shi
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="On-Call & Shift Center Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="On-Call & Shift Center Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

@@ -24,3 +24,7 @@ search:
     endpoint: apps/wiki/api/unified-search
     menu_key: home
     order: 100
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

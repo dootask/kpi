@@ -4,8 +4,8 @@ An offline-first all-team workspace with **28 practical utilities** for engineer
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Toolbox Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Toolbox Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

@@ -4,8 +4,8 @@ A collaborative software localization workspace designed to replace passing raw 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Localization Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Localization Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

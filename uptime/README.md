@@ -4,8 +4,8 @@ Find out a site or service is down before customers message you. Check websites,
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Uptime & Status Page Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Uptime & Status Page Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

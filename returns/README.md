@@ -4,8 +4,8 @@ A reverse fulfillment & RMA workspace built for customer support, warehouse rece
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Returns & RMA Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Returns & RMA Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

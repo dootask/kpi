@@ -4,8 +4,8 @@ A full-lifecycle equipment, test-device, prototype, and kit rental workspace des
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Item Rental Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Item Rental Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

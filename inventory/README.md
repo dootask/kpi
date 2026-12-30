@@ -4,8 +4,8 @@ Managing stock in shared spreadsheets breaks the moment two people ship from the
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Inventory & Warehouse Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Inventory & Warehouse Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

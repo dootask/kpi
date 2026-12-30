@@ -4,8 +4,8 @@ A focused Digital Asset Management workspace for brand administrators, designers
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Brand Asset Library (DAM) Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Brand Asset Library (DAM) Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

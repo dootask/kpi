@@ -4,8 +4,8 @@ See who has which company car, when it comes back, whether it got scratched, wha
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Fleet & Vehicle Management Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Fleet & Vehicle Management Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

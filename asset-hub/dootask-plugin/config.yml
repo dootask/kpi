@@ -22,4 +22,7 @@ openapi:
   file: ./openapi.yaml
   service: asset-hub
   port: 3000
-
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

@@ -4,8 +4,8 @@ Code updates, build failures, and cloud alerts should not flood your team chats 
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Integration & Automation Hub Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Integration & Automation Hub Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

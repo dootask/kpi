@@ -4,8 +4,8 @@ Stop emailing "Final_Quote_v8.xlsx" back and forth. Pick items from your price c
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Quotes & Customer Statements Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Quotes & Customer Statements Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

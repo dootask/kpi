@@ -4,8 +4,8 @@ Put together a signup sheet, customer survey, or anonymous suggestion box in min
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Forms & Surveys Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Forms & Surveys Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

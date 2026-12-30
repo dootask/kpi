@@ -4,8 +4,8 @@
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="投票约时（Polls）界面预览" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="投票约时（Polls）界面预览" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

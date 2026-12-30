@@ -4,8 +4,8 @@ Periodic access certification and revocation verification workspace for system o
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Access Review Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Access Review Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

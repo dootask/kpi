@@ -6,8 +6,8 @@ Manage company domains, SSL certificates, cloud servers, SaaS memberships, AI/AP
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Subscriptions Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Subscriptions Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

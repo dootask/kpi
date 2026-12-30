@@ -4,8 +4,8 @@ Manage measuring instruments, gauges, calibration schedules, laboratory certific
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Calibration Control Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Calibration Control Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

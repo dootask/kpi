@@ -4,8 +4,8 @@ End-to-end visitor management for offices, campuses, and reception desks — cov
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Visitors Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Visitors Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

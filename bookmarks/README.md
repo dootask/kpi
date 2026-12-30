@@ -4,8 +4,8 @@ A unified team bookmark directory, onboarding navigation portal, and link manage
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Bookmarks Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Bookmarks Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

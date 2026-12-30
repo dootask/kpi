@@ -13,3 +13,7 @@ github: https://github.com/dootask/plugins/tree/main/mcp
 categories:
   - ai
   - ops
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

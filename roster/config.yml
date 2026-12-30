@@ -18,3 +18,7 @@ tags:
   - hr
 categories:
   - hr
+screenshots:
+  - docs/preview.webp
+screenshots_dark:
+  - docs/preview_dark.webp

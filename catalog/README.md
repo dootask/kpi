@@ -4,8 +4,8 @@ A structured Product Information Management (PIM) workspace for product operatio
 
 <!-- github-only-start -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Product Catalog PIM Preview" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Product Catalog PIM Preview" src="docs/preview.webp">
 </picture>
 <!-- github-only-end -->
 

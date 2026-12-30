@@ -3,8 +3,8 @@
 Asset Hub 是面向企业的资产与耗材全生命周期管理插件，集成于 DooTask 工作台，覆盖资产登记、领用借还、审批流转、耗材库存预警、定期盘点与统计报表等核心场景。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
-  <img alt="Asset Hub 资产管理界面预览" src="docs/preview.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.webp">
+  <img alt="Asset Hub 资产管理界面预览" src="docs/preview.webp">
 </picture>
 
 ## 功能概览
