@@ -1,0 +1,220 @@
+openapi: 3.1.0
+info:
+  title: Shop Floor API
+  version: 0.1.0
+  description: >
+    REST API for the Shop Floor production reporting workspace. Enforces strict
+    per-operation quantity conservation (received + rework_in = wip + good_retained
+    + good_transferred + hold + scrap + rework_out), terminal-only net output
+    counting, rolled First-Pass Yield (FPY) excluding rework, downstream-received
+    red-ink reversal guards, and per-operator offline sync isolation. AI agents
+    are strictly scoped to read-only tracing, WIP inspection, shift yield metrics,
+    and dry-run report preview; actual reporting, handoffs, QA dispositions,
+    reversals, and work order closure require human confirmation in the UI.
+servers:
+  - url: /apps/shopfloor
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_*)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    PreviewReportRequest:
+      type: object
+      required:
+        - opId
+        - goodQty
+      properties:
+        opId:
+          type: string
+          example: op_101_10
+        goodQty:
+          type: integer
+          minimum: 0
+          example: 5
+        holdQty:
+          type: integer
+          minimum: 0
+          default: 0
+          example: 0
+        scrapQty:
+          type: integer
+          minimum: 0
+          default: 0
+          example: 0
+        materialQty:
+          type: integer
+          minimum: 0
+          default: 0
+        defectReason:
+          type: string
+          example: ""
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return authenticated user identity, shop floor roles, and pending actionable badge count
+      responses:
+        '200':
+          description: Authenticated user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Shop floor KPI overview (active/paused WOs, terminal net output, WIP, QA hold, rolled FPY, and storage quota)
+      responses:
+        '200':
+          description: Dashboard KPI summary
+        '401':
+          description: Unauthorized
+  /api/lots/{id}/trace:
+    get:
+      operationId: getLotTrace
+      summary: Inspect full lot lineage, split/rework tree, per-operation conservation balances, reports, transfers, QA dispositions, and reversals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Lot ID, Lot No (e.g. LOT-2026-0100-A), or QR code
+          schema:
+            type: string
+            example: LOT-2026-0100-A
+      responses:
+        '200':
+          description: Complete lot traceability graph and work-order conservation summary
+        '401':
+          description: Unauthorized
+        '404':
+          description: Lot not found
+  /api/wip:
+    get:
+      operationId: getWorkInProgress
+      summary: Inspect live station-by-station WIP queues, bottleneck station, paused ops, and in-transit transfers
+      parameters:
+        - name: teamDeptId
+          in: query
+          required: false
+          schema:
+            type: integer
+            example: 101
+      responses:
+        '200':
+          description: Station WIP board with bottleneck indicator
+        '401':
+          description: Unauthorized
+  /api/reports/preview:
+    post:
+      operationId: previewReport
+      summary: Dry-run simulate a production report without mutating database state; validates WIP balance, defect reason rules, and projects step FPY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewReportRequest'
+      responses:
+        '200':
+          description: Projected balances and validation result (read-only simulation)
+        '401':
+          description: Unauthorized
+        '404':
+          description: Operation not found
+        '422':
+          description: Validation error
+  /api/reports/shift-yield:
+    get:
+      operationId: getShiftYield
+      summary: Aggregate shift yield report including terminal net good output, rolled FPY (returns null/"—" when denominator is 0), rework sub-lot count, and downtime by category
+      parameters:
+        - name: shiftDate
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+            example: '2026-12-29'
+      responses:
+        '200':
+          description: Shift yield analytics with explicit sample scope and excluded statuses
+        '401':
+          description: Unauthorized
+  /api/work-orders:
+    get:
+      operationId: listWorkOrders
+      summary: List production work orders with optional status, team, and keyword filtering
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, planned, released, in_progress, paused, pending_final_qa, completed, closed]
+        - name: teamDeptId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching work orders with conservation summaries
+        '401':
+          description: Unauthorized
+  /api/work-orders/{id}:
+    get:
+      operationId: getWorkOrderDetail
+      summary: Read a single work order with all lots, serial operations, reports, transfers, quality dispositions, reversals, and downtimes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: WO-2026-0100
+      responses:
+        '200':
+          description: Work order detail
+        '401':
+          description: Unauthorized
+        '404':
+          description: Work order not found
+  /api/quality/dispositions:
+    get:
+      operationId: listQualityDispositions
+      summary: List QA dispositions (release, scrap, rework) optionally scoped by work order ID
+      parameters:
+        - name: woId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Quality disposition history
+        '401':
+          description: Unauthorized

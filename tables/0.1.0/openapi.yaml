@@ -1,0 +1,568 @@
+openapi: 3.0.3
+info:
+  title: 多维表格 Tables
+  version: "0.1.0"
+  description: >-
+    DooTask「多维表格（tables）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL 构建，内置 50 个同构表格公式函数，支持多工作簿、多数据表、10 种字段类型、乐观锁编辑、实时公式级联计算、Excel 导出短链及 DooTask 群聊汇总分享。
+
+    鉴权说明：主程序会自动注入当前用户的 `Authorization: Bearer <appToken>`，后端通过 DooTask `/api/users/info` 反查用户身份与管理员角色。
+
+servers:
+  - url: http://tables:3000
+    description: 容器内部服务地址（由 0.1.0/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: system
+    description: 健康检查与当前用户身份
+  - name: templates
+    description: 内置业务模板
+  - name: workbooks
+    description: 工作簿管理
+  - name: tables
+    description: 数据表与视图管理
+  - name: fields
+    description: 字段与公式列管理
+  - name: records
+    description: 记录行增删改与批量操作
+  - name: formulas
+    description: 公式语法校验与内置函数目录
+  - name: collaboration
+    description: DooTask 群聊汇总分享
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务运行状态
+
+  /api/ping:
+    get:
+      operationId: ping
+      summary: 查询当前认证用户信息、引擎版本与公式函数数量
+      tags: [system]
+      responses:
+        "200":
+          description: 用户身份与引擎信息
+
+  /api/templates:
+    get:
+      operationId: list-templates
+      summary: 获取全部 5 套内置业务模板（采购、进销存、新媒体排期、研发需求、活动预算）
+      tags: [templates]
+      responses:
+        "200":
+          description: 内置模板列表
+
+  /api/workbooks:
+    get:
+      operationId: list-workbooks
+      summary: 列出所有工作簿及下属数据表摘要
+      tags: [workbooks]
+      responses:
+        "200":
+          description: 工作簿列表
+    post:
+      operationId: create-workbook
+      summary: 创建工作簿（可指定 template_id 从内置模板一键实例化）
+      tags: [workbooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 工作簿名称
+                description:
+                  type: string
+                  description: 工作簿说明
+                icon:
+                  type: string
+                  description: 图标标识（如 shopping-cart / boxes / calendar / kanban / wallet / table）
+                template_id:
+                  type: string
+                  enum: [procurement, inventory, content_calendar, feature_tracker, event_budget]
+                  description: 可选内置模板 ID
+      responses:
+        "201":
+          description: 新建工作簿详情
+
+  /api/workbooks/{id}:
+    get:
+      operationId: get-workbook
+      summary: 获取单个工作簿详情及其数据表列表
+      tags: [workbooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 工作簿详情
+    patch:
+      operationId: update-workbook
+      summary: 修改工作簿名称、描述或图标
+      tags: [workbooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                icon:
+                  type: string
+      responses:
+        "200":
+          description: 更新后的工作簿
+    delete:
+      operationId: delete-workbook
+      summary: 删除工作簿并级联删除下属数据表、字段与记录
+      tags: [workbooks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/workbooks/{workbookId}/tables:
+    post:
+      operationId: create-table
+      summary: 在指定工作簿下新建数据表（支持空白表、模板实例化或 Excel/CSV 批量建表导入）
+      tags: [tables]
+      parameters:
+        - name: workbookId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 数据表名称
+                template_id:
+                  type: string
+                  enum: [procurement, inventory, content_calendar, feature_tracker, event_budget]
+                fields:
+                  type: array
+                  description: 可选导入字段定义列表
+                  items:
+                    type: object
+                records:
+                  type: array
+                  description: 可选导入记录行列表
+                  items:
+                    type: object
+      responses:
+        "201":
+          description: 新建数据表完整载荷（含 table、fields、records、views）
+
+  /api/tables/{id}:
+    get:
+      operationId: get-table
+      summary: 获取数据表完整载荷（表元信息、字段、全部记录及实时计算的 computed 公式列、视图配置）
+      tags: [tables]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 数据表完整数据
+    patch:
+      operationId: update-table
+      summary: 更新数据表名称或视图配置（筛选、排序、分组、看板分组字段等）
+      tags: [tables]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                views:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        "200":
+          description: 更新后的数据表信息
+    delete:
+      operationId: delete-table
+      summary: 删除数据表及其字段与记录
+      tags: [tables]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/tables/{tableId}/fields:
+    post:
+      operationId: create-field
+      summary: 新增字段列（formula 类型会自动执行语法与循环引用校验）
+      tags: [fields]
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name:
+                  type: string
+                  description: 字段名称（同一表内唯一）
+                type:
+                  type: string
+                  enum: [text, number, select, multi_select, date, checkbox, member, url, task, formula]
+                config:
+                  type: object
+                  description: 字段类型配置（如 number 货币精度、select 选项列表、formula 表达式 expression）
+                width:
+                  type: integer
+                  default: 150
+      responses:
+        "201":
+          description: 新建字段详情
+        "400":
+          description: 字段名重复、公式语法错误或存在循环引用
+
+  /api/tables/{tableId}/fields/reorder:
+    post:
+      operationId: reorder-fields
+      summary: 按 field_ids 顺序调整数据表字段列顺序
+      tags: [fields]
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [field_ids]
+              properties:
+                field_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: 重排后的字段列表
+
+  /api/fields/{id}:
+    patch:
+      operationId: update-field
+      summary: 更新字段名称、类型、配置（含公式表达式重校验）或列宽
+      tags: [fields]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type:
+                  type: string
+                  enum: [text, number, select, multi_select, date, checkbox, member, url, task, formula]
+                config:
+                  type: object
+                width:
+                  type: integer
+                sort_order:
+                  type: integer
+      responses:
+        "200":
+          description: 更新后的字段详情
+        "400":
+          description: 公式语法或循环引用校验失败
+    delete:
+      operationId: delete-field
+      summary: 删除指定字段列
+      tags: [fields]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/tables/{tableId}/records:
+    post:
+      operationId: create-record
+      summary: 新增一条记录并实时计算全部公式列
+      tags: [records]
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cells:
+                  type: object
+                  description: 以 field_id 为键的单元格值映射
+                linked_task_id:
+                  type: integer
+                  description: 可选关联 DooTask 任务 ID
+      responses:
+        "201":
+          description: 创建的记录（含 computed 公式结果与 version）
+
+  /api/tables/{tableId}/records/batch:
+    post:
+      operationId: batch-create-records
+      summary: 批量导入多条记录（用于 Excel/CSV 追加导入）
+      tags: [records]
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                rows:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      cells:
+                        type: object
+      responses:
+        "201":
+          description: 批量写入条数
+
+  /api/tables/{tableId}/records/batch-delete:
+    post:
+      operationId: batch-delete-records
+      summary: 批量删除指定 ID 的记录行
+      tags: [records]
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: 删除条数
+
+  /api/records/{id}:
+    patch:
+      operationId: update-record
+      summary: 局部更新记录单元格（支持 version 乐观锁并发保护并实时重算公式）
+      tags: [records]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cells:
+                  type: object
+                  description: 需要合并更新的单元格键值对
+                version:
+                  type: integer
+                  description: 可选乐观锁版本号，不匹配时返回 409 VERSION_CONFLICT 及最新记录
+                linked_task_id:
+                  type: integer
+      responses:
+        "200":
+          description: 更新后的记录（含最新 computed 与递增后的 version）
+        "409":
+          description: 版本冲突（error.code = VERSION_CONFLICT，error.latest 为最新记录）
+    delete:
+      operationId: delete-record
+      summary: 删除单条记录
+      tags: [records]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/formulas/validate:
+    post:
+      operationId: validate-formula
+      summary: 服务端静态校验公式语法、字段引用与函数参数个数
+      tags: [formulas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expression, fields]
+              properties:
+                expression:
+                  type: string
+                  description: 公式表达式，如 `ROUND({单价} * {数量} * 1.13, 2)`
+                fields:
+                  type: array
+                  description: 当前数据表可用字段名称列表
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: 校验结果（valid、errors、dependencies）
+
+  /api/formulas/functions:
+    get:
+      operationId: list-formula-functions
+      summary: 获取公式引擎内置的全部 50 个函数元数据（名称、分类、签名、说明）
+      tags: [formulas]
+      responses:
+        "200":
+          description: 函数元数据列表
+
+  /api/dootask/dialogs:
+    get:
+      operationId: list-dootask-dialogs
+      summary: 获取当前用户可分享的 DooTask 群聊/会话列表
+      tags: [collaboration]
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pagesize
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 会话列表
+
+  /api/tables/{id}/share-dialog:
+    post:
+      operationId: share-table-to-dialog
+      summary: 将数据表汇总摘要发送到指定的 DooTask 群聊/私聊会话
+      tags: [collaboration]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dialog_id, summary]
+              properties:
+                dialog_id:
+                  type: integer
+                  description: 目标 DooTask 会话 ID
+                title:
+                  type: string
+                  description: 可选卡片/消息标题（默认使用数据表名）
+                summary:
+                  type: string
+                  description: Markdown 汇总正文
+      responses:
+        "200":
+          description: 发送结果

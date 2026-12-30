@@ -1,0 +1,72 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/basic
+
+fields:
+  - name: SHORTLINKS_ADMIN_USER_IDS
+    label:
+      en: Administrators
+      zh: 管理员
+    placeholder:
+      en: Select users who can manage all short links and live QR codes
+      zh: 选择可管理全部短链与活码的管理员
+    description:
+      en: Leave empty to let workspace administrators act as admins. Changes take effect after app restart.
+      zh: 留空时默认由系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: SHORTLINKS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 演示数据
+    description:
+      en: Only takes effect on first startup when no short links exist.
+      zh: 仅在首次启动且尚无短链数据时生效
+    type: select
+    options:
+      - label:
+          en: Initialize sample short links, live QR codes, and scan analytics
+          zh: 初始化示例短链、客服活码与扫码统计数据
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Shortlinks
+      zh: 短链活码
+    url: "apps/shortlinks/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: shortlinks
+    name:
+      en: Shortlinks
+      zh: 短链活码
+    endpoint: apps/shortlinks/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100
+
+openapi:
+  file: ./openapi.yaml
+  service: shortlinks
+  port: 3000
+
+knowledge_base: ./ai-kb

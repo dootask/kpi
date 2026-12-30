@@ -1,0 +1,8 @@
+## 0.1.0
+
+- Initial release of DooTask Academy (Enterprise LMS, Question Bank & Online Exam).
+- **100% MoonBit 1.0 Native Backend + SQLite WAL**: ultra-lightweight distroless image (<= 35 MB) with precompressed `.br` (q11) / `.gz` (L9) static SPA hosting.
+- **Course Center & Study-Exam Linkage**: Markdown chapter reader, reading progress & duration tracking, PDF/image courseware upload with whitelist guard & 60s one-time download links, team/department/member study plan assignments, one-click DooTask bot reminder & follow-up task creation, automatic exam unlock after finishing required chapters.
+- **Question Bank & Smart Exam Assembly**: 5 question types (single, multiple with half-credit or all-or-nothing rule, true/false, fill-in-blank, essay), Excel `.xlsx` template download / batch import (with formula-injection & XSS defense) / export, fixed selection & cryptographic rule-based random paper generation with option shuffling.
+- **Anti-Cheat Online Exam Workbench & Manual Grading**: precision countdown timer with auto-submit, debounced lossless draft recovery, `visibilitychange`/`blur` tab-switch detection with configurable forced submission, immediate or post-deadline answer reveal policy, personal wrong-question notebook, and instructor manual essay grading with automated DooTask notification.
+- **Electronic Certificates & Analytics Dashboard**: automatic cryptographic certificate code generation (`CERT-YYYY-XXXXXX`), printable A4 landscape certificate with QR code, privacy-isolated login-free public verification page (`/cert/:code`), KPI & score distribution dashboard, and dual-sheet `.xlsx` export (Exam Scores + Certificate Ledger).

@@ -1,0 +1,88 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+  - project/lists
+  - project/task/add
+
+fields:
+  - name: RECONCILE_ADMIN_USER_IDS
+    label:
+      en: Reconciliation Administrators
+      zh: 对账管理员
+    placeholder:
+      en: Select members who can configure accounts, rules, templates, and roles
+      zh: 选择可管理账户、规则、模板与角色权限的成员
+    description:
+      en: Leave empty to allow system administrators full access. Restart the app after changing.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: RECONCILE_SUPERVISOR_USER_IDS
+    label:
+      en: Finance Supervisors (Period Close Reviewers)
+      zh: 财务主管（关账复核）
+    placeholder:
+      en: Select members authorized to review balance sheets, close, and reopen periods
+      zh: 选择可复核余额调节表、执行关账锁期与反结的成员
+    type: user_select
+  - name: RECONCILE_ACCOUNTANT_USER_IDS
+    label:
+      en: Accountants (Matching & Adjustments)
+      zh: 会计（核销与差异调整）
+    placeholder:
+      en: Select members authorized to reconcile lines, confirm fees/variances, and carry over
+      zh: 选择可执行流水匹配核销、差异分类确认与跨期结转的成员
+    type: user_select
+  - name: RECONCILE_CASHIER_USER_IDS
+    label:
+      en: Cashiers (Statement Import)
+      zh: 出纳（流水导入）
+    placeholder:
+      en: Select members authorized to import bank and payment statements
+      zh: 选择可导入银行、支付平台与业务未清项流水的成员
+    type: user_select
+  - name: RECONCILE_SKIP_SEED
+    label:
+      en: Demo Reconciliation Data
+      zh: 预置演示账套与典型对账样本
+    description:
+      en: Only takes effect on first startup when no accounts exist.
+      zh: 仅在首次启动且尚无账户数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample accounts, 997 = 600 + 400 - 3 fee scenario, ambiguous pair, internal transfer, and open/closed periods
+          zh: 创建演示多币种账户、实收997=600+400-手续费3样本、同额双候选、内部划转与示范账期
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Bank Reconciliation
+      zh: 银行对账
+    url: "apps/reconcile/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: reconcile
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,20 @@
+services:
+  shortlinks:
+    image: "dootask/shortlinks:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SHORTLINKS_ADMIN_USER_IDS=${SHORTLINKS_ADMIN_USER_IDS}
+      - SHORTLINKS_SKIP_SEED=${SHORTLINKS_SKIP_SEED:-false}
+      - SHORTLINKS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-shortlinks}
+    volumes:
+      - shortlinks-data:/app/data
+
+volumes:
+  shortlinks-data:

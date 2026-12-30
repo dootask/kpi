@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="32" fill="#D65454"/>
+  <g transform="translate(64 64) scale(0.85) translate(-64 -64)">
+  <!-- Natural poised classic seal (~72w x 74h) -->
+  <circle cx="64" cy="36" r="12.5" fill="#FFFFFF"/>
+  <path d="M56 45H72L75.5 64H52.5L56 45Z" fill="#FFFFFF"/>
+  <rect x="28" y="63" width="72" height="17" rx="8.5" fill="#FFFFFF"/>
+  <rect x="35" y="80" width="58" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.65"/>
+  <rect x="27" y="92.5" width="74" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.90"/>
+  </g>
+</svg>

@@ -1,0 +1,302 @@
+// Generated file, DON'T EDIT IT
+package "dootask/wiki_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.0"
+
+pub const MAX_IMAGE_UPLOAD_BYTES : Int32 = 10485760
+
+pub fn add_days_to_utc_date(Int64, Int32) -> String
+
+pub let allowed_image_exts : Array[String]
+
+pub fn build_fts5_match_query(String) -> String
+
+pub fn build_search_snippet(String, String, String, String) -> String
+
+pub fn int_array_to_json_str(Array[Int32]) -> String
+
+pub fn is_doc_stale(WikiDoc, String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_int_array(Map[String, @json.Json], String) -> Array[Int32]
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn markdown_to_plain_text(String) -> String
+
+pub fn normalize_access_scope(String) -> String
+
+pub fn normalize_doc_status(String) -> String
+
+pub fn normalize_slug(String, fallback? : String) -> String
+
+pub fn parse_int_array_json(String) -> Array[Int32]
+
+pub fn sanitize_markdown(String) -> String
+
+pub fn split_query_terms(String) -> Array[String]
+
+pub fn tokenize_query_for_index(String) -> Array[String]
+
+pub fn tokenize_search_text(String) -> Array[String]
+
+pub fn validate_wiki_image_upload(String, String, Bytes) -> @plugin_kit.ValidatedUpload raise @plugin_kit.ApiFail
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  downloads : @plugin_kit.ShortLinkStore
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut departments_hook : (() -> Array[DepartmentLite])?
+  mut user_depts_hook : ((String) -> Array[Int32])?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::get_user_department_ids(Self, String) -> Array[Int32] noraise
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_departments(Self, String) -> Array[DepartmentLite] noraise
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_departments_hook(Self, (() -> Array[DepartmentLite])?) -> Unit
+pub fn AppState::set_user_depts_hook(Self, ((String) -> Array[Int32])?) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AttachmentRecord {
+  id : String
+  space_id : String
+  doc_id : String
+  filename : String
+  storage_name : String
+  mime : String
+  size_bytes : Int32
+  uploaded_by : Int32
+  is_public : Bool
+  created_at : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+  dept_ids : Array[Int32]
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DepartmentLite {
+  id : Int32
+  name : String
+  parent_id : Int32
+  level : Int32
+  member_count : Int32
+}
+pub fn DepartmentLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocAck {
+  doc_id : String
+  user_id : Int32
+  user_name : String
+  user_avatar : String
+  acked_version : Int32
+  acked_at : String
+}
+pub fn DocAck::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocComment {
+  id : String
+  doc_id : String
+  user_id : Int32
+  user_name : String
+  user_avatar : String
+  content : String
+  created_at : String
+}
+pub fn DocComment::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocFeedback {
+  id : String
+  space_id : String
+  doc_id : String
+  doc_title : String
+  doc_slug : String
+  helpful : Bool
+  reason : String
+  resolved : Bool
+  created_at : String
+}
+pub fn DocFeedback::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocVersion {
+  id : String
+  doc_id : String
+  version_num : Int32
+  title : String
+  summary : String
+  content_md : String
+  change_note : String
+  status : String
+  author_id : Int32
+  author_name : String
+  created_at : String
+}
+pub fn DocVersion::to_json(Self, include_content? : Bool) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchHit {
+  doc_id : String
+  space_id : String
+  space_name : String
+  space_slug : String
+  doc_slug : String
+  title : String
+  snippet : String
+  status : String
+  score : Double
+  updated_at : String
+}
+pub fn SearchHit::to_json(Self, is_public? : Bool) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+  mut fts5_enabled : Bool
+}
+pub fn Store::ack_doc(Self, String, Int32, AuthUser) -> DocAck raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::confirm_doc_review(Self, String, AuthUser) -> WikiDoc raise @plugin_kit.ApiFail
+pub fn Store::count_spaces(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::create_attachment(Self, String, String, String, String, String, Int32, Int32, Bool) -> AttachmentRecord raise @plugin_kit.ApiFail
+pub fn Store::create_doc(Self, String, Map[String, @json.Json], AuthUser) -> WikiDoc raise @plugin_kit.ApiFail
+pub fn Store::create_doc_comment(Self, String, String, AuthUser) -> DocComment raise @plugin_kit.ApiFail
+pub fn Store::create_doc_feedback(Self, String, String, Bool, String, String) -> String raise @plugin_kit.ApiFail
+pub fn Store::create_space(Self, String, String, String, String, String, Array[Int32], Array[Int32], Bool, String, String, AuthUser) -> WikiSpace raise @plugin_kit.ApiFail
+pub fn Store::delete_doc(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_doc_comment(Self, String, String, AuthUser) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_space(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::get_attachment(Self, String) -> AttachmentRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_doc_by_id(Self, String) -> WikiDoc? raise @plugin_kit.ApiFail
+pub fn Store::get_doc_by_slug(Self, String, String) -> WikiDoc? raise @plugin_kit.ApiFail
+pub fn Store::get_doc_feedback_counts(Self, String) -> (Int32, Int32)
+pub fn Store::get_doc_version(Self, String, String) -> DocVersion? raise @plugin_kit.ApiFail
+pub fn Store::get_feedback_space_id(Self, String) -> String?
+pub fn Store::get_space_by_id(Self, String, String) -> WikiSpace? raise @plugin_kit.ApiFail
+pub fn Store::get_space_by_slug(Self, String, String) -> WikiSpace? raise @plugin_kit.ApiFail
+pub fn Store::increment_doc_view(Self, String) -> Unit
+pub fn Store::index_doc(Self, String, String, String, String, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::is_fts5_enabled(Self) -> Bool
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::list_doc_acks(Self, String) -> Array[DocAck] raise @plugin_kit.ApiFail
+pub fn Store::list_doc_comments(Self, String) -> Array[DocComment] raise @plugin_kit.ApiFail
+pub fn Store::list_doc_versions(Self, String) -> Array[DocVersion] raise @plugin_kit.ApiFail
+pub fn Store::list_space_docs(Self, String, published_only? : Bool) -> Array[WikiDoc] raise @plugin_kit.ApiFail
+pub fn Store::list_space_feedback(Self, String) -> Array[DocFeedback] raise @plugin_kit.ApiFail
+pub fn Store::list_spaces(Self, String) -> Array[WikiSpace] raise @plugin_kit.ApiFail
+pub fn Store::move_doc(Self, String, String, String?, Bool) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::open(String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::random_hex_sync(Self, Int32) -> String raise @plugin_kit.ApiFail
+pub fn Store::rollback_doc_version(Self, String, String, AuthUser) -> WikiDoc raise @plugin_kit.ApiFail
+pub fn Store::search_docs(Self, String, Array[String], published_only? : Bool, limit? : Int32) -> Array[SearchHit] raise @plugin_kit.ApiFail
+pub fn Store::search_engine(Self) -> String
+pub fn Store::seed_if_empty(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_feedback_resolved(Self, String, Bool) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::update_doc(Self, String, Map[String, @json.Json], AuthUser) -> WikiDoc raise @plugin_kit.ApiFail
+pub fn Store::update_space(Self, String, Map[String, @json.Json]) -> WikiSpace raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WikiDoc {
+  id : String
+  space_id : String
+  parent_id : String?
+  slug : String
+  title : String
+  summary : String
+  content_md : String
+  status : String
+  sort_order : Int32
+  is_pinned : Bool
+  require_ack : Bool
+  review_cycle_days : Int32
+  review_due_at : String
+  owner_user_id : Int32
+  owner_name : String
+  updated_by : Int32
+  updated_by_name : String
+  version_num : Int32
+  view_count : Int32
+  published_at : String
+  created_at : String
+  updated_at : String
+}
+pub fn WikiDoc::to_detail_json(Self, String) -> @json.Json
+pub fn WikiDoc::to_public_detail_json(Self, Int32, Int32) -> @json.Json
+pub fn WikiDoc::to_public_nav_json(Self) -> @json.Json
+pub fn WikiDoc::to_summary_json(Self, String) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WikiSpace {
+  id : String
+  slug : String
+  name : String
+  description : String
+  icon : String
+  access_scope : String
+  allowed_user_ids : Array[Int32]
+  allowed_dept_ids : Array[Int32]
+  is_public : Bool
+  public_title : String
+  public_subtitle : String
+  created_by : Int32
+  created_by_name : String
+  created_at : String
+  updated_at : String
+  doc_count : Int32
+  published_count : Int32
+  stale_count : Int32
+}
+pub fn WikiSpace::can_manage(Self, AuthUser) -> Bool
+pub fn WikiSpace::can_read(Self, AuthUser) -> Bool
+pub fn WikiSpace::can_write(Self, AuthUser) -> Bool
+pub fn WikiSpace::to_json(Self, AuthUser) -> @json.Json
+pub fn WikiSpace::to_public_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

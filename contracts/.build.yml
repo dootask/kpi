@@ -1,0 +1,3 @@
+image: dootask/contracts
+context: src
+dockerfile: src/Dockerfile

@@ -1,0 +1,106 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: AUDIT_ADMIN_USER_IDS
+    label:
+      en: Audit System Administrators
+      zh: 内审系统配置管理员
+    placeholder:
+      en: Select administrators who manage templates, roles, and backup integrity settings
+      zh: 选择负责模板、角色绑定与备份核验配置的系统管理员（不默认授予审计证据查阅权）
+    description:
+      en: Optional. Changes take effect after restart.
+      zh: 可选；修改后需重启应用生效
+    type: user_select
+  - name: AUDIT_HEAD_USER_IDS
+    label:
+      en: Head of Internal Audit
+      zh: 内审负责人
+    placeholder:
+      en: Select audit heads who approve projects, extensions, and lead handovers
+      zh: 选择具备项目立项核准、延期批准与主审转交权限的内审负责人
+    description:
+      en: Leave empty to bootstrap with workspace administrators. Takes effect after restart.
+      zh: 留空时默认由工作台管理员初始化；修改后需重启应用生效
+    type: user_select
+  - name: AUDIT_LEAD_USER_IDS
+    label:
+      en: Lead Auditors
+      zh: 项目主审
+    placeholder:
+      en: Select lead auditors who manage fieldwork, sampling, workpapers, and findings
+      zh: 选择负责外勤抽样、底稿编制与发现下发的项目主审
+    type: user_select
+  - name: AUDIT_REVIEWER_USER_IDS
+    label:
+      en: Independent Reviewers
+      zh: 独立复核人
+    placeholder:
+      en: Select independent reviewers who review workpapers, release reports, and verify actions
+      zh: 选择负责底稿独立复核、报告冻结发布与整改独立验证的复核人
+    type: user_select
+  - name: AUDIT_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load demo workspace (Hailan Precision Manufacturing / NS-2027-001)
+          zh: 预置演示组织「海岚精密制造 / NS-2027-001 采购付款内审」完整数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Internal Audit
+      zh: 内审管理
+    url: "apps/audit/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: audit
+    name:
+      en: Internal Audit
+      zh: 内审管理
+    endpoint: apps/audit/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100
+
+openapi:
+  file: ./openapi.yaml
+  service: audit
+  port: 3000
+
+knowledge_base: ./ai-kb

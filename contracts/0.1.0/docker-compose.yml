@@ -1,0 +1,16 @@
+services:
+  contracts:
+    image: "dootask/contracts:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - CONTRACT_ADMINS=${CONTRACT_ADMINS}
+      - CONTRACTS_SKIP_SEED=${CONTRACTS_SKIP_SEED:-false}
+      - CONTRACTS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-contracts}
+    volumes:
+      - contracts-data:/app/data
+
+volumes:
+  contracts-data:

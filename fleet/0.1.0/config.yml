@@ -1,0 +1,83 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/add
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+service_permissions:
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: FLEET_ADMIN_USER_IDS
+    label:
+      en: Fleet Administrators
+      zh: 车队管理员
+    placeholder:
+      en: Select users who can approve/reassign trips, manage vehicles, and push compliance alerts
+      zh: 选择可审批派车、改派车辆、管理车辆档案及预警设置的行政/车队管理员
+    description:
+      en: Leave empty to let system administrators act as fleet admins. Changes take effect after app restart.
+      zh: 留空时默认由系统管理员担任车队管理员；修改后需重启应用生效
+    type: user_select
+  - name: FLEET_ALERT_DIALOG_ID
+    label:
+      en: Default Fleet Alert Group ID
+      zh: 默认车务预警群
+    placeholder:
+      en: Optional group dialog ID (can also be picked inside Settings)
+      zh: 可选，填写群组会话 ID（亦可在应用内预警设置页直接选群）
+    description:
+      en: Default group dialog ID that receives automated 30-day insurance, inspection, and maintenance threshold alerts.
+      zh: 保险、年检及保养到期定时预警默认推送的群组会话 ID（留空可在应用内选群）
+    type: text
+    default: ""
+  - name: FLEET_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when no vehicles exist.
+      zh: 仅在首次启动且车队档案为空时生效
+    type: select
+    options:
+      - label:
+          en: Create 4 sample vehicles, 5 trips, and 6 fuel/maintenance records
+          zh: 创建 4 辆示例公车、5 条派车单与 6 条油电/维保/违章记录
+        value: "false"
+      - label:
+          en: Start with empty fleet
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Fleet
+      zh: 车队管理
+    url: "apps/fleet/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: fleet
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,352 @@
+openapi: 3.0.3
+info:
+  title: 团队知识库与对外帮助中心 Wiki
+  version: "0.1.0"
+  description: >-
+    「团队知识库与对外帮助中心（wiki）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL 构建；鉴权说明：主程序会自动注入当前用户的 `Authorization: Bearer <appToken>`，后端据此识别用户身份与多空间权限隔离（仅 `/api/health`、`/api/public/*` 与 60 秒一次性 `/api/downloads/{token}` 为公开免鉴权接口）。
+
+servers:
+  - url: http://wiki:3000
+    description: 容器内部服务地址（由 0.1.0/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: system
+    description: 服务健康检查
+  - name: identity
+    description: 当前用户身份、部门与知识库概览
+  - name: spaces
+    description: 多知识空间与权限配置
+  - name: docs
+    description: 树形文档读写、版本 Diff 回滚、必读签收与评论
+  - name: search
+    description: 权限隔离的全局全文高亮检索
+  - name: health
+    description: 文档保鲜期复核、访客反馈闭环与报表导出
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务运行状态与搜索引擎信息
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、管理员角色与知识库概览
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与概览统计
+
+  /api/spaces:
+    get:
+      operationId: list-spaces
+      summary: 查询当前用户有权限访问的知识空间列表
+      tags: [spaces]
+      responses:
+        "200":
+          description: 知识空间列表
+    post:
+      operationId: create-space
+      summary: 创建新的知识空间
+      tags: [spaces]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, slug]
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                description:
+                  type: string
+                icon:
+                  type: string
+                accessScope:
+                  type: string
+                  enum: [all_write, all_read, restricted]
+                allowedUserIds:
+                  type: array
+                  items:
+                    type: integer
+                allowedDeptIds:
+                  type: array
+                  items:
+                    type: integer
+                isPublic:
+                  type: boolean
+                publicTitle:
+                  type: string
+                publicSubtitle:
+                  type: string
+      responses:
+        "201":
+          description: 创建成功的知识空间
+
+  /api/spaces/{id}:
+    patch:
+      operationId: update-space
+      summary: 更新知识空间配置、权限与公开帮助中心开关
+      tags: [spaces]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: 更新后的知识空间
+    delete:
+      operationId: delete-space
+      summary: 删除知识空间及其下属文档
+      tags: [spaces]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/spaces/{spaceId}/docs:
+    get:
+      operationId: list-space-docs
+      summary: 查询指定知识空间的文档目录树与统计信息
+      tags: [docs]
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 扁平与树形文档列表
+    post:
+      operationId: create-doc
+      summary: 在知识空间下新建文档（支持指定父文档与复核周期）
+      tags: [docs]
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                slug:
+                  type: string
+                parentId:
+                  type: string
+                summary:
+                  type: string
+                contentMd:
+                  type: string
+                status:
+                  type: string
+                  enum: [draft, published, needs_review]
+                requireAck:
+                  type: boolean
+                reviewCycleDays:
+                  type: integer
+                reviewDueAt:
+                  type: string
+      responses:
+        "201":
+          description: 创建成功的文档
+
+  /api/docs/{id}:
+    get:
+      operationId: get-doc
+      summary: 获取文档详情、已读签收列表、评论与反馈概览
+      tags: [docs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 文档完整详情
+    patch:
+      operationId: update-doc
+      summary: 更新文档内容与元信息并留存版本快照
+      tags: [docs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: 更新后的文档详情
+    delete:
+      operationId: delete-doc
+      summary: 删除文档
+      tags: [docs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/docs/{id}/versions:
+    get:
+      operationId: list-doc-versions
+      summary: 获取文档历史版本快照列表
+      tags: [docs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 版本历史列表
+
+  /api/docs/{id}/versions/{versionId}/rollback:
+    post:
+      operationId: rollback-doc-version
+      summary: 将文档一键回滚恢复到指定历史版本并生成新快照
+      tags: [docs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 回滚后的文档详情
+
+  /api/docs/{id}/ack:
+    post:
+      operationId: ack-doc
+      summary: 记录当前用户已完成必读文档阅读确认
+      tags: [docs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的已读签收记录
+
+  /api/docs/{id}/review-confirm:
+    post:
+      operationId: confirm-doc-review
+      summary: 确认文档已完成保鲜期复核并自动顺延下次复核日期
+      tags: [health]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 复核后的文档
+
+  /api/spaces/{spaceId}/health:
+    get:
+      operationId: get-space-health
+      summary: 获取空间健康度（过期/待复核文档、访客反馈列表与满意度统计）
+      tags: [health]
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 健康度与反馈汇总
+
+  /api/search:
+    get:
+      operationId: search-wiki
+      summary: 在当前用户有权限的知识空间内全文检索文档
+      tags: [search]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: spaceId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 命中文档列表与高亮摘要
+
+  /api/exports:
+    post:
+      operationId: create-export-link
+      summary: 接收前端构造的 Base64 文件（如 .xlsx 或 .md）换取 60 秒一次性短链下载地址
+      tags: [health]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 60 秒一次性短链下载地址

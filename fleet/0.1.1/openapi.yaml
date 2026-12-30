@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: DooTask Enterprise Fleet & Vehicle Management API
+  version: 0.1.0
+  description: REST API for the DooTask Fleet & Vehicle Management plugin (100% MoonBit Native backend).
+servers:
+  - url: /apps/fleet
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+  /api/me:
+    get:
+      summary: Current authenticated user, admin role, KPIs, settings, and badge count
+      responses:
+        '200':
+          description: Profile & KPIs
+        '401':
+          description: Unauthorized
+  /api/projects:
+    get:
+      summary: Proxy list of active DooTask projects for trip association
+      responses:
+        '200':
+          description: Project list
+  /api/vehicles:
+    get:
+      summary: List fleet vehicles with real-time expiry and mileage maintenance alerts
+      responses:
+        '200':
+          description: Vehicle list
+    post:
+      summary: Register a new vehicle (fleet admin only)
+      responses:
+        '201':
+          description: Created vehicle
+        '409':
+          description: Duplicate plate number (PLATE_EXISTS)
+  /api/vehicles/{id}:
+    get:
+      summary: Get single vehicle details with alerts
+      responses:
+        '200':
+          description: Vehicle detail
+    put:
+      summary: Update vehicle registry or status (fleet admin only)
+      responses:
+        '200':
+          description: Updated vehicle
+    delete:
+      summary: Delete vehicle without active trips (fleet admin only)
+      responses:
+        '200':
+          description: Deleted
+  /api/trips:
+    get:
+      summary: List trip requests with filters and dashboard KPIs
+      responses:
+        '200':
+          description: Trips and KPIs
+    post:
+      summary: Create trip request with BEGIN IMMEDIATE conflict and unavailable lock
+      responses:
+        '201':
+          description: Created trip request
+        '409':
+          description: Vehicle conflict (VEHICLE_CONFLICT) or unavailable (VEHICLE_UNAVAILABLE)
+  /api/trips/{id}:
+    get:
+      summary: Get trip request detail including checkout/return photo attachments
+      responses:
+        '200':
+          description: Trip detail
+  /api/trips/{id}/approve:
+    post:
+      summary: Approve and optionally reassign vehicle/driver with BEGIN IMMEDIATE conflict lock
+      responses:
+        '200':
+          description: Approved trip
+        '409':
+          description: Conflict (VEHICLE_CONFLICT)
+  /api/trips/{id}/reject:
+    post:
+      summary: Reject trip request (fleet admin only)
+      responses:
+        '200':
+          description: Rejected trip
+  /api/trips/{id}/cancel:
+    post:
+      summary: Cancel pending or approved trip request
+      responses:
+        '200':
+          description: Cancelled trip
+  /api/trips/{id}/checkout:
+    post:
+      summary: Record vehicle key pickup and starting odometer
+      responses:
+        '200':
+          description: Trip checked out (in_use)
+  /api/trips/{id}/return:
+    post:
+      summary: Record vehicle return, ending odometer (>= start), trip fees, and condition
+      responses:
+        '200':
+          description: Trip returned and vehicle odometer synced
+        '400':
+          description: Invalid odometer (INVALID_ODOMETER)
+  /api/trips/{id}/attachments:
+    post:
+      summary: Upload dashboard or exterior photo evidence (.jpg/.jpeg/.png/.webp whitelist)
+      responses:
+        '201':
+          description: Uploaded attachment
+        '400':
+          description: Rejected file type or invalid payload
+  /api/attachments/{id}/sign:
+    post:
+      summary: Issue 60-second one-time signed download/preview URL
+      responses:
+        '200':
+          description: Signed download link
+  /api/attachments/{id}:
+    delete:
+      summary: Delete photo attachment
+      responses:
+        '200':
+          description: Deleted
+  /api/costs:
+    get:
+      summary: List fuel/EV/maintenance/violation cost records and monthly per-vehicle cost/100km summary
+      responses:
+        '200':
+          description: Cost records and monthly vehicle analytics
+    post:
+      summary: Record fuel, EV charging, maintenance, or violation expense
+      responses:
+        '201':
+          description: Created cost record
+  /api/costs/{id}:
+    put:
+      summary: Update cost record
+      responses:
+        '200':
+          description: Updated cost record
+    delete:
+      summary: Delete cost record
+      responses:
+        '200':
+          description: Deleted
+  /api/alerts:
+    get:
+      summary: List all active insurance, inspection, and maintenance threshold alerts
+      responses:
+        '200':
+          description: Active alerts
+  /api/alerts/push:
+    post:
+      summary: Immediately push active alert digest to configured DooTask group dialog
+      responses:
+        '200':
+          description: Push result
+  /api/settings:
+    get:
+      summary: Get alert group and threshold settings
+      responses:
+        '200':
+          description: Fleet settings
+    put:
+      summary: Update alert group and threshold settings (fleet admin only)
+      responses:
+        '200':
+          description: Updated settings
+  /api/exports:
+    post:
+      summary: Exchange base64 dual-sheet .xlsx workbook for a 60-second one-time download link
+      responses:
+        '200':
+          description: Signed download link
+  /api/downloads/{token}:
+    get:
+      summary: Consume 60-second one-time signed download link
+      responses:
+        '200':
+          description: File stream
+        '404':
+          description: Expired or already consumed

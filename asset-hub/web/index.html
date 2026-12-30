@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Asset Hub 资产管理</title>
+    <script>
+      (function () {
+        try {
+          var key = "asset_hub_theme";
+          var params = new URLSearchParams(window.location.search);
+          var themeParam = params.get("theme");
+          var chosen = null;
+          if (themeParam) {
+            chosen = String(themeParam).toLowerCase().indexOf("dark") !== -1 ? "dark" : "light";
+            localStorage.setItem(key, chosen);
+          } else {
+            var stored = localStorage.getItem(key);
+            if (stored === "dark" || stored === "light") {
+              chosen = stored;
+            } else {
+              chosen = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+            }
+          }
+          var root = document.documentElement;
+          root.classList.remove("light", "dark");
+          root.classList.add(chosen);
+          root.style.colorScheme = chosen;
+        } catch (e) {
+          document.documentElement.classList.add("light");
+        }
+      })();
+    </script>
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

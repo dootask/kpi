@@ -1,0 +1,512 @@
+// Generated file, DON'T EDIT IT
+package "dootask/crm_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.3.0"
+
+pub const DEFAULT_BOT_NAME : String = "CRM机器人"
+
+pub const DOWNLOAD_URL_PREFIX : String = "/apps/crm/api/downloads/"
+
+pub const MAX_UPLOAD_BYTES : Int32 = 20971520
+
+pub const SETTING_BOT_NAME : String = "bot_name"
+
+pub const SETTING_BOT_TOKEN : String = "bot_token"
+
+pub const SETTING_BOT_USERID : String = "bot_userid"
+
+pub const SETTING_NOTIFY_ENABLED : String = "notify_enabled"
+
+pub const UPLOAD_URL_PREFIX : String = "/apps/crm/api/uploads/"
+
+pub fn attachments_to_json_str(Array[Attachment]) -> String?
+
+pub fn backup_dir(String) -> String
+
+pub fn build_zip(Array[ZipWriteEntry]) -> Bytes raise @plugin_kit.ApiFail
+
+pub fn can_access(AuthUser, Int32) -> Bool
+
+pub async fn create_backup(Store, String, String) -> BackupEntry
+
+pub async fn delete_backup(String, String) -> Bool
+
+pub fn detect_image_transparency(Bytes) -> Bool
+
+pub async fn generate_uuid_v4() -> String noraise
+
+pub fn html_has_image(String) -> Bool
+
+pub fn is_crm_admin(Array[Int32], Int32, Array[String]) -> Bool
+
+pub fn is_option_category(String) -> Bool
+
+pub fn is_option_tone(String) -> Bool
+
+pub fn is_valid_backup_name(String) -> Bool
+
+pub fn is_valid_stored_name(String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_opt_double(Map[String, @json.Json], String) -> Double?
+
+pub fn json_opt_int(Map[String, @json.Json], String) -> Int32?
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_patch_double(Map[String, @json.Json], String) -> PatchField[Double]
+
+pub fn json_patch_str(Map[String, @json.Json], String) -> PatchField[String]
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub async fn list_backups(String) -> Array[BackupEntry]
+
+pub fn local_date_and_hm(Int64) -> (String, String)
+
+pub fn local_ts_suffix(Int64) -> String
+
+pub async fn log_customer_changes(AppState, Customer, Customer, Int32, String?) -> ChangeLogResult?
+
+pub async fn log_opportunity_changes(AppState, Opportunity, Opportunity, Int32, String?) -> ChangeLogResult?
+
+pub fn normalize_avatar(String, dootask_server? : String) -> String?
+
+pub fn opportunity_status_label(String) -> String
+
+pub fn opt_double_json(Double?) -> @json.Json
+
+pub fn opt_int_json(Int32?) -> @json.Json
+
+pub fn opt_str_json(String?) -> @json.Json
+
+pub fn parse_attachments_json(String?) -> Array[Attachment]
+
+pub fn parse_zip(Bytes) -> Map[String, Bytes] raise @plugin_kit.ApiFail
+
+pub fn rename_path(String, String) -> Bool
+
+pub async fn resolve_backup_path(String, String) -> String?
+
+pub fn resolve_upload_path(String, String) -> String?
+
+pub async fn restore_backup(Store, String, String, String) -> Bool
+
+pub fn sanitize_attachments(@json.Json?) -> Array[Attachment]
+
+pub fn sanitize_follow_up_html(String) -> String
+
+pub async fn save_upload(String, String, String, Bytes, client_transparent? : Bool) -> UploadResult
+
+pub fn should_notify(String, Array[String]) -> Bool
+
+pub fn sniff_image_type(Bytes) -> String?
+
+pub fn stat_regular_file(String) -> (Int64, Int64)?
+
+pub fn strip_tags(String) -> String
+
+pub fn zlib_crc32(Bytes) -> UInt32
+
+pub fn zlib_deflate_raw(Bytes, level? : Int32) -> Bytes?
+
+pub fn zlib_inflate_raw(Bytes, max_out? : Int32) -> Bytes?
+
+// Errors
+
+// Types and methods
+pub(all) enum AddBotResult {
+  Ok(Int32?)
+  NoPermission(String)
+  BotUnconfigured(String)
+  Error(String)
+}
+
+pub(all) struct AppConfig {
+  data_dir : String
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  admin_user_ids : Array[Int32]
+  version : String
+  dev_bypass_auth : Bool
+  skip_seed : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  downloads : @plugin_kit.ShortLinkStore
+  token_cache : Map[String, TokenCacheEntry]
+  user_cache : Map[Int32, UserLite]
+  mut auth_hook : ((String?) -> (Int32, Array[String])?)?
+  mut send_msg_hook : ((Int32, String) -> Bool)?
+  mut add_bot_hook : ((Int32, String?) -> AddBotResult)?
+  mut verify_bot_hook : ((String) -> (Int32, String)?)?
+}
+pub async fn AppState::add_bot_to_task(Self, Int32, String?) -> AddBotResult
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::create_dootask_task(Self, Int32, Int32?, String, String?) -> CreatedDooTaskTask?
+pub async fn AppState::ensure_crm_bot(Self, String?) -> (Int32, String)?
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_projects_with_columns(Self, String?) -> Array[ProjectLite]
+pub async fn AppState::notify_task_links(Self, String, Int32, String) -> Unit
+pub async fn AppState::rename_bot(Self, Int32, String, String?) -> Bool
+pub async fn AppState::resolve_user(Self, Map[@http.CaseInsensitiveString, String]) -> AuthUser
+pub async fn AppState::resolve_users(Self, Array[Int32], String?) -> Map[Int32, UserLite]
+pub async fn AppState::run_daily_reminder_scheduler(Self) -> Unit
+pub async fn AppState::run_follow_reminder(Self) -> ReminderResult
+pub async fn AppState::send_task_message(Self, Int32?, String) -> Bool
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_add_bot_hook(Self, ((Int32, String?) -> AddBotResult)?) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String?) -> (Int32, Array[String])?)?) -> Unit
+pub fn AppState::set_send_msg_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub fn AppState::set_verify_bot_hook(Self, ((String) -> (Int32, String)?)?) -> Unit
+pub async fn AppState::verify_bot_token(Self, String) -> (Int32, String)?
+pub async fn AppState::verify_user_token(Self, String?) -> (Int32, Array[String])?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Attachment {
+  name : String
+  url : String
+  size : Int32
+  mime : String
+}
+pub fn Attachment::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  user_id : Int32
+  is_admin : Bool
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BackupEntry {
+  name : String
+  size : Int64
+  created_at : String
+}
+pub fn BackupEntry::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  token : String?
+  userid : Int32?
+  name : String?
+}
+
+pub(all) struct ChangeLogResult {
+  changed : Array[String]
+  content : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Contact {
+  id : Int32
+  customer_id : Int32
+  name : String
+  title : String?
+  phone : String?
+  email : String?
+  is_primary : Int32
+  note : String?
+  created_at : String
+  updated_at : String
+}
+pub fn Contact::to_json(Self) -> @json.Json
+
+pub(all) struct ContactPatch {
+  name : PatchField[String]
+  title : PatchField[String]
+  phone : PatchField[String]
+  email : PatchField[String]
+  note : PatchField[String]
+  is_primary : Bool?
+}
+
+pub(all) struct CreatedDooTaskTask {
+  task_id : Int32
+  name : String
+  dialog_id : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Customer {
+  id : Int32
+  name : String
+  company : String?
+  status : String
+  source : String?
+  tags : String?
+  note : String?
+  owner_id : Int32
+  next_follow_at : String?
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  include_last_follow : Bool
+  last_follow_content : String?
+  last_follow_at : String?
+}
+pub fn Customer::to_json(Self) -> @json.Json
+
+pub(all) struct CustomerListResult {
+  items : Array[Customer]
+  total : Int32
+  status_counts : Map[String, Int32]?
+}
+
+pub(all) struct CustomerPatch {
+  name : PatchField[String]
+  company : PatchField[String]
+  status : PatchField[String]
+  source : PatchField[String]
+  tags : PatchField[String]
+  note : PatchField[String]
+  owner_id : Int32?
+  next_follow_at : PatchField[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DashboardStats {
+  customers : Int32
+  open_opportunities : Int32
+  won : Int32
+  open_amount : Double
+  overdue_follow : Int32
+}
+pub fn DashboardStats::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DueFollowTarget {
+  entity_type : String
+  entity_id : Int32
+  name : String
+  dialog_id : Int32
+  next_follow_at : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FollowItem {
+  kind : String
+  id : Int32
+  title : String
+  subtitle : String?
+  owner_id : Int32
+  status : String
+  next_follow_at : String
+  overdue : Int32
+  customer_id : Int32
+}
+pub fn FollowItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FollowUp {
+  id : Int32
+  customer_id : Int32
+  opportunity_id : Int32?
+  content : String
+  attachments : Array[Attachment]
+  follow_by : Int32
+  next_follow_at : String?
+  created_at : String
+}
+pub fn FollowUp::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Opportunity {
+  id : Int32
+  customer_id : Int32
+  title : String
+  stage : String
+  status : String
+  owner_id : Int32
+  amount : Double?
+  expected_close_at : String?
+  lost_reason : String?
+  next_follow_at : String?
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  include_last_follow : Bool
+  last_follow_content : String?
+  last_follow_at : String?
+}
+pub fn Opportunity::to_json(Self) -> @json.Json
+
+pub(all) struct OpportunityListResult {
+  items : Array[Opportunity]
+  total : Int32
+}
+
+pub(all) struct OpportunityPatch {
+  title : PatchField[String]
+  stage : PatchField[String]
+  status : PatchField[String]
+  owner_id : Int32?
+  amount : PatchField[Double]
+  expected_close_at : PatchField[String]
+  lost_reason : PatchField[String]
+  next_follow_at : PatchField[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OptionItem {
+  id : Int32
+  category : String
+  value : String
+  label : String
+  tone : String
+  sort_order : Int32
+  archived : Int32
+  created_at : String
+}
+pub fn OptionItem::to_json(Self) -> @json.Json
+pub fn OptionItem::to_json_with_usage(Self, Int32) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PatchField[T] {
+  Absent
+  Clear
+  Set(T)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProjectColumnLite {
+  id : Int32
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProjectLite {
+  id : Int32
+  name : String
+  columns : Array[ProjectColumnLite]
+}
+pub fn ProjectLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReminderResult {
+  upcoming : Int32
+  due : Int32
+  skipped : Bool
+}
+pub fn ReminderResult::to_json(Self) -> @json.Json
+
+pub struct Store {
+  db_path : String
+  seed_owner_id : Int32
+  skip_seed : Bool
+  mut conn : @sqlite3.Connection
+  mut is_closed : Bool
+}
+pub fn Store::backup_to(Self, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::create_contact(Self, Int32, String, String?, String?, String?, Bool, String?) -> Contact raise @plugin_kit.ApiFail
+pub fn Store::create_customer(Self, String, String?, String, String?, String?, String?, Int32, String?, Int32) -> Customer raise @plugin_kit.ApiFail
+pub fn Store::create_follow_up(Self, Int32, Int32?, String, Array[Attachment], Int32, PatchField[String]) -> FollowUp raise @plugin_kit.ApiFail
+pub fn Store::create_opportunity(Self, Int32, String, String, String, Int32, Double?, String?, String?, String?, Int32) -> Opportunity raise @plugin_kit.ApiFail
+pub fn Store::create_option(Self, String, String, String) -> OptionItem raise @plugin_kit.ApiFail
+pub fn Store::create_task_link(Self, String, Int32, Int32, Int32?, String?, Int32) -> TaskLink raise @plugin_kit.ApiFail
+pub fn Store::dashboard_stats(Self, AuthUser) -> DashboardStats raise @plugin_kit.ApiFail
+pub fn Store::db_local_date(Self, offset_days? : Int32) -> String raise @plugin_kit.ApiFail
+pub fn Store::delete_contact(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_customer(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_opportunity(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_option(Self, Int32) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::delete_task_link(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_contact(Self, Int32) -> Contact? raise @plugin_kit.ApiFail
+pub fn Store::get_customer(Self, Int32) -> Customer? raise @plugin_kit.ApiFail
+pub fn Store::get_follow_up(Self, Int32) -> FollowUp? raise @plugin_kit.ApiFail
+pub fn Store::get_opportunity(Self, Int32) -> Opportunity? raise @plugin_kit.ApiFail
+pub fn Store::get_option(Self, Int32) -> OptionItem? raise @plugin_kit.ApiFail
+pub fn Store::get_setting(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_task_link(Self, Int32) -> TaskLink? raise @plugin_kit.ApiFail
+pub fn Store::insert_changelog_follow_up(Self, Int32, Int32?, String, Int32, String?) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::is_active_option_value(Self, String, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::is_notify_enabled(Self) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::list_contacts(Self, Int32) -> Array[Contact] raise @plugin_kit.ApiFail
+pub fn Store::list_customers(Self, AuthUser, search? : String?, status? : String?, owner_id? : Int32?, limit? : Int32?, offset? : Int32, last_follow? : Bool, status_counts? : Bool) -> CustomerListResult raise @plugin_kit.ApiFail
+pub fn Store::list_due_follow_targets(Self, String) -> Array[DueFollowTarget] raise @plugin_kit.ApiFail
+pub fn Store::list_follow_ups(Self, customer_id? : Int32?, opportunity_id? : Int32?) -> Array[FollowUp] raise @plugin_kit.ApiFail
+pub fn Store::list_opportunities(Self, AuthUser, customer_id? : Int32?, stage? : String?, status? : String?, owner_id? : Int32?, search? : String?, limit? : Int32?, offset? : Int32, last_follow? : Bool) -> OpportunityListResult raise @plugin_kit.ApiFail
+pub fn Store::list_options(Self, String, include_archived? : Bool) -> Array[OptionItem] raise @plugin_kit.ApiFail
+pub fn Store::list_task_links(Self, String, Int32) -> Array[TaskLink] raise @plugin_kit.ApiFail
+pub fn Store::move_option(Self, Int32, String) -> OptionItem raise @plugin_kit.ApiFail
+pub fn Store::my_follow_ups(Self, AuthUser) -> (Array[FollowItem], Int32) raise @plugin_kit.ApiFail
+pub fn Store::open(String, seed_owner_id? : Int32, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::option_label_map(Self, String) -> Map[String, String] raise @plugin_kit.ApiFail
+pub fn Store::option_usage_count(Self, String, String) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::reopen(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_option_archived(Self, Int32, Bool) -> OptionItem raise @plugin_kit.ApiFail
+pub fn Store::set_setting(Self, String, String?) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::touch_customer_follow(Self, Int32, String?) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::update_contact(Self, Int32, ContactPatch) -> Contact? raise @plugin_kit.ApiFail
+pub fn Store::update_customer(Self, Int32, CustomerPatch) -> Customer? raise @plugin_kit.ApiFail
+pub fn Store::update_opportunity(Self, Int32, OpportunityPatch) -> Opportunity? raise @plugin_kit.ApiFail
+pub fn Store::update_option(Self, Int32, String?, String?) -> OptionItem? raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TaskLink {
+  id : Int32
+  entity_type : String
+  entity_id : Int32
+  task_id : Int32
+  dialog_id : Int32?
+  title : String?
+  created_by : Int32
+  created_at : String
+}
+pub fn TaskLink::to_json(Self, warning? : String) -> @json.Json
+
+pub(all) struct TokenCacheEntry {
+  userid : Int32
+  identity : Array[String]
+  expires_at : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UploadResult {
+  name : String
+  url : String
+  size : Int32
+  mime : String
+  transparent : Bool
+}
+pub fn UploadResult::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String?
+  avatar : String?
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+pub(all) struct ZipWriteEntry {
+  name : String
+  data : Bytes
+  compress : Bool
+}
+
+// Type aliases
+
+// Traits

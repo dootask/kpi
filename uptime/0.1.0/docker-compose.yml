@@ -1,0 +1,21 @@
+services:
+  uptime:
+    image: "dootask/uptime:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - UPTIME_ADMINS=${UPTIME_ADMINS}
+      - UPTIME_ALLOW_PRIVATE_NET=${UPTIME_ALLOW_PRIVATE_NET:-true}
+      - UPTIME_SKIP_SEED=${UPTIME_SKIP_SEED:-false}
+      - UPTIME_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-uptime}
+    volumes:
+      - uptime-data:/app/data
+
+volumes:
+  uptime-data:

@@ -1,0 +1,21 @@
+services:
+  inventory:
+    image: "dootask/inventory:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - INVENTORY_ADMIN_USER_IDS=${INVENTORY_ADMIN_USER_IDS}
+      - INVENTORY_ALERT_DIALOG_ID=${INVENTORY_ALERT_DIALOG_ID}
+      - INVENTORY_SKIP_SEED=${INVENTORY_SKIP_SEED:-false}
+      - INVENTORY_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-inventory}
+    volumes:
+      - inventory-data:/app/data
+
+volumes:
+  inventory-data:

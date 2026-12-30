@@ -1,0 +1,508 @@
+openapi: 3.0.3
+info:
+  title: Roadmap & Product Feedback API
+  version: 0.1.0
+  description: REST API for multi-space product feedback collection, RICE priority scoring & impact-urgency matrix, real-time duplicate detection, status subscriptions, group push notifications, CSV export, public roadmap kanban, and versioned changelogs.
+servers:
+  - url: /apps/roadmap
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user, admin status, all spaces, default space, and KPI summary
+      responses:
+        '200':
+          description: Current user and workspace summary
+        '401':
+          description: Unauthorized
+  /api/boards:
+    get:
+      operationId: listSpaces
+      summary: List product spaces with item and changelog counts
+      parameters:
+        - name: includeArchived
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: List of product spaces
+    post:
+      operationId: createSpace
+      summary: Create a new product space with custom slug, accent color, welcome message, public toggles, and notification group (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: string }
+                welcomeMessage: { type: string }
+                accentColor: { type: string }
+                isPublic: { type: boolean }
+                allowPublicSubmit: { type: boolean }
+                allowPublicVote: { type: boolean }
+                allowPublicComment: { type: boolean }
+                notifyDialogId: { type: integer }
+                notifyDialogName: { type: string }
+      responses:
+        '201':
+          description: Created product space
+  /api/boards/{id}:
+    put:
+      operationId: updateSpace
+      summary: Update a product space configuration including slug, color, welcome message, and notification group (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slug: { type: string }
+                name: { type: string }
+                description: { type: string }
+                welcomeMessage: { type: string }
+                accentColor: { type: string }
+                isPublic: { type: boolean }
+                allowPublicSubmit: { type: boolean }
+                allowPublicVote: { type: boolean }
+                allowPublicComment: { type: boolean }
+                notifyDialogId: { type: integer }
+                notifyDialogName: { type: string }
+      responses:
+        '200':
+          description: Updated product space
+  /api/boards/{id}/archive:
+    post:
+      operationId: archiveSpace
+      summary: Archive or restore a product space (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: Updated space archive state
+  /api/items:
+    get:
+      operationId: listFeedback
+      summary: List feedback items with space, status, category, priority, customer tier, milestone, search, and sort (including RICE) filters
+      parameters:
+        - name: boardId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, under_review, planned, in_progress, shipped, declined]
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [all, feature, improvement, bug, integration, ux]
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [all, low, medium, high, urgent]
+        - name: customerTier
+          in: query
+          schema:
+            type: string
+            enum: [all, standard, core, strategic]
+        - name: milestone
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [votes, rice, newest, updated]
+      responses:
+        '200':
+          description: Feedback list, KPI summary, and available milestones
+    post:
+      operationId: createFeedback
+      summary: Submit a new feedback item into a product space with optional customer tier and RICE scores
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                boardId: { type: string }
+                title: { type: string }
+                description: { type: string }
+                category: { type: string }
+                priority: { type: string }
+                customerTier:
+                  type: string
+                  enum: [standard, core, strategic]
+                customerName: { type: string }
+                reach: { type: integer }
+                impact: { type: integer }
+                confidence: { type: integer }
+                effort: { type: number }
+                urgency: { type: integer }
+                tags:
+                  type: array
+                  items: { type: string }
+                milestone: { type: string }
+                status: { type: string }
+      responses:
+        '201':
+          description: Created feedback item with persisted RICE score
+  /api/items/similar:
+    get:
+      operationId: findSimilarFeedback
+      summary: Real-time duplicate detection for internal feedback submission
+      parameters:
+        - name: boardId
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Matching existing feedback items sorted by similarity
+  /api/items/export:
+    get:
+      operationId: exportFeedbackCsv
+      summary: Export filtered feedback items as UTF-8 BOM CSV spreadsheet
+      parameters:
+        - name: boardId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: customerTier
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string }
+        - name: lang
+          in: query
+          schema:
+            type: string
+            enum: [zh, en]
+      responses:
+        '200':
+          description: UTF-8 BOM CSV file attachment
+  /api/items/{id}:
+    get:
+      operationId: getFeedbackDetail
+      summary: Get feedback item detail, comments, merged duplicate children, and recent notification logs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Feedback detail
+    put:
+      operationId: updateFeedback
+      summary: Update feedback item fields, RICE scores, customer tier, status workflow, milestone, owner, or official response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                boardId: { type: string }
+                title: { type: string }
+                description: { type: string }
+                category: { type: string }
+                priority: { type: string }
+                status: { type: string }
+                milestone: { type: string }
+                ownerUserid: { type: integer }
+                ownerName: { type: string }
+                officialResponse: { type: string }
+                pinned: { type: boolean }
+                reach: { type: integer }
+                impact: { type: integer }
+                confidence: { type: integer }
+                effort: { type: number }
+                urgency: { type: integer }
+                customerTier: { type: string }
+                customerName: { type: string }
+      responses:
+        '200':
+          description: Updated feedback item and notification dispatch count
+    delete:
+      operationId: deleteFeedback
+      summary: Delete a feedback item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted
+  /api/items/{id}/vote:
+    post:
+      operationId: toggleFeedbackVote
+      summary: Toggle upvote on a feedback item (anti-duplicate per user)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated vote status and total vote count
+  /api/items/{id}/subscribe:
+    post:
+      operationId: toggleFeedbackSubscribe
+      summary: Subscribe or unsubscribe current internal user to status change updates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated subscription status and subscriber count
+  /api/items/{id}/comments:
+    post:
+      operationId: addFeedbackComment
+      summary: Add an official reply, member comment, or internal-only note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+                isOfficial: { type: boolean }
+                isInternalNote: { type: boolean }
+      responses:
+        '201':
+          description: Created comment
+  /api/items/{id}/merge:
+    post:
+      operationId: mergeFeedback
+      summary: Merge duplicate feedback item into a primary item and transfer unique votes and subscriptions (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetId]
+              properties:
+                targetId: { type: string }
+      responses:
+        '200':
+          description: Updated target feedback item
+  /api/items/batch:
+    post:
+      operationId: batchUpdateFeedback
+      summary: Batch update status/milestone/priority or delete feedback items (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids, action]
+              properties:
+                ids:
+                  type: array
+                  items: { type: string }
+                action:
+                  type: string
+                  enum: [update, delete]
+                status: { type: string }
+                milestone: { type: string }
+                priority: { type: string }
+      responses:
+        '200':
+          description: Batch operation summary
+  /api/changelogs:
+    get:
+      operationId: listChangelogs
+      summary: List changelog entries optionally scoped to a product space
+      parameters:
+        - name: boardId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Changelog list
+    post:
+      operationId: createChangelog
+      summary: Create a new versioned changelog entry in a space (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, title]
+              properties:
+                boardId: { type: string }
+                version: { type: string }
+                title: { type: string }
+                summary: { type: string }
+                content: { type: string }
+                releaseDate: { type: string }
+                category: { type: string }
+                published: { type: boolean }
+                linkedItemIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201':
+          description: Created changelog entry
+  /api/changelogs/{id}:
+    put:
+      operationId: updateChangelog
+      summary: Update a changelog entry (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated changelog entry
+    delete:
+      operationId: deleteChangelog
+      summary: Delete a changelog entry (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted
+  /api/projects:
+    get:
+      operationId: listProjects
+      summary: List workspace projects for converting feedback into tasks
+      responses:
+        '200':
+          description: Project list
+  /api/dialogs:
+    get:
+      operationId: listGroupDialogs
+      summary: List workspace group chats for space notification group binding
+      responses:
+        '200':
+          description: Group dialog list
+  /api/public/portal/{slug}:
+    get:
+      operationId: getPublicPortal
+      summary: Login-free public portal payload isolated to a single space slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Sanitized space public portal data
+  /api/public/boards/{slug}/similar:
+    get:
+      operationId: findPublicSimilarFeedback
+      summary: Real-time duplicate detection for a public space portal
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Similar existing public feedback items
+  /api/public/items/{id}/subscribe:
+    post:
+      operationId: subscribePublicFeedback
+      summary: Subscribe or unsubscribe a guest email to feedback status progress updates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string }
+                name: { type: string }
+                action:
+                  type: string
+                  enum: [subscribe, unsubscribe]
+      responses:
+        '200':
+          description: Subscription confirmation and subscriber count

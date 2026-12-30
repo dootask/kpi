@@ -1,0 +1,23 @@
+name:
+  en: Site Log
+  zh: 工地日志
+description:
+  en: Auditable daily construction site log workspace for project managers, site engineers, supervisors, and labor crews covering weather & authorized stoppages, crew & equipment hours, material deliveries with unit normalization, verified progress quantities, side-station supervision, obstacle tracking, deduplicated photo evidence, weekly reports, and post-lock amendments.
+  zh: 面向项目经理、施工员、监理与劳务班组的施工现场日志工作台，覆盖天气与授权停工、班组工时与机械台班、材料进场与单位换算、带计量来源的完成量、监理旁站与隐蔽验收、阻碍事项升级、设备防重照片证据、周报汇总及锁后补录审计。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/site-log
+tags:
+  - 工地日志
+  - 施工日报
+  - 监理旁站
+  - 工程进度
+  - 现场阻碍
+  - 周报汇总
+  - construction
+  - site-log
+  - daily-report
+  - field-ops
+categories:
+  - project
+  - productivity

@@ -1,0 +1,965 @@
+openapi: 3.1.0
+info:
+  title: Sample Management API
+  version: 0.1.0
+  description: >
+    End-to-end sample lifecycle workbench covering sampling requests,
+    immutable technical specification revisions (draft -> frozen -> superseded),
+    build rounds and receipt inspection with unique physical unit serialization,
+    atomic unit_claims locking for shipments and internal loans, separation of
+    carrier delivery from physical receipt and technical confirmation,
+    explicit opt-in high-entropy single-use public confirmation grants,
+    golden sample sealing with independent dual-approval unsealing,
+    quarantine and disposition approvals, inventory counts, and mutually
+    exclusive physical custody conservation. Explicit filter queries only;
+    explicitly does NOT implement or register global search: protocol.
+servers:
+  - url: /apps/samples
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        error: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        "200":
+          description: Service status and version
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user profile, roles, and capabilities (R)
+      responses:
+        "200":
+          description: Authenticated user capabilities
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get sample room dashboard metrics (R)
+      responses:
+        "200":
+          description: Separated version confirmation pipeline and physical custody conservation buckets
+  /api/sample-metrics:
+    get:
+      operationId: getSampleMetrics
+      summary: Get separated version confirmation metrics and mutually exclusive physical custody conservation buckets (R)
+      parameters:
+        - name: spec_version_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Conservation metrics and version pipeline stats
+  /api/locations:
+    get:
+      operationId: listSampleLocations
+      summary: List sample room cabinets and shelf locations (R)
+      responses:
+        "200":
+          description: Sample locations with current occupancy
+    post:
+      operationId: createSampleLocation
+      summary: Create a sample room cabinet/shelf location (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, cabinet, shelf]
+              properties:
+                code: { type: string }
+                cabinet: { type: string }
+                shelf: { type: string }
+                zone_type: { type: string, enum: [general, golden, quarantine] }
+                capacity: { type: integer, minimum: 1 }
+                note: { type: string }
+      responses:
+        "201":
+          description: Created location
+  /api/sample-requests:
+    get:
+      operationId: listSampleRequests
+      summary: List sample requests filtered by status, customer, or keyword (R)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, clarifying, approved, sampling, customer_review, confirmed, closed, cancelled]
+        - name: customer
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 100 }
+      responses:
+        "200":
+          description: Paginated list of sample requests
+    post:
+      operationId: createSampleRequestDraft
+      summary: Create a sample request draft and initial Rev A spec draft (D)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, customer_name]
+              properties:
+                code: { type: string }
+                title: { type: string }
+                customer_ref: { type: string }
+                customer_name: { type: string }
+                product_ref: { type: string }
+                product_name: { type: string }
+                purpose: { type: string }
+                target_on: { type: string }
+                target_qty: { type: integer, minimum: 1 }
+                dimensions: { type: string }
+                material: { type: string }
+                color: { type: string }
+                tolerance: { type: string }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Created sample request with Rev A draft
+  /api/sample-requests/{id}:
+    get:
+      operationId: getSampleRequest
+      summary: Get detailed sample request projection with spec revisions, builds, receipts, units, confirmations, and grants (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Sample request details
+        "404":
+          description: Not found
+  /api/sample-requests/{id}/revisions:
+    post:
+      operationId: createSampleSpecRevision
+      summary: Create a new immutable technical spec revision draft with change reason and diff (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [change_reason]
+              properties:
+                rev_label: { type: string }
+                dimensions: { type: string }
+                material: { type: string }
+                color: { type: string }
+                tolerance: { type: string }
+                diff_summary: { type: string }
+                change_reason: { type: string }
+      responses:
+        "201":
+          description: Created revision draft
+  /api/sample-specs/{id}/approve:
+    post:
+      operationId: approveSampleSpec
+      summary: Freeze a draft technical spec revision (draft -> frozen, supersedes prior frozen revision) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Spec frozen
+        "409":
+          description: Already frozen, superseded, or version conflict
+  /api/sample-specs/{id}/builds:
+    post:
+      operationId: createSampleBuild
+      summary: Create a build round against a frozen technical spec revision (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [planned_qty]
+              properties:
+                source_type: { type: string, enum: [in_house, external_factory] }
+                source_ref: { type: string }
+                factory_name: { type: string }
+                planned_qty: { type: integer, minimum: 1 }
+                expected_on: { type: string }
+                cost_estimate_minor: { type: integer, minimum: 0 }
+      responses:
+        "201":
+          description: Build round created
+  /api/sample-builds/{id}/progress:
+    post:
+      operationId: recordSampleBuildProgress
+      summary: Update sample build progress percentage, expected date, and delay reason (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                progress_pct: { type: integer, minimum: 0, maximum: 100 }
+                expected_on: { type: string }
+                delay_reason: { type: string }
+      responses:
+        "200":
+          description: Progress updated
+  /api/sample-builds/{id}/receive:
+    post:
+      operationId: receiveSampleUnits
+      summary: Record receipt inspection (received = accepted + rejected) and generate unique physical unit codes only for accepted units (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [received_qty, accepted_qty, rejected_qty]
+              properties:
+                received_qty: { type: integer, minimum: 1 }
+                accepted_qty: { type: integer, minimum: 0 }
+                rejected_qty: { type: integer, minimum: 0 }
+                rejected_note: { type: string }
+                evidence_ref: { type: string }
+                location_id: { type: string }
+                unit_codes:
+                  type: array
+                  items: { type: string }
+      responses:
+        "201":
+          description: Receipt recorded and accepted units serialized
+  /api/sample-units:
+    get:
+      operationId: listSampleUnits
+      summary: List physical sample units by custody status, spec version, location, or exact unit code (R)
+      parameters:
+        - name: custody_status
+          in: query
+          schema:
+            type: string
+            enum: [all, available, reserved, quarantine, sealed, on_loan, in_transit, at_customer, return_in_transit, customer_retained, scrapped, lost]
+        - name: spec_version_id
+          in: query
+          schema: { type: string }
+        - name: location_id
+          in: query
+          schema: { type: string }
+        - name: unit_code
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 100 }
+      responses:
+        "200":
+          description: Physical unit inventory list
+  /api/sample-shipments:
+    get:
+      operationId: listSampleShipments
+      summary: List sample shipments with permission-scoped address projection (R)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: request_id
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Shipment list
+    post:
+      operationId: createSampleShipment
+      summary: Create a shipment and atomically lock physical units in unit_claims (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unit_ids, recipient_name]
+              properties:
+                unit_ids:
+                  type: array
+                  items: { type: string }
+                recipient_name: { type: string }
+                recipient_phone_masked: { type: string }
+                shipping_address: { type: string }
+                carrier: { type: string }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Shipment created and units reserved
+        "409":
+          description: Unit claim conflict or unit unavailable
+  /api/sample-shipments/preview:
+    post:
+      operationId: previewSampleShipment
+      summary: Preview unit eligibility, claim conflicts, spec version consistency, and address permissions before shipping (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unit_ids]
+              properties:
+                unit_ids:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: Preview validation result
+  /api/sample-shipments/{id}/dispatch:
+    post:
+      operationId: dispatchSampleShipment
+      summary: Record carrier dispatch with tracking number, moving units reserved -> in_transit (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [carrier, tracking_no]
+              properties:
+                carrier: { type: string }
+                tracking_no: { type: string }
+      responses:
+        "200":
+          description: Shipment dispatched
+  /api/sample-shipments/{id}/tracking-events:
+    post:
+      operationId: recordSampleTracking
+      summary: Record carrier tracking event (delivered NEVER auto-confirms physical receipt or technical acceptance) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                source_key: { type: string }
+                status: { type: string, enum: [picked_up, in_transit, customs, out_for_delivery, delivered, exception] }
+                occurred_at: { type: string }
+                location: { type: string }
+                note: { type: string }
+      responses:
+        "201":
+          description: Tracking event recorded
+  /api/sample-shipments/{id}/receipt:
+    post:
+      operationId: confirmSamplePhysicalReceipt
+      summary: Confirm customer physical receipt (separate from technical confirmation), moving units -> at_customer (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                received_at: { type: string }
+                note: { type: string }
+      responses:
+        "200":
+          description: Physical receipt confirmed
+  /api/sample-specs/{id}/confirmations:
+    post:
+      operationId: recordSampleCustomerFeedback
+      summary: Manually record customer technical feedback for a frozen spec version (mandatory evidence_ref) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, confirmed_by, evidence_ref]
+              properties:
+                shipment_id: { type: string }
+                result: { type: string, enum: [accepted, accepted_with_conditions, rejected] }
+                conditions: { type: string }
+                comments: { type: string }
+                evidence_ref: { type: string }
+                confirmed_by: { type: string }
+      responses:
+        "201":
+          description: Customer confirmation recorded
+  /api/sample-specs/{id}/confirmation-grants:
+    post:
+      operationId: createSampleConfirmationGrant
+      summary: Explicitly issue a high-entropy one-time public confirmation link for a frozen spec version (stores digest only) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shipment_id: { type: string }
+                expires_in_hours: { type: integer, minimum: 1, maximum: 720 }
+                consent_text: { type: string }
+      responses:
+        "201":
+          description: Grant issued with one-time raw token
+  /api/confirmation-grants/{id}:
+    delete:
+      operationId: revokeSampleConfirmationGrant
+      summary: Immediately revoke a confirmation grant so open pages cannot view or submit (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Grant revoked immediately
+  /public/sample-confirmations/{token}:
+    get:
+      operationId: getSampleConfirmationPage
+      summary: Public sanitized confirmation projection for a single frozen spec version (no internal cost or cross-customer data)
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Sanitized spec preview and consent text
+        "409":
+          description: Grant revoked or expired
+    post:
+      operationId: submitSampleCustomerConfirmation
+      summary: Submit one-time external customer confirmation with spec digest verification (idempotent replay, 409 on diff payload)
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, confirmed_by, spec_digest, consent_accepted]
+              properties:
+                result: { type: string, enum: [accepted, accepted_with_conditions, rejected] }
+                conditions: { type: string }
+                comments: { type: string }
+                confirmed_by: { type: string }
+                spec_digest: { type: string }
+                consent_accepted: { type: boolean }
+      responses:
+        "200":
+          description: Confirmation submitted or idempotent replay returned
+        "409":
+          description: Digest mismatch, revoked, expired, or conflicting replay payload
+  /api/golden-samples:
+    get:
+      operationId: listGoldenSamples
+      summary: List sealed and historical golden samples (R)
+      responses:
+        "200":
+          description: Golden samples list
+    post:
+      operationId: sealGoldenSample
+      summary: Seal an available unit as a golden sample (requires unconditional accepted confirmation on exact spec version) (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unit_id, confirmation_id, seal_no]
+              properties:
+                unit_id: { type: string }
+                confirmation_id: { type: string }
+                seal_no: { type: string }
+                seal_photo: { type: string }
+                usable_scope: { type: string }
+                retain_until: { type: string }
+                replaces_id: { type: string }
+      responses:
+        "201":
+          description: Golden sample sealed
+  /api/golden-samples/{id}/unseal-request:
+    post:
+      operationId: requestGoldenSampleUnseal
+      summary: Request unseal of a sealed golden sample (Step 1 of dual approval) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose]
+              properties:
+                purpose: { type: string }
+                target_state: { type: string, enum: [available, replaced] }
+      responses:
+        "200":
+          description: Unseal request recorded
+  /api/golden-samples/{id}/unseal-review:
+    post:
+      operationId: reviewGoldenSampleUnseal
+      summary: Independently approve or reject golden sample unseal (blocks self-approval) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                note: { type: string }
+      responses:
+        "200":
+          description: Unseal review finalized
+  /api/sample-loans:
+    get:
+      operationId: listSampleLoans
+      summary: List internal sample loans (R)
+      responses:
+        "200":
+          description: Sample loan list
+    post:
+      operationId: borrowSampleUnits
+      summary: Borrow physical sample units atomically via unit_claims (blocks sealed/quarantine/claimed units) (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unit_ids, purpose]
+              properties:
+                unit_ids:
+                  type: array
+                  items: { type: string }
+                borrower_id: { type: integer }
+                borrower_name: { type: string }
+                due_on: { type: string }
+                purpose: { type: string }
+      responses:
+        "201":
+          description: Loan created
+        "409":
+          description: Unit claim conflict, sealed, or quarantine
+  /api/sample-loans/{id}/extend:
+    post:
+      operationId: extendSampleLoan
+      summary: Extend loan due date with custodian approval (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [due_on]
+              properties:
+                due_on: { type: string }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Loan extended
+  /api/sample-loans/{id}/returns:
+    post:
+      operationId: returnSampleUnits
+      summary: Return loaned units per physical unit (damaged units route into quarantine) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [unit_id, condition_after]
+                    properties:
+                      unit_id: { type: string }
+                      condition_after: { type: string, enum: [good, damaged, consumed, lost] }
+                      notes: { type: string }
+      responses:
+        "200":
+          description: Units returned and inspected
+  /api/sample-units/{id}/customer-return:
+    post:
+      operationId: receiveCustomerSampleReturn
+      summary: Record customer sample return transit and room arrival inspection (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stage: { type: string, enum: [in_transit, arrived] }
+                condition: { type: string, enum: [good, damaged] }
+                note: { type: string }
+      responses:
+        "200":
+          description: Customer return processed
+  /api/sample-dispositions:
+    get:
+      operationId: listSampleDispositions
+      summary: List sample disposition requests (R)
+      responses:
+        "200":
+          description: Dispositions list
+  /api/sample-units/{id}/dispositions:
+    post:
+      operationId: requestSampleDisposition
+      summary: Request disposition (scrap, customer_retain, loss, repair_release, loss_recovery) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, reason]
+              properties:
+                type: { type: string, enum: [scrap, customer_retain, loss, repair_release, loss_recovery] }
+                reason: { type: string }
+                evidence_ref: { type: string }
+      responses:
+        "201":
+          description: Disposition requested
+  /api/sample-dispositions/{id}/review:
+    post:
+      operationId: reviewSampleDisposition
+      summary: Independently approve or reject disposition request (blocks self-approval) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                note: { type: string }
+      responses:
+        "200":
+          description: Disposition reviewed
+  /api/sample-counts:
+    get:
+      operationId: listSampleCounts
+      summary: List sample room inventory counts (R)
+      responses:
+        "200":
+          description: Inventory count logs
+    post:
+      operationId: countSampleRoom
+      summary: Freeze expected in-room units at cutoff and flag discrepancies without deleting or fabricating units (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counted_unit_codes]
+              properties:
+                location_id: { type: string }
+                cutoff_at: { type: string }
+                counted_unit_codes:
+                  type: array
+                  items: { type: string }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Inventory count recorded
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview and validate batch sample request import rows (D)
+      responses:
+        "200":
+          description: Row-by-row validation preview
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Commit a clean validated import batch (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Committed batch results
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: Get import batch status and counts (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Import batch details
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: Create a formula-safe UTF-8 BOM CSV export (sample_units or golden_manifest) (H)
+      responses:
+        "201":
+          description: Export result
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Get background job status (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Job details
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: Upload a validated sample photo or evidence file (<= 20 MB, 2 GB workspace quota) (H)
+      responses:
+        "201":
+          description: Uploaded file metadata
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: Authenticated download of a stored file (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: File binary
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List append-only audit trail events (H)
+      responses:
+        "200":
+          description: Audit event list
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Get workspace sample settings and storage quota usage (H)
+      responses:
+        "200":
+          description: Settings object
+    put:
+      operationId: updateSettings
+      summary: Update workspace sample settings (admin only) (H)
+      responses:
+        "200":
+          description: Updated settings
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List versioned import/spec templates (R)
+      responses:
+        "200":
+          description: Templates list
+    post:
+      operationId: createTemplate
+      summary: Create a template (admin only) (H)
+      responses:
+        "201":
+          description: Created template
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: Create a new template version (admin only) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Created template version
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced draft sample_request or sample_spec_version (H)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [sample_request, sample_spec_version] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Draft deleted

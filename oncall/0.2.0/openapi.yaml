@@ -1,0 +1,444 @@
+openapi: 3.0.3
+info:
+  title: 值班排班与轮值中心 On-Call & Shift Center
+  version: "0.2.0"
+  description: >-
+    DooTask「值班排班与轮值中心（oncall）」插件后端接口规范，供 `doo app call`、主程序 AI 助手以及
+    `webhook-hub` / `helpdesk` 等跨插件生态查询当前值班人并管理排班。
+
+    鉴权说明：主程序会自动为当前用户签发应用令牌并注入 `Authorization: Bearer <token>` 请求头，
+    后端据此反查当前用户真实 userid 与管理员身份。
+
+servers:
+  - url: http://oncall:3000
+    description: 容器内部服务地址（由 0.2.0/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 服务健康状态与当前用户身份
+  - name: oncall
+    description: 当前值班人实时查询（生态开放接口）
+  - name: schedules
+    description: 排班组、班次模板与一键自动轮转
+  - name: assignments
+    description: 排班日历查询与单日调整
+  - name: swaps
+    description: 自助换班与代班申请审批
+  - name: handovers
+    description: 值班交接单与遗留项追踪
+  - name: settings
+    description: 机器人值班提醒配置
+
+paths:
+  /apps/oncall/api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查
+      tags: [identity]
+      responses:
+        "200":
+          description: 服务正常
+
+  /apps/oncall/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、管理员标记与待确认换班数
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户信息与角标汇总
+
+  /apps/oncall/api/current-oncall:
+    get:
+      operationId: current-oncall
+      summary: 查询当前生效的主值班人、备值班人、班次时段与排班组信息
+      description: >-
+        跨插件生态开放接口，供主程序 AI、webhook-hub、helpdesk 等查询指定排班组（或全部活跃排班组）
+        在当前时刻生效的值班人员与班次时段。
+      tags: [oncall]
+      parameters:
+        - name: schedule
+          in: query
+          required: false
+          description: 排班组 slug 或 id（如 ops-oncall、cs-shifts）；省略时返回全部活跃排班组当前值班状态
+          schema:
+            type: string
+        - name: at
+          in: query
+          required: false
+          description: 指定查询时间点（ISO 8601 字符串，默认服务器当前时间）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 当前值班状态列表与主/备值班人详情
+        "404":
+          description: 指定的排班组不存在
+
+  /apps/oncall/api/schedules:
+    get:
+      operationId: list-schedules
+      summary: 获取排班组列表（含班次模板与轮值成员顺序）
+      tags: [schedules]
+      responses:
+        "200":
+          description: 排班组列表
+    post:
+      operationId: create-schedule
+      summary: 创建排班组（仅管理员）
+      tags: [schedules]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, shifts]
+              properties:
+                slug:
+                  type: string
+                name:
+                  type: string
+                description:
+                  type: string
+                color:
+                  type: string
+                rotationType:
+                  type: string
+                  enum: [daily, weekly]
+                hasBackup:
+                  type: boolean
+                skipWeekends:
+                  type: boolean
+                shifts:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, startTime, endTime]
+                    properties:
+                      name:
+                        type: string
+                      startTime:
+                        type: string
+                      endTime:
+                        type: string
+                members:
+                  type: array
+                  items:
+                    type: object
+                    required: [userid, userName]
+                    properties:
+                      userid:
+                        type: integer
+                      userName:
+                        type: string
+                      userAvatar:
+                        type: string
+      responses:
+        "201":
+          description: 创建成功
+
+  /apps/oncall/api/schedules/{id}:
+    put:
+      operationId: update-schedule
+      summary: 更新排班组配置、班次模板或轮值成员顺序（仅管理员）
+      tags: [schedules]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-schedule
+      summary: 删除排班组（仅管理员）
+      tags: [schedules]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /apps/oncall/api/schedules/{id}/auto-generate:
+    post:
+      operationId: auto-generate-schedule
+      summary: 预览或批量生成自动轮转排班（仅管理员）
+      tags: [schedules]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [startDate, endDate]
+              properties:
+                startDate:
+                  type: string
+                endDate:
+                  type: string
+                startMemberIndex:
+                  type: integer
+                mode:
+                  type: string
+                  enum: [fill_empty, overwrite]
+                preview:
+                  type: boolean
+      responses:
+        "200":
+          description: 排班预览或批量写入结果
+
+  /apps/oncall/api/assignments:
+    get:
+      operationId: list-assignments
+      summary: 按日期范围与排班组查询排班记录
+      tags: [assignments]
+      parameters:
+        - name: start
+          in: query
+          required: true
+          description: 起始日期 YYYY-MM-DD
+          schema:
+            type: string
+        - name: end
+          in: query
+          required: true
+          description: 结束日期 YYYY-MM-DD
+          schema:
+            type: string
+        - name: scheduleId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 排班记录列表
+    put:
+      operationId: upsert-assignment
+      summary: 单日新增或覆盖值班安排（管理员或对应值班记录调整）
+      tags: [assignments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scheduleId, shiftId, dutyDate, primaryUserId, primaryName]
+              properties:
+                scheduleId:
+                  type: string
+                shiftId:
+                  type: string
+                dutyDate:
+                  type: string
+                primaryUserId:
+                  type: integer
+                primaryName:
+                  type: string
+                primaryAvatar:
+                  type: string
+                backupUserId:
+                  type: integer
+                  nullable: true
+                backupName:
+                  type: string
+                backupAvatar:
+                  type: string
+                note:
+                  type: string
+      responses:
+        "200":
+          description: 保存后的排班记录
+
+  /apps/oncall/api/swaps:
+    get:
+      operationId: list-swaps
+      summary: 查询换班与代班申请列表
+      tags: [swaps]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, approved, rejected, cancelled]
+      responses:
+        "200":
+          description: 换班/代班申请列表与当前用户待确认数量
+    post:
+      operationId: create-swap
+      summary: 发起换班（互换班次）或代班（请同事顶班）申请
+      tags: [swaps]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, sourceAssignmentId, targetUserId, targetName]
+              properties:
+                type:
+                  type: string
+                  enum: [swap, cover]
+                sourceAssignmentId:
+                  type: string
+                targetAssignmentId:
+                  type: string
+                  nullable: true
+                targetUserId:
+                  type: integer
+                targetName:
+                  type: string
+                targetAvatar:
+                  type: string
+                role:
+                  type: string
+                  enum: [primary, backup]
+                reason:
+                  type: string
+      responses:
+        "201":
+          description: 申请已创建并通知目标同事
+
+  /apps/oncall/api/swaps/{id}/approve:
+    post:
+      operationId: approve-swap
+      summary: 同意换班或代班申请并原子更新排班表
+      tags: [swaps]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已同意并更新排班表
+
+  /apps/oncall/api/swaps/{id}/reject:
+    post:
+      operationId: reject-swap
+      summary: 拒绝换班或代班申请
+      tags: [swaps]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: 已拒绝申请
+
+  /apps/oncall/api/handovers:
+    get:
+      operationId: list-handovers
+      summary: 查询值班交接单列表
+      tags: [handovers]
+      parameters:
+        - name: scheduleId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 交接单列表
+    post:
+      operationId: create-handover
+      summary: 创建值班交接单
+      tags: [handovers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scheduleId, dutyDate, status, summary]
+              properties:
+                scheduleId:
+                  type: string
+                assignmentId:
+                  type: string
+                dutyDate:
+                  type: string
+                shiftName:
+                  type: string
+                status:
+                  type: string
+                  enum: [normal, warning, followup]
+                summary:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                      detail:
+                        type: string
+                      done:
+                        type: boolean
+      responses:
+        "201":
+          description: 交接单创建成功
+
+  /apps/oncall/api/settings/reminder:
+    get:
+      operationId: get-reminder-settings
+      summary: 查询机器人值班提醒配置（仅管理员）
+      tags: [settings]
+      responses:
+        "200":
+          description: 提醒配置
+    put:
+      operationId: save-reminder-settings
+      summary: 更新机器人值班提醒配置（仅管理员）
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled, mode]
+              properties:
+                enabled:
+                  type: boolean
+                mode:
+                  type: string
+                  enum: [daily, before_shift]
+                dailyTime:
+                  type: string
+                minutesBefore:
+                  type: integer
+      responses:
+        "200":
+          description: 配置已保存

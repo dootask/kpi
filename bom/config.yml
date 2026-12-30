@@ -1,0 +1,22 @@
+name:
+  en: Bill of Materials
+  zh: 物料清单
+description:
+  en: Engineering and manufacturing Bill of Materials (EBOM/MBOM) workspace covering multi-level product structures, exact rational quantity and scrap calculation, unit conversions, alternative material groups, mutually exclusive options, parallel review sign-off, effectivity windows, and where-used impact analysis.
+  zh: 面向研发、工艺、生产与成本工程师的物料清单（EBOM/MBOM）工作台，覆盖多层级产品结构、精确分数用量与损耗试算、单位换算、替代料组与互斥选配、质量/制造/成本并行会签、按工厂与生效区间冻结版本，以及零件父项反查与受影响工单分析。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/bom
+tags:
+  - 物料清单
+  - BOM
+  - EBOM
+  - MBOM
+  - 研发工艺
+  - 替代料
+  - 制造质量
+  - bill-of-materials
+  - manufacturing
+categories:
+  - operations
+  - manufacturing

@@ -1,0 +1,22 @@
+name:
+  en: Clinic Operations
+  zh: 诊所运营
+description:
+  en: "Outpatient clinic operations workbench: department & provider schedules, concurrent-safe slot booking, anonymous waiting queue & triage calls, draft-to-signed clinical encounters with immutable amendments, vitals, patient consents, secondary-auth attachments, follow-up outbox reminders, and desensitized operations metrics."
+  zh: "面向门诊诊所的轻量化运营工作台：支持科室与医生排班号源、并发安全的预约与改约、匿名短号候诊叫号与分诊、草稿自动保存与签署后修订的接诊病历、生命体征记录、患者知情同意与附件二次鉴权、复诊提醒外发防重，以及脱敏运营指标报表。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/clinic
+tags:
+  - 诊所运营
+  - 门诊预约
+  - 候诊叫号
+  - 接诊病历
+  - 复诊提醒
+  - clinic
+  - outpatient
+  - healthcare
+  - scheduling
+categories:
+  - operations
+  - service

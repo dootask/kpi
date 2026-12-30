@@ -1,0 +1,100 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: COMMISSION_ADMIN_USER_IDS
+    label:
+      en: Commission Administrators
+      zh: 提成系统管理员
+    placeholder:
+      en: Select administrators who can configure plans, manage sales data, and oversee settlements
+      zh: 选择可配置方案、管理业绩与监督结算流转的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: COMMISSION_SUPERVISOR_USER_IDS
+    label:
+      en: Sales Supervisors
+      zh: 销售主管
+    placeholder:
+      en: Select supervisors who can view team splits and approve commission statements
+      zh: 选择可查看团队归属、审批提成结算单与复核异议的主管成员
+    type: user_select
+  - name: COMMISSION_OPS_USER_IDS
+    label:
+      en: Sales Operations
+      zh: 业绩运营专员
+    placeholder:
+      en: Select ops members who can import orders, receipts, refunds, and resolve exception queues
+      zh: 选择负责录入/导入订单、分期回款、退款及处理异常队列的运营专员
+    type: user_select
+  - name: COMMISSION_PAYROLL_USER_IDS
+    label:
+      en: Payroll & Compensation Specialists
+      zh: 薪酬专员
+    placeholder:
+      en: Select payroll specialists who manage commission plans, run simulations, and export payroll sheets
+      zh: 选择负责维护提成方案、运行试算对比与导出工资条的薪酬专员
+    type: user_select
+  - name: COMMISSION_FINANCE_USER_IDS
+    label:
+      en: Independent Finance Reviewers
+      zh: 独立财务复核
+    placeholder:
+      en: Select finance reviewers who lock statements and record payout receipts
+      zh: 选择负责独立复核锁单与登记发放回执的财务成员
+    type: user_select
+  - name: COMMISSION_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample plans, locked 1,000 order + 100 cross-period refund clawback, multi-owner split, and dispute demo
+          zh: 预置阶梯累进/全额跳档/毛利单笔池方案、1000元锁单与100元跨期冲回、多人分摊及异议演示数据
+        value: "false"
+      - label:
+          en: Start with empty ledger
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Sales Commission
+      zh: 销售提成
+    url: "apps/commission/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: commission
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,23 @@
+services:
+  reconcile:
+    image: "dootask/reconcile:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - RECONCILE_ADMIN_USER_IDS=${RECONCILE_ADMIN_USER_IDS}
+      - RECONCILE_SUPERVISOR_USER_IDS=${RECONCILE_SUPERVISOR_USER_IDS}
+      - RECONCILE_ACCOUNTANT_USER_IDS=${RECONCILE_ACCOUNTANT_USER_IDS}
+      - RECONCILE_CASHIER_USER_IDS=${RECONCILE_CASHIER_USER_IDS}
+      - RECONCILE_SKIP_SEED=${RECONCILE_SKIP_SEED:-false}
+      - RECONCILE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-reconcile}
+    volumes:
+      - reconcile-data:/app/data
+
+volumes:
+  reconcile-data:

@@ -1,0 +1,23 @@
+name:
+  en: One-on-One
+  zh: 一对一谈话
+description:
+  en: Private manager-member 1-on-1 workspace featuring strict two-party privacy isolation, recurring cadence & agenda templates, collaborative discussion notes, automatic action-item rollover with one-click task conversion, private personal notes, mood & workload pulse trends, and a growth timeline.
+  zh: 面向主管与成员的私密一对一谈话工作台，内置严格双方隐私隔离、周期配对与专业议程模板、双人协同议题纪要、未完成行动项自动滚入下一场次并一键转项目任务、仅本人可见私密备忘区、情绪与工作负荷趋势打卡及成长记录时间线。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/one-on-one
+tags:
+  - 一对一谈话
+  - 1-on-1
+  - 绩效辅导
+  - 团队管理
+  - 职业发展
+  - 行动项追踪
+  - 情绪打卡
+  - one-on-one
+  - coaching
+  - hr
+categories:
+  - hr
+  - collaboration

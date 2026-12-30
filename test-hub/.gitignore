@@ -1,0 +1,24 @@
+# Node / Build
+node_modules/
+dist/
+coverage/
+*.log
+
+# MoonBit build & cache
+_build/
+.mooncakes/
+target/
+
+# Local SQLite data
+src/data/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tar.gz

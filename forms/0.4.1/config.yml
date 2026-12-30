@@ -1,0 +1,83 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/one
+  - project/user
+  - project/task/add
+  - users/bot/list
+  - users/bot/edit
+  - dialog/lists
+  - dialog/group/adduser
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: FORMS_ADMIN_USER_IDS
+    label:
+      en: Administrator
+      zh: 管理员
+    placeholder:
+      en: Select users who can manage all forms
+      zh: 选择可管理全部表单的用户
+    description:
+      en: Leave empty to let DooTask administrators act as admins. Restart the app after changing.
+      zh: 留空时由 DooTask 系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: FORMS_SKIP_SEED
+    label:
+      en: Sample Forms
+      zh: 示例表单
+    description:
+      en: Only takes effect on first startup when no forms exist.
+      zh: 仅在首次启动且尚无表单时生效
+    type: select
+    options:
+      - label:
+          en: Create sample forms and responses
+          zh: 创建示例表单与回复数据
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Forms
+      zh: 表单与问卷
+    url: "apps/forms/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+  - key: detail
+    label:
+      en: Form Details
+      zh: 表单详情
+    url: "apps/forms/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: forms
+  port: 3000
+
+knowledge_base: ./ai-kb

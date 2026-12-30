@@ -1,0 +1,21 @@
+name:
+  en: Events
+  zh: 活动报名
+description:
+  en: All-in-one event registration, auto-waitlist queue, electronic QR tickets, and on-site check-in desk for team building, salons, training, and customer launches.
+  zh: 面向团建、沙龙、培训与客户发布会的一站式活动报名、自动候补递补、电子门票二维码与现场扫码核销签到工作台。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/events
+tags:
+  - 活动报名
+  - 签到核销
+  - 电子门票
+  - 候补队列
+  - 沙龙培训
+  - events
+  - registration
+  - checkin
+  - tickets
+categories:
+  - collaboration
+  - customer

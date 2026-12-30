@@ -1,0 +1,24 @@
+services:
+  access-review:
+    image: "dootask/access-review:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - AR_ADMIN_USER_IDS=${AR_ADMIN_USER_IDS}
+      - AR_REVIEWER_USER_IDS=${AR_REVIEWER_USER_IDS}
+      - AR_EXECUTOR_USER_IDS=${AR_EXECUTOR_USER_IDS}
+      - AR_VERIFIER_USER_IDS=${AR_VERIFIER_USER_IDS}
+      - AR_AUDITOR_USER_IDS=${AR_AUDITOR_USER_IDS}
+      - AR_SKIP_SEED=${AR_SKIP_SEED:-false}
+      - AR_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-access-review}
+    volumes:
+      - access-review-data:/app/data
+
+volumes:
+  access-review-data:

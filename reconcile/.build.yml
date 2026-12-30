@@ -1,0 +1,3 @@
+image: dootask/reconcile
+context: src
+dockerfile: src/Dockerfile

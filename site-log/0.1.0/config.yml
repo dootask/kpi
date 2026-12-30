@@ -1,0 +1,101 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: SITE_LOG_ADMIN_USER_IDS
+    label:
+      en: Site Log Administrators & Project Managers
+      zh: 项目经理与日志管理员
+    placeholder:
+      en: Select members who can review, lock, amend logs, and authorize weather stoppages
+      zh: 选择具备项目配置、日报审核锁定、锁后补录审批与停工授权权限的成员
+    description:
+      en: Leave empty to allow system administrators full management permissions. Takes effect after app restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: SITE_LOG_SUPERVISOR_USER_IDS
+    label:
+      en: Supervision Engineers
+      zh: 监理工程师
+    placeholder:
+      en: Select supervisors who record side-station checks, witness sampling, and review daily logs
+      zh: 选择负责旁站记录、见证取样、隐蔽验收及日报复核退回的监理人员
+    description:
+      en: Supervisors can add supervision observations, review or return submitted logs, and escalate obstacles.
+      zh: 监理人员可登记旁站与隐蔽验收、复核或退回已提交日报并督办阻碍事项
+    type: user_select
+  - name: SITE_LOG_WEATHER_STOP_USER_IDS
+    label:
+      en: Weather Stoppage Authorizers
+      zh: 危险天气停工授权人
+    placeholder:
+      en: Select roles authorized to issue severe weather stoppage orders
+      zh: 选择有权发布暴雨、大风、台风等危险天气停工指令的授权角色
+    description:
+      en: Only administrators, project managers, or members listed here can authorize hazardous weather stoppages.
+      zh: 仅系统管理员、项目经理或此处授权人员可发布危险天气停工标记
+    type: user_select
+  - name: SITE_LOG_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Create demo projects (Tianhe Smart Valley Phase II & Pearl River Middle School), daily logs, obstacles, and photo evidence
+          zh: 创建演示项目（天河智谷二期、珠江新城配套中学）、施工日报、阻碍事项与现场照片证据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Site Log
+      zh: 工地日志
+    url: "apps/site-log/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: site-log
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: site_log
+    name:
+      en: Site Log
+      zh: 工地日志
+    endpoint: apps/site-log/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 87

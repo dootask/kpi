@@ -1,0 +1,126 @@
+// Generated file, DON'T EDIT IT
+package "dootask/formula"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn eval_expr(Expr, Map[String, Value], Int64) -> Value
+
+pub fn eval_formula(String, Map[String, Value], Int64) -> Value
+
+pub fn evaluate_row(Map[String, String], Map[String, Value], Int64) -> Map[String, Value]
+
+pub fn extract_dependencies(String) -> Result[Array[String], FormulaError]
+
+pub fn format_number(Double) -> String
+
+pub fn list_functions() -> Array[FuncMeta]
+
+pub fn parse_formula(String) -> Result[Expr, FormulaError]
+
+pub fn parse_number_string(String) -> Double?
+
+pub fn row_from_json(String) -> Result[Map[String, Value], FormulaError]
+
+pub fn topological_order(Map[String, String]) -> Result[Array[String], FormulaError]
+
+pub fn validate_formula(String, Array[String]) -> ValidationResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BinaryOpKind {
+  Add
+  Sub
+  Mul
+  Div
+  Mod
+  Concat
+  Eq
+  Neq
+  Lt
+  Lte
+  Gt
+  Gte
+  And
+  Or
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Expr {
+  NumLit(Double)
+  StrLit(String)
+  BoolLit(Bool)
+  FieldRef(String, Int32)
+  UnaryOp(UnaryOpKind, Expr, Int32)
+  BinaryOp(BinaryOpKind, Expr, Expr, Int32)
+  FuncCall(String, Array[Expr], Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FormulaError {
+  SyntaxError(Int32, String)
+  UnknownField(String)
+  UnknownFunc(String)
+  TypeError(String)
+  DivByZero
+  CircularRef(Array[String])
+  ArityError(String, String, Int32)
+}
+pub fn FormulaError::code(Self) -> String
+pub fn FormulaError::message(Self) -> String
+pub fn FormulaError::pos(Self) -> Int32?
+pub fn FormulaError::to_json(Self) -> @json.Json
+pub impl Show for FormulaError
+pub impl @json.ToJson for FormulaError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FuncMeta {
+  name : String
+  category : String
+  signature : String
+  description : String
+}
+pub fn FuncMeta::to_json(Self) -> @json.Json
+pub impl @json.ToJson for FuncMeta
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnaryOpKind {
+  Neg
+  Pos
+  Not
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ValidationResult {
+  valid : Bool
+  errors : Array[FormulaError]
+  dependencies : Array[String]
+}
+pub fn ValidationResult::to_json(Self) -> @json.Json
+pub impl @json.ToJson for ValidationResult
+
+#derive(@debug.Debug)
+pub(all) enum Value {
+  Empty
+  Num(Double)
+  Str(String)
+  Bool(Bool)
+  Err(FormulaError)
+}
+pub fn Value::from_json(@json.Json) -> Self
+pub fn Value::to_bool(Self) -> Result[Bool, FormulaError]
+pub fn Value::to_display_string(Self) -> String
+pub fn Value::to_json(Self) -> @json.Json
+pub fn Value::to_number(Self) -> Result[Double, FormulaError]
+pub impl Eq for Value
+pub impl Show for Value
+pub impl @json.ToJson for Value
+
+// Type aliases
+
+// Traits

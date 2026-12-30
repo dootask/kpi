@@ -1,0 +1,5 @@
+members = [
+  ".",
+  "../packages/dootask-tools",
+  "../packages/plugin-kit",
+]

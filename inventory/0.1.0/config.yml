@@ -1,0 +1,85 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/add
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: INVENTORY_ADMIN_USER_IDS
+    label:
+      en: Warehouse & Inventory Administrators
+      zh: 仓库管理员
+    placeholder:
+      en: Select users who can manage warehouses, SKUs, suppliers, and stock alerts
+      zh: 选择可管理仓库档案、SKU、往来单位、告警配置及出入库单据的管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as warehouse admins. Changes take effect after app restart.
+      zh: 留空时默认 DooTask 系统管理员具备仓库管理员权限；修改后需重启应用生效
+    type: user_select
+  - name: INVENTORY_ALERT_DIALOG_ID
+    label:
+      en: Default Low-Stock Alert Group ID
+      zh: 默认低库存告警群
+    placeholder:
+      en: Enter DooTask group dialog ID (or pick inside app settings)
+      zh: 填写接收低库存补货预警的 DooTask 群聊 ID（亦可在应用内直接选群覆盖）
+    description:
+      en: When SKUs drop below safety stock, alerts can be pushed to this procurement group.
+      zh: 当商品库存低于安全库存下限时，可一键或自动推送补货预警卡片至该采购群
+    type: text
+  - name: INVENTORY_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 跳过预置演示数据
+    description:
+      en: Only takes effect on first startup when the inventory database is empty.
+      zh: 仅在首次启动且库存数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Create sample warehouses, suppliers, 8 SKUs, and 10 stock orders
+          zh: 初始化 3 个仓库、3 家供应商、8 个 SKU 及 10 条出入库/调拨/盘点单据
+        value: "false"
+      - label:
+          en: Start with empty warehouse
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Inventory
+      zh: 进销存
+    url: "apps/inventory/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: inventory
+  port: 3000
+
+knowledge_base: ./ai-kb

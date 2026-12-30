@@ -1,0 +1,24 @@
+services:
+  returns:
+    image: "dootask/returns:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - RETURNS_ADMIN_USER_IDS=${RETURNS_ADMIN_USER_IDS}
+      - RETURNS_SUPPORT_USER_IDS=${RETURNS_SUPPORT_USER_IDS}
+      - RETURNS_WAREHOUSE_USER_IDS=${RETURNS_WAREHOUSE_USER_IDS}
+      - RETURNS_FINANCE_USER_IDS=${RETURNS_FINANCE_USER_IDS}
+      - RETURNS_QC_USER_IDS=${RETURNS_QC_USER_IDS}
+      - RETURNS_SKIP_SEED=${RETURNS_SKIP_SEED:-false}
+      - RETURNS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-returns}
+    volumes:
+      - returns-data:/app/data
+
+volumes:
+  returns-data:

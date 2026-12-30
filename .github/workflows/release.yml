@@ -1,0 +1,228 @@
+name: Release Plugin
+
+# DooTask 社区/业务插件 Monorepo 统一发布工作流（同时兼容 A 型扁平目录与 B 型 dootask-plugin 占位目录）
+#
+# 触发方式：
+#   1. 推送 `<插件>/<版本>` 格式的 tag（如 `lunch/0.1.0`、`crm/0.3.1`、`kpi/0.2.4`）
+#      * 旧的纯数字 tag（如 `0.2.3`）不含斜杠，不会触发本工作流
+#   2. 手动 workflow_dispatch 批量发布，targets 支持逗号/空格/换行分隔多个 `<插件>/<版本>`
+#
+# 依赖 Repository Secrets：
+#   DOCKER_USERNAME / DOCKER_PASSWORD   （镜像推送到 <DOCKER_USERNAME>/<plugin>:<version> 与 :latest）
+#   DOOTASK_USERNAME / DOOTASK_PASSWORD （发布到 DooTask 应用商店，appid=<plugin>）
+
+on:
+  push:
+    tags:
+      - '*/*'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: '发布清单（<插件>/<版本>，多个可用逗号/空格/换行分隔，如 lunch/0.1.0,mailroom/0.1.0）'
+        required: true
+        type: string
+      skip_docker:
+        description: '跳过 Docker 镜像构建（仅重新打包上传 AppStore 元数据）'
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: '以草稿形式上传到应用商店'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build-matrix.outputs.matrix }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Parse & validate targets
+        id: build-matrix
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TARGETS: ${{ inputs.targets }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+
+          event = os.environ["EVENT_NAME"]
+          raw = os.environ["REF_NAME"] if event == "push" else os.environ.get("INPUT_TARGETS", "")
+          tokens = [t.strip() for t in re.split(r"[\s,]+", raw) if t.strip()]
+          if not tokens:
+              raise SystemExit("::error::未提供任何发布目标（格式：<插件>/<版本>）")
+
+          items = []
+          seen = set()
+          for tok in tokens:
+              if tok.count("/") != 1:
+                  raise SystemExit(f"::error::非法发布目标 '{tok}'，必须是 <插件>/<版本>（如 lunch/0.1.0）")
+              plugin, ver = tok.split("/", 1)
+              version = ver.lstrip("vV")
+              if not re.match(r"^[a-z0-9][a-z0-9-]*$", plugin):
+                  raise SystemExit(f"::error::非法插件目录名 '{plugin}'")
+              if not re.match(r"^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$", version):
+                  raise SystemExit(f"::error::非法版本号 '{ver}'（禁止带 v 前缀）")
+              if not os.path.isdir(plugin):
+                  raise SystemExit(f"::error::插件目录 '{plugin}/' 不存在")
+
+              if os.path.isfile(f"{plugin}/dootask-plugin/config.yml"):
+                  model = "B"
+                  if not os.path.isdir(f"{plugin}/dootask-plugin/version"):
+                      raise SystemExit(f"::error::B 型插件缺少 {plugin}/dootask-plugin/version/")
+                  context = plugin
+                  dockerfile = f"{plugin}/Dockerfile"
+              elif os.path.isfile(f"{plugin}/config.yml"):
+                  model = "A"
+                  if not os.path.isdir(f"{plugin}/{version}"):
+                      raise SystemExit(f"::error::A 型插件缺少版本目录 {plugin}/{version}/")
+                  context = f"{plugin}/src"
+                  dockerfile = f"{plugin}/src/Dockerfile"
+              else:
+                  raise SystemExit(f"::error::插件 '{plugin}' 缺少 config.yml")
+
+              if not os.path.isfile(dockerfile):
+                  raise SystemExit(f"::error::缺少 Dockerfile: {dockerfile}")
+
+              key = f"{plugin}/{version}"
+              if key in seen:
+                  continue
+              seen.add(key)
+              items.append({
+                  "plugin": plugin,
+                  "version": version,
+                  "model": model,
+                  "context": context,
+                  "dockerfile": dockerfile,
+              })
+
+          out = json.dumps({"include": items}, ensure_ascii=False)
+          print("Release matrix:", out)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"matrix={out}\n")
+          PY
+
+  publish:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up QEMU
+        if: ${{ inputs.skip_docker != true }}
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        if: ${{ inputs.skip_docker != true }}
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        if: ${{ inputs.skip_docker != true }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build & push Docker image
+        if: ${{ inputs.skip_docker != true }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/${{ matrix.plugin }}:${{ matrix.version }}
+            ${{ secrets.DOCKER_USERNAME }}/${{ matrix.plugin }}:latest
+          platforms: linux/amd64,linux/arm64
+          build-args: |
+            DOO_CACHE_BUST=${{ matrix.version }}
+          cache-from: type=gha,scope=${{ matrix.plugin }}
+          cache-to: type=gha,scope=${{ matrix.plugin }},mode=min
+
+      - name: Build & push Memos server companion image
+        if: ${{ inputs.skip_docker != true && matrix.plugin == 'memos' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: memos/memos-server
+          file: memos/memos-server/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKER_USERNAME }}/memos-server:0.29.0
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha,scope=memos-server
+          cache-to: type=gha,scope=memos-server,mode=min
+
+      - name: Create plugin tar.gz package
+        env:
+          PLUGIN: ${{ matrix.plugin }}
+          VERSION: ${{ matrix.version }}
+          MODEL: ${{ matrix.model }}
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d)"
+          shopt -s nullglob
+
+          if [ "$MODEL" = "B" ]; then
+            cp -a "$PLUGIN/dootask-plugin/." "$stage/"
+            mv "$stage/version" "$stage/$VERSION"
+            if [ "$PLUGIN" = "asset-hub" ] && [ -f "$stage/$VERSION/docker-compose.yml" ]; then
+              released_at="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+              plugin_hash="$(git rev-parse --short HEAD)"
+              plugin_version="\${PLUGIN_VERSION} (${plugin_hash})"
+              sed -i "s|ASSET_HUB_RELEASED_AT=.*|ASSET_HUB_RELEASED_AT=${released_at}|" "$stage/$VERSION/docker-compose.yml"
+              sed -i "s|ASSET_HUB_VERSION=.*|ASSET_HUB_VERSION=${plugin_version}|" "$stage/$VERSION/docker-compose.yml"
+            fi
+            preview_files=("$PLUGIN"/docs/preview*.png "$PLUGIN"/docs/preview*.jpg "$PLUGIN"/docs/preview*.jpeg "$PLUGIN"/docs/preview*.webp "$PLUGIN"/docs/preview*.gif)
+            if [ ${#preview_files[@]} -gt 0 ]; then
+              mkdir -p "$stage/docs"
+              cp -a "${preview_files[@]}" "$stage/docs/"
+            fi
+          else
+            cp -a "$PLUGIN/config.yml" "$stage/"
+            for f in "$PLUGIN"/logo.* "$PLUGIN"/README*.md; do
+              [ -f "$f" ] && cp -a "$f" "$stage/"
+            done
+            cp -a "$PLUGIN/$VERSION" "$stage/$VERSION"
+            preview_files=("$PLUGIN"/docs/preview*.png "$PLUGIN"/docs/preview*.jpg "$PLUGIN"/docs/preview*.jpeg "$PLUGIN"/docs/preview*.webp "$PLUGIN"/docs/preview*.gif)
+            if [ ${#preview_files[@]} -gt 0 ]; then
+              mkdir -p "$stage/docs"
+              cp -a "${preview_files[@]}" "$stage/docs/"
+            fi
+            for sub in screenshots previews; do
+              if [ -d "$PLUGIN/$sub" ]; then
+                cp -a "$PLUGIN/$sub" "$stage/"
+              fi
+            done
+          fi
+
+          python3 - "$stage" <<'PY'
+          import glob, os, re, sys
+          for fp in glob.glob(os.path.join(sys.argv[1], "README*.md")):
+              txt = open(fp, encoding="utf-8").read()
+              txt = re.sub(r"<!--\s*github-only-start\s*-->[\s\S]*?<!--\s*github-only-end\s*-->\s*", "", txt)
+              txt = re.sub(r"\n{3,}", "\n\n", txt).strip() + "\n"
+              open(fp, "w", encoding="utf-8").write(txt)
+          PY
+
+          tar -czf plugin.tar.gz -C "$stage" .
+          rm -rf "$stage"
+          echo "Package created for $PLUGIN/$VERSION (Model $MODEL):"
+          tar -tzf plugin.tar.gz | head -n 60
+
+      - name: Publish to DooTask App Store
+        uses: dootask/appstore-action@v3
+        with:
+          username: ${{ secrets.DOOTASK_USERNAME }}
+          password: ${{ secrets.DOOTASK_PASSWORD }}
+          appid: ${{ matrix.plugin }}
+          package_file: ./plugin.tar.gz
+          draft: ${{ inputs.draft == true }}

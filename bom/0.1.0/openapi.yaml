@@ -1,0 +1,572 @@
+openapi: 3.1.0
+info:
+  title: Bill of Materials (BOM) API
+  version: 0.1.0
+  description: >
+    Engineering and Manufacturing Bill of Materials (EBOM/MBOM) API supporting
+    multi-level structures, exact rational quantity and scrap explosion, UOM
+    conversions, alternative groups, parallel review sign-offs, atomic
+    effectivity activation, and where-used impact analysis. All write endpoints
+    support Idempotency-Key and optimistic version checks.
+servers:
+  - url: /apps/bom/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_)
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Idempotency key; same key + same payload replays original response, different payload returns 409.
+  responses:
+    Unauthorized:
+      description: Missing or invalid authentication token
+    Forbidden:
+      description: Insufficient role permissions
+    Conflict:
+      description: Optimistic version conflict, read-only revision, effectivity overlap, or idempotency conflict
+    UnprocessableEntity:
+      description: BOM validation failed with line-level diagnostics
+    TooManyRequests:
+      description: Rate limit exceeded
+paths:
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Get current authenticated user, roles, and cost visibility permission
+      responses:
+        "200":
+          description: Current user context
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /dashboard:
+    get:
+      operationId: getBomDashboard
+      summary: Get BOM KPI summary, factory list, recent revisions, and audit events
+      responses:
+        "200":
+          description: Dashboard metrics
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /uoms:
+    get:
+      operationId: listUoms
+      summary: List units of measure and exact rational conversion rules
+      responses:
+        "200":
+          description: UOMs and conversion rules
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /items:
+    get:
+      operationId: listItems
+      summary: List master items with scoped filters (cost hidden without cost/admin role)
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: itemType
+          in: query
+          schema:
+            type: string
+            enum: [finished, subassembly, component, raw, phantom, optional]
+        - name: factoryId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Paginated item list
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createItem
+      summary: Create a master item (supports Idempotency-Key)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemCode, name]
+              properties:
+                itemCode:
+                  type: string
+                name:
+                  type: string
+                spec:
+                  type: string
+                itemType:
+                  type: string
+                baseUomCode:
+                  type: string
+                unitCostCents:
+                  type: integer
+                defaultFactoryId:
+                  type: string
+                sourceKey:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        "201":
+          description: Item created
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /items/import-preview:
+    post:
+      operationId: previewItemsImport
+      summary: Preview UTF-8 BOM CSV item import with source_key deduplication and error CSV generation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csvText]
+              properties:
+                csvText:
+                  type: string
+                commit:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Preview report or batch commit summary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms:
+    get:
+      operationId: listBoms
+      summary: List BOM revisions filtered by product, factory, status, and BOM type
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: productId
+          in: query
+          schema:
+            type: string
+        - name: factoryId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, reviewing, approved, effective, superseded]
+        - name: bomType
+          in: query
+          schema:
+            type: string
+            enum: [EBOM, MBOM]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Paginated BOM revisions
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createBomDraft
+      summary: Create a draft BOM revision for a (product, factory) context
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, factoryId]
+              properties:
+                productId:
+                  type: string
+                factoryId:
+                  type: string
+                factoryName:
+                  type: string
+                bomType:
+                  type: string
+                  enum: [EBOM, MBOM]
+                effectiveFrom:
+                  type: string
+                effectiveTo:
+                  type: string
+                changeSummary:
+                  type: string
+      responses:
+        "201":
+          description: Draft BOM created
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms/{id}:
+    get:
+      operationId: getBomDetail
+      summary: Get full BOM revision structure, alternative groups, approvals, effectivity, and attachments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: BOM revision detail
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: BOM revision not found
+  /boms/{id}/lines:
+    post:
+      operationId: addBomLine
+      summary: Add a component line or reorder hierarchy lines on a draft BOM revision
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                action:
+                  type: string
+                  enum: [add, reorder]
+                componentItemId:
+                  type: string
+                parentLineId:
+                  type: string
+                lineNo:
+                  type: integer
+                qty:
+                  type: string
+                  description: Exact fraction or decimal string (e.g. "24", "1/3")
+                qtyNum:
+                  type: integer
+                qtyDen:
+                  type: integer
+                uomCode:
+                  type: string
+                scrapRateBps:
+                  type: integer
+                fixedScrap:
+                  type: string
+                roundingMode:
+                  type: string
+                  enum: [exact, ceil, round_half_up]
+                referenceDesignator:
+                  type: string
+                lineKind:
+                  type: string
+                  enum: [standard, phantom, optional]
+                altGroupCode:
+                  type: string
+                isPrimaryAlt:
+                  type: boolean
+                featureGroup:
+                  type: string
+                featureOption:
+                  type: string
+                isDefaultOption:
+                  type: boolean
+      responses:
+        "201":
+          description: Line added
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms/{id}/validate:
+    post:
+      operationId: validateBomRevision
+      summary: Run full BOM validator (cycles, orphans, UOMs, alt groups, mutex options, effectivity overlap)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Validation report with line-located diagnostics and optional errorCsvUrl
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /boms/{id}/submit:
+    post:
+      operationId: submitBomForReview
+      summary: Validate and submit draft BOM for parallel Quality, Manufacturing, and Cost sign-off
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+      responses:
+        "200":
+          description: Submitted for review
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+  /boms/{id}/approve:
+    post:
+      operationId: approveBomRevision
+      summary: Record parallel sign-off decision (human review required in UI; AI must not auto-sign)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role, decision]
+              properties:
+                role:
+                  type: string
+                  enum: [quality, manufacturing, cost]
+                decision:
+                  type: string
+                  enum: [approved, rejected]
+                comment:
+                  type: string
+                version:
+                  type: integer
+      responses:
+        "200":
+          description: Sign-off recorded
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms/{id}/effective:
+    post:
+      operationId: activateBomEffectivity
+      summary: Atomically activate an approved BOM revision and freeze snapshot (UI review required; AI prohibited)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                effectiveFrom:
+                  type: string
+                effectiveTo:
+                  type: string
+                version:
+                  type: integer
+                supersedeExisting:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Revision activated and snapshot frozen
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms/{id}/explode:
+    post:
+      operationId: explodeBom
+      summary: Compute deterministic multi-level exact rational explosion with UOM conversion and scrap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: string
+                  default: "100"
+                asOfDate:
+                  type: string
+                factoryId:
+                  type: string
+                altStrategy:
+                  type: string
+                  enum: [primary, substitute, lowest_cost]
+                  default: primary
+                selectedFeatures:
+                  type: object
+                  additionalProperties:
+                    type: string
+                includePhantoms:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Exact rational explosion tree and rolled-up component demand
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms/{id}/where-used:
+    get:
+      operationId: getWhereUsedImpact
+      summary: Reverse-trace all parent BOMs and affected work orders for a component or revision product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: itemId
+          in: query
+          schema:
+            type: string
+        - name: costDeltaPct
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Parent BOMs and affected work order references
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /boms/{id}/copy:
+    post:
+      operationId: copyBomRevision
+      summary: Copy a BOM revision into a new editable draft (supports EBOM-to-MBOM or cross-factory)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                factoryId:
+                  type: string
+                factoryName:
+                  type: string
+                bomType:
+                  type: string
+                  enum: [EBOM, MBOM]
+                changeSummary:
+                  type: string
+      responses:
+        "201":
+          description: New draft revision created
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /boms/{id}/audit:
+    get:
+      operationId: getBomAuditTrail
+      summary: List append-only audit events for a BOM revision and its header
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Append-only audit events
+        "401":
+          $ref: "#/components/responses/Unauthorized"

@@ -1,0 +1,490 @@
+openapi: 3.0.3
+info:
+  title: 工单中心 Helpdesk
+  version: "0.4.0"
+  description: >-
+    DooTask「工单中心（helpdesk）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    鉴权说明：主程序会自动为当前用户注入 `Authorization: Bearer <appToken>`，后端据此识别用户身份与坐席/管理员权限。
+
+servers:
+  - url: http://helpdesk:3000
+    description: 容器内部服务地址（由 config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 当前用户身份与基础配置
+  - name: tickets
+    description: 工单列表、创建、详情、流转、合并与回复
+  - name: analytics
+    description: 工单统计看板与报表导出
+  - name: settings
+    description: SLA 策略、分类队列、FAQ 知识库、快捷回复与门户配置
+
+paths:
+  /apps/helpdesk/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、坐席角色与基础配置
+      tags: [identity]
+      responses:
+        "200":
+          description: 用户信息与队列/SLA 基础数据
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      userid:
+                        type: integer
+                      nickname:
+                        type: string
+                      isAgent:
+                        type: boolean
+                      isAdmin:
+                        type: boolean
+                  version:
+                    type: string
+
+  /apps/helpdesk/api/tickets:
+    get:
+      operationId: list-tickets
+      summary: 查询工单列表
+      description: 按视图（all/mine/unassigned/sla_risk/submitted）、状态、优先级、分类队列与关键词筛选工单。普通成员仅返回自己提交的工单。
+      tags: [tickets]
+      parameters:
+        - name: view
+          in: query
+          schema:
+            type: string
+            enum: [all, mine, unassigned, sla_risk, submitted]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, in_progress, pending_customer, resolved, closed]
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [all, urgent, high, normal, low]
+        - name: queueId
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 工单列表与各视图计数
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Ticket"
+                  total:
+                    type: integer
+
+    post:
+      operationId: create-ticket
+      summary: 创建内部工单
+      tags: [tickets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  description: 工单标题（2-200字）
+                description:
+                  type: string
+                  description: 详细描述
+                priority:
+                  type: string
+                  enum: [urgent, high, normal, low]
+                  default: normal
+                queueId:
+                  type: string
+                  description: 分类队列 ID
+      responses:
+        "201":
+          description: 创建成功
+
+  /apps/helpdesk/api/tickets/{id}:
+    get:
+      operationId: get-ticket
+      summary: 查询工单详情与沟通时间线
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 工单 ID 或工单号（如 HD-1001）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 工单详情与沟通记录
+
+    patch:
+      operationId: update-ticket
+      summary: 更新工单属性（状态、优先级、队列、指派坐席）
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [open, in_progress, pending_customer, resolved, closed]
+                priority:
+                  type: string
+                  enum: [urgent, high, normal, low]
+                queueId:
+                  type: string
+                assigneeId:
+                  type: integer
+                  nullable: true
+      responses:
+        "200":
+          description: 更新后的工单
+
+    delete:
+      operationId: delete-ticket
+      summary: 删除工单（仅坐席/管理员）
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已删除
+
+  /apps/helpdesk/api/tickets/{id}/comments:
+    post:
+      operationId: reply-ticket
+      summary: 添加工单公开回复或内部备注
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                visibility:
+                  type: string
+                  enum: [public, internal]
+                  default: public
+      responses:
+        "201":
+          description: 回复成功
+
+  /apps/helpdesk/api/tickets/{id}/merge:
+    post:
+      operationId: merge-ticket
+      summary: 将重复工单合并至指定主工单（仅坐席/管理员）
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetTicketId]
+              properties:
+                targetTicketId:
+                  type: string
+                  description: 主工单 ID 或工单号
+                publicNote:
+                  type: string
+                  description: 可选，展示给重复工单提交人的公开合并说明
+      responses:
+        "200":
+          description: 合并成功
+
+  /apps/helpdesk/api/faqs:
+    get:
+      operationId: list-faqs
+      summary: 获取 FAQ 常见问题列表（仅坐席/管理员）
+      tags: [settings]
+      responses:
+        "200":
+          description: FAQ 列表
+    post:
+      operationId: create-faq
+      summary: 新增 FAQ 常见问题（仅坐席/管理员）
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, content]
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+                keywords:
+                  type: string
+                queueId:
+                  type: string
+                  nullable: true
+                published:
+                  type: boolean
+      responses:
+        "201":
+          description: 创建成功
+
+  /apps/helpdesk/api/faqs/{id}:
+    patch:
+      operationId: update-faq
+      summary: 更新 FAQ 常见问题（仅坐席/管理员）
+      tags: [settings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-faq
+      summary: 删除 FAQ 常见问题（仅坐席/管理员）
+      tags: [settings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /apps/helpdesk/api/tickets/{id}/tasks:
+    get:
+      operationId: list-ticket-tasks
+      summary: 获取工单关联的 DooTask 研发任务及实时状态（仅坐席/管理员）
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已关联任务列表与实时状态
+    post:
+      operationId: link-ticket-task
+      summary: 为工单关联已有 DooTask 研发任务（仅坐席/管理员）
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [taskId]
+              properties:
+                taskId:
+                  type: integer
+      responses:
+        "201":
+          description: 关联成功
+
+  /apps/helpdesk/api/tickets/{id}/tasks/{taskId}:
+    delete:
+      operationId: unlink-ticket-task
+      summary: 解除工单与 DooTask 任务的关联（仅坐席/管理员）
+      tags: [tickets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 已解除关联
+
+  /apps/helpdesk/api/dootask/projects:
+    get:
+      operationId: list-dootask-projects
+      summary: 列出当前用户可见的 DooTask 项目（仅坐席/管理员）
+      tags: [tickets]
+      responses:
+        "200":
+          description: 项目列表
+
+  /apps/helpdesk/api/dootask/tasks:
+    get:
+      operationId: search-dootask-tasks
+      summary: 按项目与关键词搜索 DooTask 研发任务（仅坐席/管理员）
+      tags: [tickets]
+      parameters:
+        - name: project_id
+          in: query
+          schema:
+            type: integer
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 任务列表
+
+  /apps/helpdesk/api/analytics:
+    get:
+      operationId: get-analytics
+      summary: 获取工单统计看板数据（仅坐席/管理员）
+      tags: [analytics]
+      responses:
+        "200":
+          description: 统计汇总指标
+
+  /apps/helpdesk/api/exports:
+    post:
+      operationId: create-export-shortlink
+      summary: 生成 60 秒一次性报表下载短链（支持前端 SheetJS .xlsx / CSV）
+      tags: [analytics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 一次性下载短链信息
+
+  /apps/helpdesk/api/settings:
+    get:
+      operationId: get-settings
+      summary: 获取 SLA 策略、分类队列、快捷回复与门户配置（仅坐席/管理员）
+      tags: [settings]
+      responses:
+        "200":
+          description: 系统配置
+
+  /apps/helpdesk/api/settings/sla:
+    put:
+      operationId: update-sla-policies
+      summary: 更新各优先级 SLA 时限策略（仅坐席/管理员）
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [policies]
+              properties:
+                policies:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      priority:
+                        type: string
+                        enum: [urgent, high, normal, low]
+                      firstResponseMinutes:
+                        type: integer
+                      resolutionMinutes:
+                        type: integer
+      responses:
+        "200":
+          description: 已更新 SLA 策略
+
+components:
+  schemas:
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+        ticketNo:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [open, in_progress, pending_customer, resolved, closed]
+        priority:
+          type: string
+          enum: [urgent, high, normal, low]
+        queueName:
+          type: string
+        requesterName:
+          type: string
+        assigneeName:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string

@@ -1,0 +1,100 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/search
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: ROSTER_ADMIN_USER_IDS
+    label:
+      en: HR & Roster Administrators
+      zh: HR / 花名册管理员
+    placeholder:
+      en: Select HR or administrators who can manage all employee profiles, movements, certificates, and alert rules
+      zh: 选择可管理全员员工档案、异动台账、证明模板与祝福预警配置的 HR / 管理员
+    description:
+      en: Leave empty to let workspace system administrators act as HR admins. Regular members can only view their own masked profile. Restart the app after changing.
+      zh: 留空时默认系统管理员担任 HR 管理员；普通成员仅可查看脱敏后的个人档案；修改后需重启应用生效
+    type: user_select
+  - name: ROSTER_COMPANY_NAME
+    label:
+      en: Default Company Legal Name
+      zh: 证明默认主体名称
+    placeholder:
+      en: Enter legal entity name printed on employment/income certificates
+      zh: 输入在职/收入证明中默认显示的公司全称（也可在应用内随时修改）
+    description:
+      en: Used as the default {{company_name}} variable when issuing certificates.
+      zh: 作为证明模板中 {{company_name}} 变量的默认填充值
+    type: text
+    default: "本公司"
+  - name: ROSTER_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示员工档案
+    description:
+      en: Only takes effect on first startup when no employee profiles exist.
+      zh: 仅在首次启动且尚无员工档案时生效
+    type: select
+    options:
+      - label:
+          en: Create 8 realistic sample profiles, movement logs, 3 certificate templates, and celebration settings
+          zh: 创建 8 位逼真示例员工档案（含试用/合同预警/近期生日与周年/离职）、异动记录、3 套证明模板与祝福配置
+        value: "false"
+      - label:
+          en: Start with empty roster
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Roster
+      zh: 花名册
+    url: "apps/roster/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: roster
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: roster
+    name:
+      en: Roster
+      zh: 花名册
+    endpoint: apps/roster/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 96

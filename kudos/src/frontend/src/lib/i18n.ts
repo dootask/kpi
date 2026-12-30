@@ -1,0 +1,437 @@
+import { useEffect, useState } from 'react'
+
+export type AppLocale = 'zh' | 'en'
+
+const messages = {
+  zh: {
+    appTitle: '组织文化与赞赏',
+    tabWall: '文化动态墙',
+    tabWallShort: '文化墙',
+    tabLeaderboard: '荣耀榜单',
+    tabLeaderboardShort: '荣耀榜',
+    tabMall: '福利商城',
+    tabMallShort: '福利商城',
+    tabLedger: '账本与核销',
+    tabLedgerShort: '账本',
+    sendKudos: '发赞赏',
+    sendKudosShort: '赞赏',
+    exportExcel: '导出台账',
+    exporting: '导出中...',
+    toastExported: '双工作表 Excel 台账已生成并开始下载',
+
+    // KPI Cards
+    kpiMonthlyAllowance: '本月可赠予额度',
+    kpiMonthlyResetHint: '次月 1 日自动重置，不累计',
+    kpiEarnedBalance: '我的已获积分',
+    kpiEarnedHint: '永久有效，可兑换福利',
+    kpiTeamMonth: '团队本月赞赏',
+    kpiTeamPointsUnit: '积分已送出',
+    kpiPendingRedeem: '待核销福利单',
+    kpiPendingHintAdmin: '待行政 / HR 核销发放',
+    kpiPendingHintUser: '我的待发放兑换申请',
+
+    // Filters & Wall
+    searchWallPlaceholder: '搜索同事、事迹或价值观...',
+    allBadges: '全部价值观',
+    mineOnly: '与我相关',
+    resetFilters: '重置筛选',
+    emptyWallTitle: '还没有符合条件的赞赏动态',
+    emptyWallDesc: '快点击右上角「发赞赏」，把本月第一份肯定送给身边的伙伴吧。',
+    toColleagues: '赞赏了',
+    eachPts: '每人',
+    bonusAdded: '含加赞',
+    reaction_applause: '同赞',
+    reaction_salute: '致敬',
+    reaction_cheer: '鼓掌',
+    addBonusBtn: '+5 加赞',
+    addBonusTooltip: '从本月可赠予额度为每人额外加赠 +5 积分',
+    addBonusSuccess: '已成功为同事附赠 +{n} 加赞积分',
+    commentsTitle: '祝福留言',
+    commentPlaceholder: '写一句祝福或补充点赞...',
+    commentSend: '发送',
+    commentEmpty: '暂无留言，快来送上第一条祝福',
+    markSeenBtn: '全部标为已读',
+    markedSeenToast: '已清零新收到的赞赏提醒',
+
+    // Send Kudos Modal
+    sendModalTitle: '发送价值观赞赏卡',
+    sendModalSubtitle: '用具体的肯定点亮团队文化，被赞赏人将即时收到消息通知',
+    fieldRecipients: '赞赏对象',
+    selectRecipientsBtn: '选择同事',
+    addMoreRecipients: '继续选人',
+    recipientSelfBlocked: '不能给自己发赞赏，已自动跳过本人',
+    standaloneAddTip: '离线演示模式可快速添加示例同事',
+    fieldBadge: '企业价值观徽章',
+    fieldPointsEach: '每人获赠积分',
+    fieldCustomPoints: '自定义分值',
+    fieldMessage: '赞赏事迹',
+    messagePlaceholder:
+      '写下具体让你感动或钦佩的事情，例如：凌晨一起排查线上问题、主动跨部门补位交付...',
+    fieldSyncWall: '同步推送赞赏卡片至团队文化群',
+    syncWallGroupConfigured: '将同步至：{group}',
+    syncWallGroupNotSet: '文化管理员可在「账本与核销 -> 规则配置」中绑定文化群',
+    costPreview: '本次共消耗 {total} 积分（本月剩余 {remaining} / {limit}）',
+    costExceeded: '超出本月剩余可赠予额度（剩余 {remaining} 积分）',
+    sendSubmitBtn: '立即发送赞赏',
+    sending: '发送中...',
+    kudosSentToast: '赞赏已送达！共送出 {total} 积分',
+    cancel: '取消',
+    confirm: '确认',
+    save: '保存',
+    saving: '保存中...',
+    close: '关闭',
+    delete: '删除',
+    edit: '编辑',
+
+    // Leaderboard
+    period_month: '本月',
+    period_quarter: '本季',
+    period_year: '全年',
+    lbTopRecipients: '获赞之星 Top 榜',
+    lbTopGivers: '最暖心伯乐榜',
+    lbTopGiversDesc: '最善于发现与肯定身边伙伴的同事',
+    lbValueDist: '企业价值观分布',
+    lbTotalSummary: '统计周期内共 {posts} 条赞赏，累计流转 {points} 积分',
+    lbKudosCount: '{n} 次赞赏',
+    lbGiveCount: '送出 {n} 次',
+    lbPtsUnit: '积分',
+    lbEmpty: '当前筛选条件下暂无榜单数据',
+
+    // Welfare Mall
+    mallBalanceBanner: '当前可用已获积分余额',
+    mallGoLedger: '查看收支账本',
+    mallAddReward: '上架奖品',
+    mallCatAll: '全部分类',
+    cat_leave: '休假特权',
+    cat_lifestyle: '茶歇生活',
+    cat_gear: '办公外设',
+    cat_experience: '专属体验',
+    cat_swag: '定制周边',
+    cat_learning: '成长学习',
+    stockLeft: '剩余库存 {n}',
+    stockOut: '已兑完',
+    redeemedTimes: '已兑 {n} 次',
+    redeemNow: '立即兑换',
+    pointsInsufficient: '积分不足',
+    redeemModalTitle: '确认兑换福利',
+    redeemQty: '兑换数量',
+    redeemTotalCost: '本次消耗已获积分',
+    redeemAfterBalance: '兑换后剩余积分',
+    redeemNoteLabel: '兑换备注 / 领取偏好',
+    redeemNotePlaceholder: '例如：咖啡口味、卫衣尺码、希望休假日期等（选填）',
+    redeemConfirmBtn: '确认消耗 {pts} 积分兑换',
+    redeemSuccessToast: '兑换成功！已提交行政/HR 待核销发放',
+    uploadImage: '上传封面图',
+    imageUploadedToast: '封面图已安全上传',
+    rewardModalCreate: '上架新福利奖品',
+    rewardModalEdit: '编辑福利奖品',
+    rewardTitleLabel: '奖品名称',
+    rewardDescLabel: '兑换说明',
+    rewardCategoryLabel: '福利分类',
+    rewardIconLabel: '图标样式',
+    rewardCostLabel: '所需积分',
+    rewardStockLabel: '库存数量',
+    rewardActiveLabel: '上架中（员工可见）',
+    rewardSavedToast: '福利奖品已保存',
+    rewardDeletedToast: '奖品已下架删除',
+
+    // Ledger & Admin Fulfillment & Settings
+    subTabMyLedger: '我的收支与兑换',
+    subTabFulfillment: '行政兑换核销台',
+    subTabCultureConfig: '文化规则与徽章',
+    myRedemptionsTitle: '我的福利兑换记录',
+    myLedgerTitle: '积分收支明细账本',
+    ledgerScopeMine: '仅看本人',
+    ledgerScopeAll: '全员流水',
+    kind_kudos_received: '收到同事赞赏',
+    kind_reaction_bonus_received: '文化墙加赞奖励',
+    kind_reward_redeemed: '福利商城兑换',
+    kind_redemption_refunded: '兑换取消退分',
+    status_all: '全部状态',
+    status_pending: '待核销发放',
+    status_fulfilled: '已核销发放',
+    status_cancelled: '已取消退分',
+    voucherCodeLabel: '核销 / 发券码',
+    adminNoteLabel: '行政备注',
+    userNoteLabel: '员工备注',
+    fulfillBtn: '核销发放',
+    rejectRefundBtn: '驳回并退分',
+    cancelSelfBtn: '撤销并退分',
+    fulfillModalTitle: '确认核销发放福利',
+    fulfillVoucherPlaceholder: '选填：电子券码、订单号或领取口令',
+    fulfillNotePlaceholder: '选填：领取地点、使用说明或发放备注',
+    fulfillSuccessToast: '已标记发放并通知员工',
+    cancelReasonTitle: '取消兑换并退还积分',
+    cancelReasonPlaceholder: '请输入取消或驳回原因（可选）',
+    cancelSuccessToast: '已取消兑换，积分与库存已原子退还',
+    noRedemptions: '暂无兑换记录',
+    noLedger: '暂无积分收支明细',
+
+    // Admin Culture Config
+    configAllowanceTitle: '每月默认赠予额度',
+    configAllowanceDesc: '每位成员每月可赠送给同事的总积分（次月自动重置不累计）',
+    configWallGroupTitle: '文化赞赏墙同步群',
+    configWallGroupDesc: '绑定群聊后，公开赞赏卡片将自动同步推送至该群',
+    pickGroupBtn: '原生选群',
+    clearGroupBtn: '解绑群聊',
+    groupNotBound: '尚未绑定同步群聊',
+    configSyncSwitch: '默认开启同步推群',
+    settingsSavedToast: '组织文化规则已更新',
+    badgesSectionTitle: '企业价值观徽章管理',
+    addBadgeBtn: '新增价值观',
+    badgeModalCreate: '新增价值观徽章',
+    badgeModalEdit: '编辑价值观徽章',
+    badgeNameLabel: '徽章名称（中文）',
+    badgeNameEnLabel: '英文名称',
+    badgeDescLabel: '价值观诠释',
+    badgeIconLabel: '矢量图标',
+    badgeColorLabel: '主题配色',
+    badgeSavedToast: '价值观徽章已保存',
+    badgeDeletedToast: '价值观徽章已删除',
+    deleteBadgeConfirm: '确认删除该价值观徽章？若已被赞赏记录引用将自动归档停用。',
+    deleteRewardConfirm: '确认删除该福利奖品？若已有兑换记录将自动下架归档。',
+    ptsUnit: '积分',
+  },
+  en: {
+    appTitle: 'Kudos & Culture',
+    tabWall: 'Culture Wall',
+    tabWallShort: 'Wall',
+    tabLeaderboard: 'Leaderboard',
+    tabLeaderboardShort: 'Ranks',
+    tabMall: 'Rewards Mall',
+    tabMallShort: 'Mall',
+    tabLedger: 'Ledger & HR',
+    tabLedgerShort: 'Ledger',
+    sendKudos: 'Send Kudos',
+    sendKudosShort: 'Kudos',
+    exportExcel: 'Export Excel',
+    exporting: 'Exporting...',
+    toastExported: 'Dual-sheet Excel report generated and downloading',
+
+    kpiMonthlyAllowance: 'Monthly Giving Allowance',
+    kpiMonthlyResetHint: 'Resets on the 1st, non-rolling',
+    kpiEarnedBalance: 'Earned Points Balance',
+    kpiEarnedHint: 'Never expires, redeemable for perks',
+    kpiTeamMonth: 'Team Kudos This Month',
+    kpiTeamPointsUnit: 'pts shared',
+    kpiPendingRedeem: 'Pending Redemptions',
+    kpiPendingHintAdmin: 'Awaiting HR / Admin fulfillment',
+    kpiPendingHintUser: 'Your pending perk requests',
+
+    searchWallPlaceholder: 'Search colleagues, stories, or values...',
+    allBadges: 'All Values',
+    mineOnly: 'Related to Me',
+    resetFilters: 'Reset',
+    emptyWallTitle: 'No recognition posts match your filter',
+    emptyWallDesc: 'Click "Send Kudos" to celebrate a colleague today.',
+    toColleagues: 'recognized',
+    eachPts: 'each',
+    bonusAdded: 'incl. bonus',
+    reaction_applause: 'Like',
+    reaction_salute: 'Salute',
+    reaction_cheer: 'Cheer',
+    addBonusBtn: '+5 Boost',
+    addBonusTooltip: 'Award +5 bonus pts per recipient from your monthly allowance',
+    addBonusSuccess: 'Boosted with +{n} bonus pts',
+    commentsTitle: 'Blessings',
+    commentPlaceholder: 'Add a note of appreciation...',
+    commentSend: 'Post',
+    commentEmpty: 'No replies yet. Be the first to cheer!',
+    markSeenBtn: 'Mark Read',
+    markedSeenToast: 'Unread kudos alerts cleared',
+
+    sendModalTitle: 'Send Value Recognition',
+    sendModalSubtitle: 'Celebrate great work — recipients receive an instant notification',
+    fieldRecipients: 'Colleagues',
+    selectRecipientsBtn: 'Select Colleagues',
+    addMoreRecipients: 'Add More',
+    recipientSelfBlocked: 'Self-kudos is not allowed; skipped yourself',
+    standaloneAddTip: 'Quick-add demo colleagues in standalone preview',
+    fieldBadge: 'Enterprise Value Badge',
+    fieldPointsEach: 'Points Per Person',
+    fieldCustomPoints: 'Custom',
+    fieldMessage: 'Recognition Story',
+    messagePlaceholder:
+      'Describe what stood out and how they embodied this value...',
+    fieldSyncWall: 'Broadcast card to team culture group',
+    syncWallGroupConfigured: 'Sync target: {group}',
+    syncWallGroupNotSet: 'Culture admins can bind a group in Ledger & HR -> Rules',
+    costPreview: 'Total cost: {total} pts (Remaining: {remaining} / {limit})',
+    costExceeded: 'Exceeds monthly allowance ({remaining} pts left)',
+    sendSubmitBtn: 'Send Kudos Now',
+    sending: 'Sending...',
+    kudosSentToast: 'Kudos sent! Total {total} pts shared',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    save: 'Save',
+    saving: 'Saving...',
+    close: 'Close',
+    delete: 'Delete',
+    edit: 'Edit',
+
+    period_month: 'This Month',
+    period_quarter: 'This Quarter',
+    period_year: 'This Year',
+    lbTopRecipients: 'Top Recognized Stars',
+    lbTopGivers: 'Top Culture Champions',
+    lbTopGiversDesc: 'Colleagues who cheer others on the most',
+    lbValueDist: 'Enterprise Value Distribution',
+    lbTotalSummary: '{posts} recognitions and {points} pts shared in this period',
+    lbKudosCount: '{n} times',
+    lbGiveCount: '{n} sent',
+    lbPtsUnit: 'pts',
+    lbEmpty: 'No leaderboard data for this selection',
+
+    mallBalanceBanner: 'Available Earned Points',
+    mallGoLedger: 'View Ledger',
+    mallAddReward: 'Add Reward',
+    mallCatAll: 'All Categories',
+    cat_leave: 'Paid Leave',
+    cat_lifestyle: 'Coffee & Treats',
+    cat_gear: 'Desk Gear',
+    cat_experience: 'Experiences',
+    cat_swag: 'Company Swag',
+    cat_learning: 'Learning Fund',
+    stockLeft: '{n} in stock',
+    stockOut: 'Out of stock',
+    redeemedTimes: '{n} redeemed',
+    redeemNow: 'Redeem',
+    pointsInsufficient: 'Not enough pts',
+    redeemModalTitle: 'Confirm Perk Redemption',
+    redeemQty: 'Quantity',
+    redeemTotalCost: 'Total Earned Points Cost',
+    redeemAfterBalance: 'Balance After',
+    redeemNoteLabel: 'Notes / Preferences',
+    redeemNotePlaceholder: 'E.g. coffee flavor, hoodie size, preferred leave date',
+    redeemConfirmBtn: 'Spend {pts} pts to Redeem',
+    redeemSuccessToast: 'Redeemed! Sent to HR/Admin for fulfillment',
+    uploadImage: 'Upload Cover',
+    imageUploadedToast: 'Cover image uploaded',
+    rewardModalCreate: 'Publish Welfare Reward',
+    rewardModalEdit: 'Edit Welfare Reward',
+    rewardTitleLabel: 'Reward Title',
+    rewardDescLabel: 'Description & Rules',
+    rewardCategoryLabel: 'Category',
+    rewardIconLabel: 'Icon',
+    rewardCostLabel: 'Points Cost',
+    rewardStockLabel: 'Stock Count',
+    rewardActiveLabel: 'Active (visible to employees)',
+    rewardSavedToast: 'Reward saved',
+    rewardDeletedToast: 'Reward removed',
+
+    subTabMyLedger: 'My Ledger & Orders',
+    subTabFulfillment: 'HR Fulfillment Desk',
+    subTabCultureConfig: 'Rules & Badges',
+    myRedemptionsTitle: 'My Welfare Redemptions',
+    myLedgerTitle: 'Points Transaction Ledger',
+    ledgerScopeMine: 'Mine Only',
+    ledgerScopeAll: 'All Staff',
+    kind_kudos_received: 'Kudos Received',
+    kind_reaction_bonus_received: 'Wall Boost Bonus',
+    kind_reward_redeemed: 'Perk Redeemed',
+    kind_redemption_refunded: 'Redemption Refunded',
+    status_all: 'All Statuses',
+    status_pending: 'Pending',
+    status_fulfilled: 'Fulfilled',
+    status_cancelled: 'Cancelled',
+    voucherCodeLabel: 'Voucher / Code',
+    adminNoteLabel: 'Admin Note',
+    userNoteLabel: 'Employee Note',
+    fulfillBtn: 'Fulfill',
+    rejectRefundBtn: 'Reject & Refund',
+    cancelSelfBtn: 'Cancel & Refund',
+    fulfillModalTitle: 'Mark Reward as Fulfilled',
+    fulfillVoucherPlaceholder: 'Optional: voucher code, tracking no., or pickup code',
+    fulfillNotePlaceholder: 'Optional: pickup instructions or HR remark',
+    fulfillSuccessToast: 'Marked fulfilled and employee notified',
+    cancelReasonTitle: 'Cancel & Refund Points',
+    cancelReasonPlaceholder: 'Optional reason for cancellation or rejection',
+    cancelSuccessToast: 'Cancelled — points and stock atomically refunded',
+    noRedemptions: 'No redemption records yet',
+    noLedger: 'No point transactions yet',
+
+    configAllowanceTitle: 'Monthly Giving Allowance',
+    configAllowanceDesc: 'Points each member can give per month (resets on the 1st)',
+    configWallGroupTitle: 'Culture Wall Sync Group',
+    configWallGroupDesc: 'Auto-post public recognition cards to a group chat',
+    pickGroupBtn: 'Select Group',
+    clearGroupBtn: 'Unbind',
+    groupNotBound: 'No sync group bound yet',
+    configSyncSwitch: 'Enable auto group broadcast by default',
+    settingsSavedToast: 'Culture settings saved',
+    badgesSectionTitle: 'Enterprise Value Badges',
+    addBadgeBtn: 'Add Value',
+    badgeModalCreate: 'Create Value Badge',
+    badgeModalEdit: 'Edit Value Badge',
+    badgeNameLabel: 'Badge Name (ZH)',
+    badgeNameEnLabel: 'Badge Name (EN)',
+    badgeDescLabel: 'Description',
+    badgeIconLabel: 'Lucide Icon',
+    badgeColorLabel: 'Color Palette',
+    badgeSavedToast: 'Value badge saved',
+    badgeDeletedToast: 'Value badge deleted',
+    deleteBadgeConfirm: 'Delete this value badge? Badges referenced by posts will be archived.',
+    deleteRewardConfirm: 'Delete this reward? Items with orders will be archived.',
+    ptsUnit: 'pts',
+  },
+} as const
+
+export type MessageKey = keyof typeof messages.zh
+
+export function normalizeLocale(raw?: string | null): AppLocale {
+  if (!raw) return 'zh'
+  return raw.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+}
+
+function readInitialLocale(): AppLocale {
+  if (typeof window === 'undefined') return 'zh'
+  const qp = new URLSearchParams(window.location.search).get('lang')
+  if (qp) return normalizeLocale(qp)
+  return normalizeLocale(navigator.language)
+}
+
+let currentLocale: AppLocale = readInitialLocale()
+const listeners = new Set<() => void>()
+
+export function getAppLocale(): AppLocale {
+  return currentLocale
+}
+
+export function setAppLocale(next: AppLocale): void {
+  if (next === currentLocale) return
+  currentLocale = next
+  for (const fn of listeners) fn()
+}
+
+export function translate(
+  key: MessageKey,
+  params?: Record<string, string | number>,
+  locale: AppLocale = currentLocale,
+): string {
+  const dict = messages[locale] ?? messages.zh
+  let text: string = dict[key] ?? messages.zh[key] ?? key
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      text = text.replaceAll(`{${k}}`, String(v))
+    }
+  }
+  return text
+}
+
+export function useLocale(): {
+  locale: AppLocale
+  t: (key: MessageKey, params?: Record<string, string | number>) => string
+} {
+  const [locale, setLocale] = useState<AppLocale>(currentLocale)
+  useEffect(() => {
+    const sync = () => setLocale(currentLocale)
+    listeners.add(sync)
+    return () => {
+      listeners.delete(sync)
+    }
+  }, [])
+  return {
+    locale,
+    t: (key, params) => translate(key, params, locale),
+  }
+}

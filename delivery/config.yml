@@ -1,0 +1,22 @@
+name:
+  en: Proof of Delivery
+  zh: 配送签收
+description:
+  en: End-to-end proof of delivery workspace covering route dispatch, CSV order import, driver large-touch single-stop execution, weak-network idempotent sync queue, strict quantity conservation & route closure gating, return handoff scanning, isolated A4/80mm thermal POD printing, and time-limited customer QR/embed sign-off.
+  zh: 面向调度、承运司机与文员复核的配送签收工作台，覆盖 CSV 订单导入与线路调度、司机大触控单站核货签收、弱网本地草稿与幂等防重队列、发运/签收/返仓/待裁损严格数量守恒与关单门禁、返仓扫码销账与退回 CSV 导出、单站隔离 A4/80mm 热敏回单打印及客户限时二维码/嵌入独立签收。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/delivery
+tags:
+  - 配送
+  - 签收
+  - 回单
+  - POD
+  - 物流履约
+  - 返仓销账
+  - delivery
+  - proof-of-delivery
+  - logistics
+categories:
+  - operations
+  - logistics

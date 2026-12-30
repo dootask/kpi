@@ -1,0 +1,24 @@
+services:
+  shopfloor:
+    image: "dootask/shopfloor:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SHOPFLOOR_ADMIN_USER_IDS=${SHOPFLOOR_ADMIN_USER_IDS}
+      - SHOPFLOOR_PLANNER_USER_IDS=${SHOPFLOOR_PLANNER_USER_IDS}
+      - SHOPFLOOR_LEAD_USER_IDS=${SHOPFLOOR_LEAD_USER_IDS}
+      - SHOPFLOOR_QA_USER_IDS=${SHOPFLOOR_QA_USER_IDS}
+      - SHOPFLOOR_OPERATOR_USER_IDS=${SHOPFLOOR_OPERATOR_USER_IDS}
+      - SHOPFLOOR_SKIP_SEED=${SHOPFLOOR_SKIP_SEED:-false}
+      - SHOPFLOOR_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-shopfloor}
+    volumes:
+      - shopfloor-data:/app/data
+
+volumes:
+  shopfloor-data:

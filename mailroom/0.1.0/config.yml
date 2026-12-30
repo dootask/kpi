@@ -1,0 +1,123 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/search
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: MAILROOM_ADMIN_USER_IDS
+    label:
+      en: Mailroom Administrators
+      zh: 收发室管理员
+    placeholder:
+      en: Select administrators who can configure sites, shelves, retention policies, and role bindings
+      zh: 选择可管理站点园区、货架模板、照片保留期与角色权限的管理员
+    description:
+      en: Leave empty to let workspace system administrators act as admins. Regular members can view their own parcels, rotate pickup codes, and submit outbound shipping requests.
+      zh: 留空时默认系统管理员担任收发室管理员；普通成员可查看本人包裹、轮换取件码、授权代领及发起寄件申请
+    type: user_select
+  - name: MAILROOM_SUPERVISOR_USER_IDS
+    label:
+      en: Site Supervisors
+      zh: 站点主管
+    placeholder:
+      en: Select site supervisors authorized to witness mispickup returns and review inventory discrepancies
+      zh: 选择负责处理错领纠纷、见证实物归还重发凭据及盘点复核的主管
+    description:
+      en: Can also be configured per site inside the app under Settings & Roles.
+      zh: 也可在应用内「站点与权限」中按园区细化配置
+    type: user_select
+  - name: MAILROOM_DEFAULT_TIMEZONE
+    label:
+      en: Default Site Timezone
+      zh: 默认站点时区
+    placeholder:
+      en: Asia/Shanghai
+      zh: Asia/Shanghai
+    description:
+      en: IANA timezone used for overdue reminders, photo retention, and shift handovers.
+      zh: 用于滞留提醒、面单照片保留期计算与班次交接的 IANA 时区
+    type: text
+    default: "Asia/Shanghai"
+  - name: MAILROOM_PHOTO_RETENTION_DAYS
+    label:
+      en: Default Waybill Photo Retention (Days)
+      zh: 默认面单/破损照片保留天数
+    placeholder:
+      en: "7"
+      zh: "7"
+    description:
+      en: Days to retain waybill/damage photos before automated cleanup (dispute-frozen parcels are preserved).
+      zh: 到期后自动清理未冻结包裹的照片文件（默认 7 天，争议冻结包裹自动豁免）
+    type: text
+    default: "7"
+  - name: MAILROOM_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when no sites exist.
+      zh: 仅在首次启动且尚无站点数据时生效
+    type: select
+    options:
+      - label:
+          en: Create two sample campuses (HQ & R&D), shelves, multi-unit parcels, outbound requests, and shift count
+          zh: 创建双园区示例站点（总部与研发园）、标准/冷藏/贵重货架、多件子包裹、寄件台账与盘点演示数据
+        value: "false"
+      - label:
+          en: Start with one baseline site and standard shelves only
+          zh: 仅初始化一个基础站点与默认货架，不创建演示包裹
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Mailroom
+      zh: 收发室
+    url: "apps/mailroom/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: mailroom
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: mailroom
+    name:
+      en: Mailroom
+      zh: 收发室
+    endpoint: apps/mailroom/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100

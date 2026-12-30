@@ -1,0 +1,21 @@
+services:
+  content-cal:
+    image: "dootask/content-cal:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CONTENT_CAL_ADMIN_USER_IDS=${CONTENT_CAL_ADMIN_USER_IDS}
+      - CONTENT_CAL_REMIND_INTERVAL_MIN=${CONTENT_CAL_REMIND_INTERVAL_MIN:-30}
+      - CONTENT_CAL_SKIP_SEED=${CONTENT_CAL_SKIP_SEED:-false}
+      - CONTENT_CAL_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-content-cal}
+    volumes:
+      - content-cal-data:/app/data
+
+volumes:
+  content-cal-data:

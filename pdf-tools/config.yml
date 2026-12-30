@@ -1,0 +1,21 @@
+name:
+  en: PDF Tools
+  zh: PDF 工具箱
+description:
+  en: "Privacy-first PDF workbench: local zero-upload page organizing, merge/split, watermarks, handwritten/stamp e-signatures, auto headers/footers, text extraction, irreversible redaction, metadata scrubbing, batch ZIP processing, plus server-side AES-256 encryption, optimization, and compliance inspection."
+  zh: "隐私优先的 PDF 一站式工具箱：页面编排、合并拆分、中文字体/图片水印、电子签章、页眉页脚与页码、文本提取、不可逆黑框涂黑脱敏、元信息清理与批量 ZIP 处理全部本地零上传，服务端增强支持 AES-256 加密解密、体积优化压缩与合规体检。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/pdf-tools
+tags:
+  - PDF
+  - 文档处理
+  - 水印
+  - 电子签章
+  - 涂黑脱敏
+  - 加密压缩
+  - pdf-tools
+  - document
+categories:
+  - document
+  - collaboration

@@ -1,0 +1,363 @@
+openapi: 3.0.3
+info:
+  title: 服务巡检与状态页 Uptime
+  version: "0.1.2"
+  description: >-
+    DooTask「服务巡检与状态页（uptime）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    架构：100% MoonBit 1.0 Native 单二进制后端（含 OpenSSL TLS 证书检测 C FFI + SQLite WAL）+ React 19 Vite SPA 前端。
+    鉴权说明：内部接口使用 `Authorization: Bearer <appToken>`，公开状态页、Logo 与心跳上报走 `/api/public/*`，60s 一次性下载走 `/api/downloads/*`。
+
+servers:
+  - url: http://uptime:3000
+    description: 容器内部服务地址（由 0.1.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 当前用户身份与健康检查
+  - name: monitors
+    description: 监控项管理、立即探测与 Heartbeat 推入
+  - name: incidents
+    description: 故障事件与计划维护通告
+  - name: status-pages
+    description: 公开状态页与告警策略配置
+  - name: exports
+    description: 月度 SLA Excel (.xlsx) / CSV 报表导出与一次性短链
+
+paths:
+  /apps/uptime/api/health:
+    get:
+      operationId: health-check
+      summary: 服务健康检查（免登录）
+      tags: [identity]
+      responses:
+        "200":
+          description: 服务健康状态与 MoonBit Native 引擎版本
+
+  /apps/uptime/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、管理员角色与未解决故障数
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与配置状态
+
+  /apps/uptime/api/monitors:
+    get:
+      operationId: list-monitors
+      summary: 查询监控项列表、KPI 汇总与近 30 次心跳状态
+      tags: [monitors]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, up, degraded, down, paused, pending]
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [all, http, tcp, dns, heartbeat]
+        - name: group
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 监控项列表与顶部 KPI
+    post:
+      operationId: create-monitor
+      summary: 新建监控项（HTTP/HTTPS、TCP、DNS 或 Heartbeat）
+      tags: [monitors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, target]
+              properties:
+                name:
+                  type: string
+                groupName:
+                  type: string
+                type:
+                  type: string
+                  enum: [http, tcp, dns, heartbeat]
+                target:
+                  type: string
+                intervalSec:
+                  type: integer
+                  enum: [60, 180, 300, 600]
+                timeoutMs:
+                  type: integer
+                retryThreshold:
+                  type: integer
+      responses:
+        "201":
+          description: 新建的监控项
+
+  /apps/uptime/api/monitors/{id}:
+    get:
+      operationId: get-monitor
+      summary: 获取监控项详情、响应时间序列与巡检日志
+      tags: [monitors]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 监控项详情与巡检记录
+    patch:
+      operationId: update-monitor
+      summary: 更新监控项配置或暂停/恢复巡检
+      tags: [monitors]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: 更新后的监控项
+    delete:
+      operationId: delete-monitor
+      summary: 删除监控项
+      tags: [monitors]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /apps/uptime/api/monitors/{id}/probe:
+    post:
+      operationId: probe-monitor
+      summary: 手动触发立即探测（含 OpenSSL HTTPS 证书剩余天数检测）
+      tags: [monitors]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 探测结果与更新后的监控项
+
+  /apps/uptime/api/public/heartbeat/{token}:
+    get:
+      operationId: push-heartbeat-get
+      summary: Heartbeat 心跳推入上报（免登录 GET，同时兼容 /api/public/push/{token}）
+      tags: [monitors]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [up, degraded, down]
+        - name: ping
+          in: query
+          schema:
+            type: integer
+        - name: msg
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 心跳记录成功并触发超时故障自动恢复
+    post:
+      operationId: push-heartbeat-post
+      summary: Heartbeat 心跳推入上报（免登录 POST，同时兼容 /api/public/push/{token}）
+      tags: [monitors]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 心跳记录成功并触发超时故障自动恢复
+
+  /apps/uptime/api/incidents:
+    get:
+      operationId: list-incidents
+      summary: 查询故障事件与计划维护列表
+      tags: [incidents]
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [all, incident, maintenance]
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 故障与维护列表
+    post:
+      operationId: create-incident
+      summary: 发布人工故障通告或计划维护窗口
+      tags: [incidents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, kind]
+              properties:
+                title:
+                  type: string
+                kind:
+                  type: string
+                  enum: [incident, maintenance]
+                severity:
+                  type: string
+                  enum: [minor, major, critical, maintenance]
+                monitorId:
+                  type: string
+                summary:
+                  type: string
+      responses:
+        "201":
+          description: 新建的事件
+
+  /apps/uptime/api/incidents/{id}/updates:
+    post:
+      operationId: add-incident-update
+      summary: 追加故障/维护时间线进度更新
+      tags: [incidents]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, message]
+              properties:
+                status:
+                  type: string
+                message:
+                  type: string
+      responses:
+        "201":
+          description: 更新后的事件与时间线
+
+  /apps/uptime/api/status-pages:
+    get:
+      operationId: list-status-pages
+      summary: 查询公开状态页配置列表
+      tags: [status-pages]
+      responses:
+        "200":
+          description: 状态页列表
+
+  /apps/uptime/api/settings/test-alert:
+    post:
+      operationId: test-alert
+      summary: 发送测试告警卡片到当前用户 DooTask 私聊
+      tags: [status-pages]
+      responses:
+        "200":
+          description: 发送结果
+
+  /apps/uptime/api/exports:
+    post:
+      operationId: create-export-shortlink
+      summary: 提交前端 SheetJS 生成的 Base64 Excel (.xlsx) 文件换取 60 秒一次性下载短链
+      tags: [exports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 60 秒一次性短链下载信息（二次 GET 返回 404）
+
+  /apps/uptime/api/exports/sla-data:
+    get:
+      operationId: get-sla-export-data
+      summary: 获取指定日期区间内的 SLA 汇总与故障事件明细（供前端 SheetJS 构造双工作表 .xlsx）
+      tags: [exports]
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: SLA 汇总与故障明细 JSON
+
+  /apps/uptime/api/exports/sla:
+    post:
+      operationId: export-sla-report
+      summary: 生成月度 SLA 可用率 CSV 或 Base64 Excel (.xlsx) 报表 60 秒一次性短时下载链接
+      tags: [exports]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startDate:
+                  type: string
+                endDate:
+                  type: string
+                format:
+                  type: string
+                  enum: [xlsx, csv, json]
+                contentBase64:
+                  type: string
+      responses:
+        "200":
+          description: 60 秒一次性短链下载信息

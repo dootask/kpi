@@ -1,0 +1,20 @@
+services:
+  events:
+    image: "dootask/events:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - EVENTS_ADMIN_USER_IDS=${EVENTS_ADMIN_USER_IDS}
+      - EVENTS_SKIP_SEED=${EVENTS_SKIP_SEED:-false}
+      - EVENTS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-events}
+    volumes:
+      - events-data:/app/data
+
+volumes:
+  events-data:

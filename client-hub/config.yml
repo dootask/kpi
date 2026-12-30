@@ -1,0 +1,22 @@
+name:
+  en: Client Hub
+  zh: 客户门户
+description:
+  en: Dedicated login-free encrypted client portals for project delivery, milestone sign-off, shared deliverable packages with download audits, progress updates, and two-way messaging.
+  zh: 为外包、设计与咨询交付团队打造专属免登录加密客户门户，支持里程碑在线签字验收、交付文件包下载审计、进度动态发布、双向留言与网站嵌入。
+author: kuaifan
+website: https://client-hub.app/
+github: https://github.com/dootask/plugins/tree/main/client-hub
+tags:
+  - 客户门户
+  - 项目交付
+  - 在线验收
+  - 文件交付
+  - 客户协作
+  - 进度同步
+  - client-portal
+  - milestones
+  - deliverables
+categories:
+  - customer
+  - project

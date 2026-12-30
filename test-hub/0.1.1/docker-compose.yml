@@ -1,0 +1,20 @@
+services:
+  test-hub:
+    image: "dootask/test-hub:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - TESTHUB_ADMINS=${TESTHUB_ADMINS}
+      - TESTHUB_SKIP_SEED=${TESTHUB_SKIP_SEED:-false}
+      - TESTHUB_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-test-hub}
+    volumes:
+      - test-hub-data:/app/data
+
+volumes:
+  test-hub-data:

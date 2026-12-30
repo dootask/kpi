@@ -1,0 +1,21 @@
+services:
+  api-lab:
+    image: "dootask/api-lab:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - API_LAB_ADMIN_USER_IDS=${API_LAB_ADMIN_USER_IDS}
+      - API_LAB_MOCK_PUBLISHERS=${API_LAB_MOCK_PUBLISHERS}
+      - API_LAB_SKIP_SEED=${API_LAB_SKIP_SEED:-false}
+      - API_LAB_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-api-lab}
+    volumes:
+      - api-lab-data:/app/data
+
+volumes:
+  api-lab-data:

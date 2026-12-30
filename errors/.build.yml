@@ -1,0 +1,3 @@
+image: dootask/errors
+context: src
+dockerfile: src/Dockerfile

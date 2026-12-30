@@ -1,0 +1,22 @@
+name:
+  en: Shop Floor
+  zh: 车间报工
+description:
+  en: Production shop floor reporting workspace covering versioned serial process routing, work order release and lot splitting, glove-friendly barcode/QR scanning and reporting, strict per-operation quantity conservation, rework sub-lot lineage, downstream-guarded red-ink reversals, offline per-operator sync isolation, shift FPY analytics, A4 traveler printing, and read-only display board embedding.
+  zh: 面向计划、班组长、操作员与质检的车间报工工作台，覆盖版本化串行工艺路线、生产单下达与拆批、戴手套大按键扫码报工、每工序严格数量守恒与末工序净完工计产、返工独立子批谱系、下游已接收红冲保护、按操作人隔离的弱网待同步队列、班报与首过率分析、A4 流转卡打印及只读车间看板嵌入。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/shopfloor
+tags:
+  - 车间报工
+  - 生产执行
+  - 工序流转
+  - 质量返工
+  - 在制看板
+  - shopfloor
+  - manufacturing
+  - mes
+  - wip
+categories:
+  - operations
+  - manufacturing

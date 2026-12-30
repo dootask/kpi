@@ -1,0 +1,23 @@
+services:
+  foodcost:
+    image: "dootask/foodcost:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - FOODCOST_ADMIN_USER_IDS=${FOODCOST_ADMIN_USER_IDS}
+      - FOODCOST_CHEF_USER_IDS=${FOODCOST_CHEF_USER_IDS}
+      - FOODCOST_COST_USER_IDS=${FOODCOST_COST_USER_IDS}
+      - FOODCOST_REVIEWER_USER_IDS=${FOODCOST_REVIEWER_USER_IDS}
+      - FOODCOST_SKIP_SEED=${FOODCOST_SKIP_SEED:-false}
+      - FOODCOST_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-foodcost}
+    volumes:
+      - foodcost-data:/app/data
+
+volumes:
+  foodcost-data:

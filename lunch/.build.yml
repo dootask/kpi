@@ -1,0 +1,3 @@
+image: dootask/lunch
+context: src
+dockerfile: src/Dockerfile

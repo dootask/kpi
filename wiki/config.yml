@@ -1,0 +1,26 @@
+name:
+  en: Wiki & Help Center
+  zh: 团队知识库与帮助中心
+description:
+  en: Keep team docs in page trees, roll back edits, and publish public help centers while drafts stay private.
+  zh: 树形目录管文档，改动可对比回滚，挑出空间做公开帮助中心，草稿绝不外泄。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/wiki
+tags:
+  - 知识库
+  - 帮助中心
+  - 文档
+  - wiki
+  - SOP
+categories:
+  - document
+
+search:
+  - key: docs
+    name:
+      zh: 团队知识库
+      en: Wiki
+    endpoint: apps/wiki/api/unified-search
+    menu_key: home
+    order: 100

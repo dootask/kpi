@@ -1,0 +1,20 @@
+name:
+  en: Quotes & Statements
+  zh: 客户报价单与对账确认
+description:
+  en: Quote or bill from your catalog, compare revision deltas, and let clients e-sign by link.
+  zh: 选品出报价和对账单，改价自动留版本比差价，客户扫码手写签字锁版。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/quotes
+tags:
+  - 报价单
+  - 对账单
+  - 商务
+  - 电子签名
+  - quotes
+  - cpq
+  - invoice
+categories:
+  - customer
+  - finance

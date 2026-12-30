@@ -1,0 +1,11 @@
+.git
+.github
+.next
+node_modules
+dist
+docs
+dootask-plugin
+server/db
+server/public
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,3 @@
+image: dootask/samples
+context: src
+dockerfile: src/Dockerfile

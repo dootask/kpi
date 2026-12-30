@@ -1,0 +1,22 @@
+name:
+  en: Class Scheduling
+  zh: 教务排课
+description:
+  en: Academic scheduling, multi-campus conflict prevention with travel buffers, minute-precision hour packages, attendance settlement, leave/makeup anti-double-charge, and guardian-scoped privacy workbench.
+  zh: 面向教务主管、排课员、授课老师与授权监护人的教务排课与课时核算工作台，覆盖校区教室与教师资质管理、半开区间与跨校区交通缓冲冲突拦截、分钟制课时账本、点名消课与待结算重试、请假补课防双扣及最小权限隐私隔离。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/classes
+tags:
+  - 教务排课
+  - 课程表
+  - 点名消课
+  - 课时管理
+  - 请假补课
+  - class-scheduling
+  - academic
+  - attendance
+  - hour-ledger
+categories:
+  - education
+  - productivity

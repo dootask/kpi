@@ -1,0 +1,117 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: PAPERLESS_ADMIN_USER_IDS
+    label:
+      en: Vault Administrators & Chief Archivists
+      zh: 档案库管理员 / 首席档案员
+    placeholder:
+      en: Select members who manage fonds, templates, roles, retention holds, and destruction approvals
+      zh: 选择负责卷宗配置、模板、密级授权、保留冻结与销毁核准的成员
+    description:
+      en: Leave empty to let system administrators manage vault settings. Restart the app after changing.
+      zh: 留空时默认系统管理员为档案管理员；修改后需重启应用生效
+    type: user_select
+  - name: PAPERLESS_MAX_FILE_MB
+    label:
+      en: Maximum Single File Size (MB)
+      zh: 单文件上传上限（MB）
+    description:
+      en: Maximum size allowed per uploaded certificate scan or archive file (default 20 MB).
+      zh: 单个扫描件或归档文件允许的最大体积（默认 20 MB）
+    type: select
+    options:
+      - label:
+          en: 10 MB
+          zh: 10 MB
+        value: "10"
+      - label:
+          en: 20 MB (Recommended)
+          zh: 20 MB（推荐）
+        value: "20"
+      - label:
+          en: 50 MB
+          zh: 50 MB
+        value: "50"
+    default: "20"
+  - name: PAPERLESS_QUOTA_MB
+    label:
+      en: Workspace Storage Quota (MB)
+      zh: 工作区存储配额（MB）
+    description:
+      en: Warns at 80% utilization and blocks new uploads at 100% while keeping read & export available.
+      zh: 达到 80% 时预警，满额时拦截新上传但保留查阅与导出
+    type: select
+    options:
+      - label:
+          en: 512 MB
+          zh: 512 MB
+        value: "512"
+      - label:
+          en: 2048 MB (2 GB, Recommended)
+          zh: 2048 MB（2 GB，推荐）
+        value: "2048"
+      - label:
+          en: 10240 MB (10 GB)
+          zh: 10240 MB（10 GB）
+        value: "10240"
+    default: "2048"
+  - name: PAPERLESS_SKIP_SEED
+    label:
+      en: Sample Vault Workspace
+      zh: 预置示范卷宗与票证数据
+    description:
+      en: Only takes effect on first startup when no fonds exist.
+      zh: 仅在首次启动且尚无卷宗数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample legal entities, licenses, multi-page OCR queue, loans, holds, and bundle
+          zh: 创建示范法人卷宗、营业执照与资质档案、待补录扫描件、借阅与保留冻结示例
+        value: "false"
+      - label:
+          en: Start with empty vault
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Document Vault
+      zh: 票证归档
+    url: "apps/paperless/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: paperless
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: documents
+    name:
+      en: Document Vault
+      zh: 票证归档
+    endpoint: apps/paperless/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 92

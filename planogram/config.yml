@@ -1,0 +1,22 @@
+name:
+  en: Planogram & Store Audit
+  zh: 陈列巡店
+description:
+  en: "Retail planogram and store display audit workspace: millimeter-accurate store fixture, shelf, and slot modeling, versioned planogram design with facing capacity and adjacency validation, non-overlapping store assignments, mobile store visits with local offline photo queue and EXIF-stripped thumbnails, emergency withdrawal conflict protection, issue remediation with independent supervisor verification, and dual raw/post-fix compliance analytics."
+  zh: "连锁零售陈列标准与到店巡检工作台：支持门店/区域/货架/层板/槽位毫米级建模、版本化陈列方案与排面宽度容量校验、同店同货架防重叠窗口分配、巡店逐槽拍照取证（本地弱网草稿、EXIF 剥离衍生缩略图、框选标注与紧急撤版 409 冲突保护）、异常整改与独立督导复验，以及原始/整改后分列的区域合规率看板。"
+author: kuaifan
+website: https://workspace.local/
+github: https://github.com/dootask/plugins/tree/main/planogram
+tags:
+  - 陈列巡店
+  - 货架图
+  - 排面管理
+  - 门店督导
+  - 整改复验
+  - planogram
+  - retail
+  - merchandising
+  - store-audit
+categories:
+  - operations
+  - productivity

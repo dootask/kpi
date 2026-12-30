@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>MCP 使用指南</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236366f1'/%3E%3Cpath d='M34.1 13.7c-.85.16-1.64.56-2.27 1.16L12.38 33.53a1.73 1.73 0 0 1-2.56.02 1.73 1.73 0 0 1-.02-2.41l19.46-18.68c.74-.71 2.23-1.8 4.23-2.13 2.14-.35 4.56.23 6.86 2.44 2.16 2.07 2.5 4.41 2.22 6.29 2.43-.36 4.88.45 6.61 2.19 2.34 2.24 2.93 4.55 2.55 6.58-.35 1.91-1.52 3.31-2.23 3.99L32.31 48.32l4.64 4.46a1.73 1.73 0 0 1-.02 2.42 1.73 1.73 0 0 1-2.55-.02l-5.89-5.65a1.73 1.73 0 0 1 0-2.4l18.44-17.7a4.1 4.1 0 0 0 1.25-2.19c.16-.84.03-2.06-1.57-3.59-1.41-1.35-2.83-1.39-3.99-1.11-.71.18-1.38.47-2 .86l-.05.03-15.27 14.66a1.73 1.73 0 0 1-2.55.02 1.73 1.73 0 0 1-.02-2.41l15.25-14.64.02-.03a4.6 4.6 0 0 0 .9-1.98c.3-1.18.24-2.56-1.13-3.88-1.54-1.48-2.79-1.6-3.67-1.46Z' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var isEmbed = sp.get('embed') === '1' || sp.get('embed') === 'true';
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'mcp-embed');
+          root.classList.add(resolved);
+          root.setAttribute('data-theme', resolved);
+          root.style.colorScheme = resolved;
+          if (isEmbed) {
+            root.classList.add('mcp-embed');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      html:not(.mcp-embed) {
+        background-color: #f2f3f5;
+      }
+      html.dark:not(.mcp-embed),
+      html[data-theme='dark']:not(.mcp-embed) {
+        background-color: #0f0f11;
+      }
+      html.mcp-embed,
+      html.mcp-embed body {
+        background: transparent !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,376 @@
+{
+  "version": "1.0",
+  "description": "Cross-language golden evaluation test suite shared between Go and TypeScript engines.",
+  "now": "2026-12-29T10:00:00Z",
+  "snapshot": {
+    "envKey": "prod",
+    "version": 42,
+    "generatedAt": "2026-12-29T09:59:00Z",
+    "segments": {
+      "beta_testers": {
+        "key": "beta_testers",
+        "name": "Beta Testers",
+        "matchMode": "all",
+        "conditions": [
+          { "attribute": "plan", "operator": "in", "values": ["pro", "enterprise"] },
+          { "attribute": "orders_count", "operator": "gte", "values": ["10"] }
+        ],
+        "includedSubjects": ["vip-force-in"],
+        "excludedSubjects": ["vip-force-out"]
+      },
+      "internal_qa": {
+        "key": "internal_qa",
+        "name": "Internal QA",
+        "matchMode": "any",
+        "conditions": [
+          { "attribute": "email", "operator": "ends_with", "values": ["@internal.example"] },
+          { "attribute": "role", "operator": "eq", "values": ["qa"] }
+        ]
+      }
+    },
+    "flags": {
+      "base_order_v2": {
+        "key": "base_order_v2",
+        "type": "boolean",
+        "enabled": true,
+        "killSwitch": false,
+        "defaultVariant": "false",
+        "offVariant": "false",
+        "variants": [
+          { "key": "true", "value": true },
+          { "key": "false", "value": false }
+        ],
+        "rules": [
+          {
+            "id": "r_base_on",
+            "name": "Enabled for active regions",
+            "enabled": true,
+            "conditions": [
+              { "attribute": "region", "operator": "in", "values": ["cn", "us", "eu"] }
+            ],
+            "serveVariant": "true"
+          }
+        ],
+        "revision": 3,
+        "status": "active"
+      },
+      "checkout_new_ui": {
+        "key": "checkout_new_ui",
+        "type": "boolean",
+        "enabled": true,
+        "killSwitch": false,
+        "defaultVariant": "false",
+        "offVariant": "false",
+        "variants": [
+          { "key": "true", "value": true },
+          { "key": "false", "value": false }
+        ],
+        "prerequisites": [
+          { "flagKey": "base_order_v2", "requiredVariant": "true" }
+        ],
+        "excludedSubjects": ["user-excluded-01", "user-alpha-01-blocked"],
+        "rules": [
+          {
+            "id": "r_disabled",
+            "name": "Disabled rule",
+            "enabled": false,
+            "whitelistSubjects": ["user-beta-02"],
+            "serveVariant": "true"
+          },
+          {
+            "id": "r_window_expired",
+            "name": "Expired campaign window",
+            "enabled": true,
+            "startAt": "2026-12-01T00:00:00Z",
+            "endAt": "2026-12-15T00:00:00Z",
+            "serveVariant": "true"
+          },
+          {
+            "id": "r_whitelist",
+            "name": "QA Whitelist",
+            "enabled": true,
+            "whitelistSubjects": ["user-whitelist-99"],
+            "serveVariant": "true"
+          },
+          {
+            "id": "r_segment",
+            "name": "Beta Segment",
+            "enabled": true,
+            "segmentKeys": ["beta_testers"],
+            "serveVariant": "true"
+          },
+          {
+            "id": "r_pct_20",
+            "name": "20% Stable Rollout",
+            "enabled": true,
+            "startAt": "2026-12-20T00:00:00Z",
+            "endAt": "2027-01-20T00:00:00Z",
+            "percentage": 20,
+            "serveVariant": "true"
+          }
+        ],
+        "revision": 7,
+        "status": "active"
+      },
+      "checkout_strict_boundary": {
+        "key": "checkout_new_ui",
+        "type": "boolean",
+        "enabled": true,
+        "killSwitch": false,
+        "defaultVariant": "false",
+        "offVariant": "false",
+        "variants": [
+          { "key": "true", "value": true },
+          { "key": "false", "value": false }
+        ],
+        "rules": [
+          {
+            "id": "r_exact_eq",
+            "name": "Exact bucket 110 equals 1.10% threshold (must miss)",
+            "enabled": true,
+            "percentage": 1.10,
+            "serveVariant": "true"
+          },
+          {
+            "id": "r_strict_lt",
+            "name": "1.11% threshold 111 strictly greater than 110 (must hit)",
+            "enabled": true,
+            "percentage": 1.11,
+            "serveVariant": "true"
+          }
+        ],
+        "revision": 1,
+        "status": "active"
+      },
+      "killed_flag": {
+        "key": "killed_flag",
+        "type": "boolean",
+        "enabled": true,
+        "killSwitch": true,
+        "defaultVariant": "true",
+        "offVariant": "false",
+        "variants": [
+          { "key": "true", "value": true },
+          { "key": "false", "value": false }
+        ],
+        "rules": [
+          {
+            "id": "r_all",
+            "name": "All users",
+            "enabled": true,
+            "serveVariant": "true"
+          }
+        ],
+        "revision": 9,
+        "status": "killed"
+      },
+      "disabled_flag": {
+        "key": "disabled_flag",
+        "type": "boolean",
+        "enabled": false,
+        "killSwitch": false,
+        "defaultVariant": "true",
+        "offVariant": "false",
+        "variants": [
+          { "key": "true", "value": true },
+          { "key": "false", "value": false }
+        ],
+        "revision": 2,
+        "status": "paused"
+      },
+      "pricing_tier_experiment": {
+        "key": "pricing_tier_experiment",
+        "type": "multivariate",
+        "enabled": true,
+        "killSwitch": false,
+        "defaultVariant": "control",
+        "offVariant": "control",
+        "variants": [
+          { "key": "control", "value": "standard" },
+          { "key": "tier_b", "value": "bundle_discount" },
+          { "key": "tier_c", "value": "dynamic_tiered" }
+        ],
+        "rules": [
+          {
+            "id": "r_exp_split",
+            "name": "50% Traffic Weighted Split",
+            "enabled": true,
+            "percentage": 50,
+            "variantWeights": [
+              { "variantKey": "control", "weight": 50 },
+              { "variantKey": "tier_b", "weight": 30 },
+              { "variantKey": "tier_c", "weight": 20 }
+            ]
+          }
+        ],
+        "revision": 5,
+        "status": "active"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "kill_switch_overrides_everything",
+      "flagKey": "killed_flag",
+      "subject": { "subjectKey": "user-alpha-01", "attributes": { "region": "cn" } },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "kill_switch"
+      }
+    },
+    {
+      "name": "disabled_flag_returns_off_variant",
+      "flagKey": "disabled_flag",
+      "subject": { "subjectKey": "user-alpha-01" },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "flag_disabled"
+      }
+    },
+    {
+      "name": "prerequisite_failed_blocks_even_whitelist",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "user-whitelist-99", "attributes": { "region": "jp" } },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "prerequisite_failed",
+        "failedPrereq": "base_order_v2"
+      }
+    },
+    {
+      "name": "explicit_exclude_overrides_rules_when_prereq_met",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "user-excluded-01", "attributes": { "region": "cn", "plan": "enterprise", "orders_count": 50 } },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "explicit_exclude"
+      }
+    },
+    {
+      "name": "whitelist_rule_matches_after_disabled_and_expired_rules",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "user-whitelist-99", "attributes": { "region": "cn" } },
+      "expected": {
+        "variantKey": "true",
+        "value": true,
+        "reason": "rule_match",
+        "matchedRuleId": "r_whitelist"
+      }
+    },
+    {
+      "name": "segment_match_all_conditions_and_numeric_gte",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "user-beta-02", "attributes": { "region": "us", "plan": "pro", "orders_count": 12 } },
+      "expected": {
+        "variantKey": "true",
+        "value": true,
+        "reason": "rule_match",
+        "matchedRuleId": "r_segment"
+      }
+    },
+    {
+      "name": "segment_excluded_subject_misses_segment_and_misses_20_pct",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "vip-force-out", "attributes": { "region": "us", "plan": "enterprise", "orders_count": 99 } },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "default_value"
+      }
+    },
+    {
+      "name": "missing_attributes_safe_fallback_then_hits_stable_20_pct",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "user-epsilon-05", "attributes": { "region": "eu" } },
+      "expected": {
+        "variantKey": "true",
+        "value": true,
+        "reason": "rule_match",
+        "matchedRuleId": "r_pct_20",
+        "bucket": 1849
+      }
+    },
+    {
+      "name": "stable_20_pct_miss_returns_default",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "user-beta-02", "attributes": { "region": "cn" } },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "default_value"
+      }
+    },
+    {
+      "name": "missing_subject_key_never_randomly_hits_percentage_rule",
+      "flagKey": "checkout_new_ui",
+      "subject": { "subjectKey": "", "attributes": { "region": "cn" } },
+      "expected": {
+        "variantKey": "false",
+        "value": false,
+        "reason": "default_value"
+      }
+    },
+    {
+      "name": "strict_less_than_threshold_boundary_110_misses_1_10_hits_1_11",
+      "flagKey": "checkout_strict_boundary",
+      "subject": { "subjectKey": "user-alpha-01" },
+      "expected": {
+        "variantKey": "true",
+        "value": true,
+        "reason": "rule_match",
+        "matchedRuleId": "r_strict_lt",
+        "bucket": 110
+      }
+    },
+    {
+      "name": "multivariate_weighted_variant_tier_b",
+      "flagKey": "pricing_tier_experiment",
+      "subject": { "subjectKey": "merchant-202" },
+      "expected": {
+        "variantKey": "tier_b",
+        "value": "bundle_discount",
+        "reason": "rule_match",
+        "matchedRuleId": "r_exp_split",
+        "bucket": 1920,
+        "variantBucket": 7799
+      }
+    },
+    {
+      "name": "multivariate_weighted_variant_tier_c",
+      "flagKey": "pricing_tier_experiment",
+      "subject": { "subjectKey": "merchant-303" },
+      "expected": {
+        "variantKey": "tier_c",
+        "value": "dynamic_tiered",
+        "reason": "rule_match",
+        "matchedRuleId": "r_exp_split",
+        "bucket": 4235,
+        "variantBucket": 8883
+      }
+    },
+    {
+      "name": "multivariate_bucket_miss_over_50_pct_returns_default_control",
+      "flagKey": "pricing_tier_experiment",
+      "subject": { "subjectKey": "merchant-101" },
+      "expected": {
+        "variantKey": "control",
+        "value": "standard",
+        "reason": "default_value"
+      }
+    },
+    {
+      "name": "multivariate_missing_subject_key_falls_back_to_default",
+      "flagKey": "pricing_tier_experiment",
+      "subject": { "subjectKey": "" },
+      "expected": {
+        "variantKey": "control",
+        "value": "standard",
+        "reason": "default_value"
+      }
+    }
+  ]
+}

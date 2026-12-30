@@ -1,0 +1,471 @@
+openapi: 3.1.0
+info:
+  title: Subcontract Collaboration API
+  version: 0.1.0
+  description: >
+    Subcontract manufacturing collaboration API covering qualified vendors,
+    subcontract orders, controlled watermarked drawings, change request
+    re-confirmation, carton-level shipment & idempotent receiving with strict
+    quantity conservation, quality disposition feedback, restricted vendor
+    portal grants, and closed-order supplier scorecards.
+servers:
+  - url: /apps/subcontract/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Idempotency key for safe write retries. Same key + same payload replays original response; different payload returns 409.
+paths:
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Get current authenticated user and stackable subcontract roles
+      responses:
+        "200":
+          description: Current user profile and role permissions
+        "401":
+          description: Unauthorized
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get scoped subcontract operational KPIs and vendor scorecards
+      responses:
+        "200":
+          description: Dashboard summary
+  /vendors:
+    get:
+      operationId: listVendors
+      summary: List qualified subcontract vendors within caller scope
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, qualified, suspended, inactive]
+      responses:
+        "200":
+          description: Vendor list
+    post:
+      operationId: createVendor
+      summary: Register a new qualified subcontract vendor (admin/planner)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vendorCode, name]
+              properties:
+                vendorCode: { type: string }
+                name: { type: string }
+                factoryCode: { type: string }
+                factoryName: { type: string }
+                contactName: { type: string }
+                capabilities: { type: string }
+      responses:
+        "201":
+          description: Created vendor
+        "403":
+          description: Forbidden
+        "409":
+          description: Duplicate vendor code or idempotency conflict
+  /sub-orders:
+    get:
+      operationId: listSubOrders
+      summary: List subcontract orders with explicit scoped filters (orderNo, lotNo, status, vendorId)
+      parameters:
+        - name: orderNo
+          in: query
+          schema: { type: string }
+        - name: lotNo
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, draft, invited, confirmed, in_progress, partially_received, received, closed, on_hold, cancelled]
+        - name: vendorId
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Scoped list of subcontract orders
+    post:
+      operationId: createSubOrder
+      summary: Create a draft subcontract order with controlled drawing metadata and part lines
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vendorId, title, lines]
+              properties:
+                orderNo: { type: string }
+                vendorId: { type: string }
+                title: { type: string }
+                processType: { type: string }
+                drawingCode: { type: string }
+                drawingVersion: { type: string }
+                watermarkEnabled: { type: boolean, default: true }
+                qualityThreshold: { type: string }
+                packagingSpec: { type: string }
+                promisedDate: { type: string }
+                dueDate: { type: string }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    required: [partCode, partName, orderedQty]
+                    properties:
+                      partCode: { type: string }
+                      partName: { type: string }
+                      spec: { type: string }
+                      uomCode: { type: string }
+                      orderedQty: { type: integer }
+      responses:
+        "201":
+          description: Draft subcontract order created
+        "403":
+          description: Forbidden
+        "409":
+          description: Conflict
+  /sub-orders/{id}:
+    get:
+      operationId: getSubOrderDetail
+      summary: Get full detail of a subcontract order including lines, shipments, receipts, quality feedback, change requests, and audit events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Order detail
+        "403":
+          description: Vendor scope violation
+        "404":
+          description: Not found
+  /sub-orders/{id}/invite:
+    post:
+      operationId: inviteSubOrder
+      summary: Send collaboration invitation to the assigned vendor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version: { type: integer }
+                note: { type: string }
+      responses:
+        "200":
+          description: Order invited
+        "409":
+          description: Invalid state or version conflict
+  /sub-orders/{id}/confirm:
+    post:
+      operationId: confirmSubOrder
+      summary: Confirm order capacity/due date or re-confirm a pending drawing change request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version: { type: integer }
+                offeredQty: { type: integer }
+                promisedDate: { type: string }
+                priceNote: { type: string }
+                processCommitment: { type: string }
+      responses:
+        "200":
+          description: Order confirmed and revision frozen
+        "409":
+          description: Version conflict or invalid state
+  /sub-orders/{id}/change-requests:
+    post:
+      operationId: createChangeRequest
+      summary: Issue a formal drawing or specification change request requiring mandatory vendor re-confirmation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [summary]
+              properties:
+                changeType: { type: string, enum: [drawing_revision, qty_change, due_date, packaging] }
+                newDrawingVersion: { type: string }
+                summary: { type: string }
+                reason: { type: string }
+                version: { type: integer }
+      responses:
+        "201":
+          description: Change request created; shipping locked until re-confirmed
+  /shipments:
+    get:
+      operationId: listShipments
+      summary: List carton shipments within caller scope
+      parameters:
+        - name: subOrderId
+          in: query
+          schema: { type: string }
+        - name: lotNo
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Shipment list
+    post:
+      operationId: createShipment
+      summary: Create a carton shipment with unique box number and optional immediate dispatch
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subOrderId, boxNo, shippedQty]
+              properties:
+                subOrderId: { type: string }
+                subOrderLineId: { type: string }
+                boxNo: { type: string }
+                lotNo: { type: string }
+                shippedQty: { type: integer }
+                prodDate: { type: string }
+                trackingNo: { type: string }
+                carrier: { type: string }
+                autoDispatch: { type: boolean }
+      responses:
+        "201":
+          description: Shipment created
+        "409":
+          description: Duplicate box number, pending drawing reconfirmation, or exceeds remaining balance
+  /shipments/{id}/dispatch:
+    post:
+      operationId: dispatchShipment
+      summary: Dispatch a draft carton shipment and deduct remaining order balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trackingNo: { type: string }
+                carrier: { type: string }
+      responses:
+        "200":
+          description: Shipment dispatched
+        "409":
+          description: Already dispatched or pending drawing reconfirmation
+  /receipts:
+    get:
+      operationId: listReceipts
+      summary: List carton receipts and receiving exceptions
+      parameters:
+        - name: subOrderId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Receipt list
+    post:
+      operationId: createReceipt
+      summary: Book carton-level receipt with box uniqueness lock, idempotent replay, and strict quantity conservation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receivedOk, receivedNg, shortQty]
+              properties:
+                subOrderId: { type: string }
+                shipmentId: { type: string }
+                boxNo: { type: string }
+                receivedOk: { type: integer }
+                receivedNg: { type: integer }
+                shortQty: { type: integer }
+                exceptionType: { type: string, enum: ["", shortage, overage, mixed_lot, damaged_packaging] }
+                exceptionNote: { type: string }
+      responses:
+        "201":
+          description: Receipt booked
+        "200":
+          description: Idempotent replay of existing carton receipt
+        "409":
+          description: Box already booked with mismatched quantities
+  /receipts/{id}/exception:
+    post:
+      operationId: updateReceiptException
+      summary: Log or resolve an exception on a carton receipt without altering original shipped quantity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                exceptionType: { type: string }
+                exceptionNote: { type: string }
+                resolve: { type: boolean }
+      responses:
+        "200":
+          description: Receipt exception updated
+  /quality-feedback:
+    get:
+      operationId: listQualityFeedback
+      summary: List quality feedback and nonconformance dispositions within caller scope
+      parameters:
+        - name: subOrderId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Quality feedback list
+    post:
+      operationId: createQualityFeedback
+      summary: Issue quality disposition (rework, reship, concession, or return) with rectification deadline
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subOrderId, defectQty, defectDesc, disposition]
+              properties:
+                subOrderId: { type: string }
+                receiptId: { type: string }
+                boxNo: { type: string }
+                lotNo: { type: string }
+                defectQty: { type: integer }
+                defectDesc: { type: string }
+                severity: { type: string, enum: [minor, major, critical] }
+                disposition: { type: string, enum: [rework, reship, concession, return] }
+                rectificationDueDate: { type: string }
+      responses:
+        "201":
+          description: Quality feedback created
+  /vendor-scorecards:
+    get:
+      operationId: getVendorScorecards
+      summary: Compute supplier scorecards strictly over closed orders (open orders never dilute denominator)
+      parameters:
+        - name: vendorId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Vendor scorecards with closed-order denominator breakdown
+  /share-grants:
+    get:
+      operationId: listShareGrants
+      summary: List issued restricted vendor portal grants (hash-only metadata)
+      parameters:
+        - name: subOrderId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Grant list
+    post:
+      operationId: createShareGrant
+      summary: Issue a time-limited restricted vendor portal grant (stores SHA-256 digest only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subOrderId]
+              properties:
+                subOrderId: { type: string }
+                scopeLevel: { type: string, enum: [order_collaborate, order_readonly, drawing_view] }
+                expiresInHours: { type: integer, default: 72 }
+                watermarkText: { type: string }
+      responses:
+        "201":
+          description: Share grant created (plaintext token returned once)
+  /exports/sub-orders:
+    get:
+      operationId: exportSubOrdersCsv
+      summary: Export scoped subcontract orders as UTF-8 BOM formula-safe CSV
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: vendorId
+          in: query
+          schema: { type: string }
+        - name: mode
+          in: query
+          schema: { type: string, enum: [download, link] }
+      responses:
+        "200":
+          description: CSV file or short-lived download link

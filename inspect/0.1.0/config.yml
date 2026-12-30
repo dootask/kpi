@@ -1,0 +1,85 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/add
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+  - dialog/lists
+
+service_permissions:
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: INSPECT_ADMIN_USER_IDS
+    label:
+      en: Inspection Administrators
+      zh: 巡检管理员
+    placeholder:
+      en: Select users who can manage points, templates, tickets and alert settings
+      zh: 选择可管理点位、检查表模板、异常工单与告警策略的成员
+    description:
+      en: Leave empty to let DooTask system administrators act as inspection admins. Restart the app after changing.
+      zh: 留空时默认由 DooTask 系统管理员担任巡检管理员；修改后需重启应用生效
+    type: user_select
+  - name: INSPECT_ALERT_DIALOG_ID
+    label:
+      en: Default Alert Group Dialog ID
+      zh: 默认异常告警群 ID
+    placeholder:
+      en: Optional DooTask group dialog ID (can also be picked in Settings)
+      zh: 可选，填写 DooTask 群组会话 ID（亦可在应用设置页直接选群）
+    description:
+      en: Default DooTask group dialog ID that receives abnormal inspection alerts and periodic missed-inspection warnings.
+      zh: 异常巡检告警与定时漏检预警默认推送的 DooTask 群组会话 ID（留空可在应用内选群配置）
+    type: text
+    default: ""
+  - name: INSPECT_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when no templates exist.
+      zh: 仅在首次启动且尚无检查表模板时生效
+    type: select
+    options:
+      - label:
+          en: Create 3 templates, 5 points (1 overdue), 6 records and 2 tickets
+          zh: 创建 3 套专业模板、5 个点位（含 1 个漏检）、6 条记录与 2 条异常单
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Inspect
+      zh: 巡检维保
+    url: "apps/inspect/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: inspect
+  port: 3000
+
+knowledge_base: ./ai-kb

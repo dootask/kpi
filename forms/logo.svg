@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="32" fill="#36B5C8"/>
+  <g transform="translate(64 64) scale(0.85) translate(-64 -64)">
+  <!-- Natural crisp form sheet (~68w x 78h) -->
+  <rect x="30" y="25" width="68" height="78" rx="13" fill="#FFFFFF"/>
+  <rect x="42" y="38" width="44" height="7.5" rx="3.75" fill="#36B5C8"/>
+  <circle cx="46.5" cy="57" r="5" fill="#36B5C8"/>
+  <rect x="57" y="53.5" width="29" height="7" rx="3.5" fill="#36B5C8" fill-opacity="0.28"/>
+  <circle cx="46.5" cy="73" r="5" fill="#36B5C8" fill-opacity="0.65"/>
+  <rect x="57" y="69.5" width="22" height="7" rx="3.5" fill="#36B5C8" fill-opacity="0.28"/>
+  <path d="M41.5 88.5L45.5 92.5L53 85" stroke="#36B5C8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="57.5" y="86" width="27" height="6" rx="3" fill="#36B5C8" fill-opacity="0.28"/>
+  </g>
+</svg>

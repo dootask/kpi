@@ -1,0 +1,936 @@
+openapi: 3.1.0
+info:
+  title: Class Scheduling API
+  version: 0.1.0
+  description: |
+    Academic scheduling, multi-campus conflict prevention with travel buffers,
+    minute-precision hour packages, attendance settlement, leave/makeup
+    anti-double-charge, and minimal-privacy guardian scoping.
+    Intentionally omits workspace global `search:` protocol.
+servers:
+  - url: /apps/classes
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace user bearer token. AI callers are restricted to R/D endpoints and cannot execute H (human-reviewed) mutations.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Idempotency key for mutations; same key with different payload returns 409.
+    CursorParam:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message, field_errors]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+    UserProfile:
+      type: object
+      required: [userid, nickname, roles, permissions]
+      properties:
+        userid: { type: integer }
+        nickname: { type: string }
+        email: { type: string }
+        avatar: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [admin, academic, teacher, reviewer, guardian_viewer, guardian, viewer] }
+        permissions:
+          type: object
+          additionalProperties: { type: boolean }
+    TeachingClass:
+      type: object
+      required: [id, code, name, course_id, campus_id, capacity, active_enrollment_count, status, version, allowed_actions]
+      properties:
+        id: { type: string }
+        code: { type: string, example: CL-P01 }
+        name: { type: string, example: 少儿钢琴基础 A 班 }
+        course_id: { type: string }
+        course_name: { type: string }
+        standard_minutes: { type: integer, example: 45 }
+        campus_id: { type: string }
+        campus_name: { type: string }
+        default_room_id: { type: string }
+        default_teacher_id: { type: string }
+        capacity: { type: integer, minimum: 1, example: 4 }
+        active_enrollment_count: { type: integer }
+        status: { type: string, enum: [draft, enrolling, active, completed, closed] }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    TeachingSession:
+      type: object
+      required: [id, class_id, campus_id, room_id, teacher_id, start_at, end_at, status, version, allowed_actions]
+      properties:
+        id: { type: string }
+        class_id: { type: string }
+        class_code: { type: string }
+        class_name: { type: string }
+        campus_id: { type: string }
+        campus_name: { type: string }
+        room_id: { type: string }
+        room_code: { type: string }
+        teacher_id: { type: string }
+        teacher_name: { type: string }
+        teacher_snapshot_name: { type: string }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        timezone: { type: string, example: Asia/Shanghai }
+        policy_version: { type: integer }
+        status: { type: string, enum: [planned, published, in_progress, attendance_pending, settled, cancelled, rescheduled] }
+        replaces_session_id: { type: string }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    AttendanceRecord:
+      type: object
+      required: [id, session_id, student_id, result, actual_minutes, charged_minutes, status, version]
+      properties:
+        id: { type: string }
+        session_id: { type: string }
+        student_id: { type: string }
+        student_name: { type: string }
+        result: { type: string, enum: [present, late, early_leave, excused_leave, unexcused_absent, makeup_present] }
+        actual_minutes: { type: integer, minimum: 0 }
+        charged_minutes: { type: integer, minimum: 0 }
+        status: { type: string, enum: [draft, submitted, confirmed, settled, settlement_pending] }
+        acknowledged_by: { type: integer }
+        acknowledged_at: { type: string }
+        version: { type: integer }
+    HourLedgerSummary:
+      type: object
+      required: [student_id, available_minutes, frozen_minutes, expired_minutes, restricted_minutes, packages, entries]
+      properties:
+        student_id: { type: string }
+        student_name: { type: string }
+        available_minutes: { type: integer, minimum: 0 }
+        frozen_minutes: { type: integer, minimum: 0 }
+        expired_minutes: { type: integer, minimum: 0 }
+        restricted_minutes: { type: integer, minimum: 0 }
+        packages:
+          type: array
+          items: { type: object }
+        entries:
+          type: array
+          items: { type: object }
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Public service health probe
+      security: []
+      responses:
+        '200': { description: OK }
+  /api/me:
+    get:
+      operationId: getMe
+      summary: "[R] Get current workspace identity, roles, and capabilities"
+      responses:
+        '200':
+          description: Current user context
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { description: Unauthorized }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: "[R] Get teaching workbench dashboard metrics and alerts"
+      parameters:
+        - name: campus_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Dashboard metrics }
+  /api/classes-metrics:
+    get:
+      operationId: getTeachingMetrics
+      summary: "[R] Get attendance and hour consumption metrics (separated denominators)"
+      parameters:
+        - name: campus_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Separated attendance & hour consumption metrics }
+  /api/resources:
+    get:
+      operationId: listTeachingResources
+      summary: "[R] List campuses, classrooms, teachers, courses, and active consumption policies"
+      responses:
+        '200': { description: Reference catalog }
+  /api/classes:
+    get:
+      operationId: listTeachingClasses
+      summary: "[R] List teaching classes filtered by campus, course, status, or keyword"
+      parameters:
+        - name: campus_id
+          in: query
+          schema: { type: string }
+        - name: course_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, enrolling, active, completed, closed] }
+        - name: q
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Paginated class list }
+    post:
+      operationId: createTeachingClassDraft
+      summary: "[D] Create a teaching class draft with capacity, course, and teacher qualification checks"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, course_id, campus_id, capacity]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                course_id: { type: string }
+                campus_id: { type: string }
+                default_room_id: { type: string }
+                default_teacher_id: { type: string }
+                capacity: { type: integer, minimum: 1 }
+                status: { type: string, enum: [draft, enrolling, active] }
+      responses:
+        '201': { description: Class created }
+        '409': { description: Duplicate code or room capacity conflict }
+        '422': { description: Validation error }
+  /api/students:
+    get:
+      operationId: listTeachingStudents
+      summary: "[R] List students within caller authorization scope (minimal guardian privacy)"
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Scoped student list }
+    post:
+      operationId: createTeachingStudent
+      summary: "[H] Create student record with necessary minimal info and verified guardian scope"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                guardian_user_id: { type: integer }
+                guardian_name: { type: string }
+                guardian_relationship: { type: string }
+                guardian_contact: { type: string }
+                verified_scope: { type: string }
+      responses:
+        '201': { description: Student created }
+        '403': { description: Forbidden for AI or unauthorized user }
+  /api/classes/{id}/enrollments:
+    post:
+      operationId: enrollTeachingStudent
+      summary: "[H] Enroll a student into a class with capacity and effective period checks"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_id, start_on]
+              properties:
+                student_id: { type: string }
+                start_on: { type: string }
+                end_on: { type: string }
+      responses:
+        '201': { description: Enrolled }
+        '409': { description: Class capacity full or duplicate active enrollment }
+  /api/enrollments/{id}/transfer:
+    post:
+      operationId: transferTeachingEnrollment
+      summary: "[H] Atomically transfer student enrollment to target class (hour conversion reviewed separately)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_class_id, effective_on]
+              properties:
+                target_class_id: { type: string }
+                effective_on: { type: string }
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Transferred with future session preview }
+        '409': { description: Target class full or version conflict }
+  /api/resource-blocks:
+    get:
+      operationId: listTeachingResourceBlocks
+      summary: "[R] List teacher/classroom unavailability blocks"
+      responses:
+        '200': { description: Resource blocks }
+    post:
+      operationId: createTeachingResourceBlock
+      summary: "[H] Create teacher or classroom unavailability time block"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resource_type, resource_id, start_at, end_at]
+              properties:
+                resource_type: { type: string, enum: [teacher, room] }
+                resource_id: { type: string }
+                start_at: { type: string, format: date-time }
+                end_at: { type: string, format: date-time }
+                source_ref: { type: string }
+                reason: { type: string }
+      responses:
+        '201': { description: Block created }
+  /api/schedules/preview:
+    post:
+      operationId: previewTeachingSchedule
+      summary: "[D] Preview recurring/single schedule with half-open conflicts, cross-campus travel buffer, and DST checks"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id, campus_id, room_id, teacher_id, timezone]
+              properties:
+                class_id: { type: string }
+                campus_id: { type: string }
+                room_id: { type: string }
+                teacher_id: { type: string }
+                timezone: { type: string }
+                start_at: { type: string }
+                end_at: { type: string }
+                local_start: { type: string }
+                utc_offset_minutes: { type: integer }
+                duration_minutes: { type: integer }
+                repeat_weeks: { type: integer, minimum: 1, maximum: 24 }
+                skip_dates:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200': { description: Preview digest, candidates, and conflict explanations }
+        '422': { description: Invalid DST local time or missing offset }
+  /api/schedules:
+    post:
+      operationId: commitTeachingSchedule
+      summary: "[H] Commit schedule inside SQLite serialized transaction verifying preview digest and conflicts"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id, campus_id, room_id, teacher_id, timezone]
+              properties:
+                preview_digest: { type: string }
+                class_id: { type: string }
+                campus_id: { type: string }
+                room_id: { type: string }
+                teacher_id: { type: string }
+                timezone: { type: string }
+                start_at: { type: string }
+                end_at: { type: string }
+                local_start: { type: string }
+                utc_offset_minutes: { type: integer }
+                duration_minutes: { type: integer }
+                repeat_weeks: { type: integer }
+                skip_dates:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201': { description: Sessions committed }
+        '409': { description: Teacher, room, student, or cross-campus travel buffer conflict }
+        '422': { description: Invalid DST local time or qualification mismatch }
+  /api/sessions:
+    get:
+      operationId: listTeachingSessions
+      summary: "[R] List teaching sessions within caller scope (academic, teacher-own, or guardian-child)"
+      parameters:
+        - name: campus_id
+          in: query
+          schema: { type: string }
+        - name: class_id
+          in: query
+          schema: { type: string }
+        - name: teacher_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string }
+        - name: to
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Scoped session list }
+  /api/sessions/{id}:
+    get:
+      operationId: getTeachingSession
+      summary: "[R] Get session detail with role-minimized student roster and frozen policy"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Session detail }
+        '404': { description: Not found or unauthorized }
+  /api/sessions/{id}/publish:
+    post:
+      operationId: publishTeachingSession
+      summary: "[H] Publish session, freezing active consumption policy and enrolled student roster"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Published }
+        '409': { description: Invalid state or version conflict }
+  /api/sessions/{id}/start:
+    post:
+      operationId: startTeachingSession
+      summary: "[H] Instructor confirms class start (forbidden for cancelled sessions)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Started }
+        '409': { description: Cancelled or invalid state }
+  /api/sessions/{id}/reschedule:
+    post:
+      operationId: rescheduleTeachingSession
+      summary: "[H] Reschedule session preserving replacement chain and conflict/DST checks"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_at, end_at, reason]
+              properties:
+                start_at: { type: string }
+                end_at: { type: string }
+                local_start: { type: string }
+                utc_offset_minutes: { type: integer }
+                timezone: { type: string }
+                room_id: { type: string }
+                campus_id: { type: string }
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Rescheduled with notification manifest }
+        '409': { description: Conflict or version mismatch }
+  /api/sessions/{id}/substitute:
+    post:
+      operationId: substituteTeachingTeacher
+      summary: "[H] Assign substitute instructor with qualification/conflict checks while keeping original snapshot"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teacher_id, reason]
+              properties:
+                teacher_id: { type: string }
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Substitute assigned }
+        '409': { description: Teacher conflict }
+        '422': { description: Qualification mismatch }
+  /api/sessions/{id}/cancel:
+    post:
+      operationId: cancelTeachingSession
+      summary: "[H] Institution cancel session with reason and exact reversal of any charged hours"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Cancelled and reversed if already settled }
+  /api/sessions/{id}/attendance-preview:
+    post:
+      operationId: previewTeachingConsumption
+      summary: "[D] Preview minute consumption and package allocations under frozen session policy"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Consumption preview without mutating ledger }
+  /api/sessions/{id}/attendance:
+    put:
+      operationId: saveTeachingAttendance
+      summary: "[H] Instructor submits attendance facts for session students"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  items:
+                    type: object
+                    required: [student_id, result, actual_minutes]
+                    properties:
+                      student_id: { type: string }
+                      result: { type: string, enum: [present, late, early_leave, excused_leave, unexcused_absent, makeup_present] }
+                      actual_minutes: { type: integer, minimum: 0 }
+                      note: { type: string }
+      responses:
+        '200': { description: Attendance facts saved }
+  /api/sessions/{id}/attendance/confirm:
+    post:
+      operationId: confirmTeachingAttendance
+      summary: "[H] Confirm attendance and settle per student (or mark settlement_pending if balance insufficient)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Attendance confirmed and settled }
+  /api/attendance/{id}/acknowledge:
+    post:
+      operationId: acknowledgeStudentAttendance
+      summary: "[H] Authorized student or guardian acknowledges own attendance fact"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Acknowledged }
+        '403': { description: Cannot acknowledge another student }
+  /api/attendance/{id}/correct:
+    post:
+      operationId: correctTeachingAttendance
+      summary: "[H] Independently approved attendance correction with exact original-package reversal"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, actual_minutes, reason]
+              properties:
+                result: { type: string, enum: [present, late, early_leave, excused_leave, unexcused_absent, makeup_present] }
+                actual_minutes: { type: integer, minimum: 0 }
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Corrected and re-settled }
+  /api/attendance/{id}/settle:
+    post:
+      operationId: retryTeachingSettlement
+      summary: "[H] Idempotently retry settlement for settlement_pending attendance after top-up"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Settled or still pending with remaining shortfall }
+  /api/leave-requests:
+    get:
+      operationId: listLeaveRequests
+      summary: "[R] List student leave requests within authorization scope"
+      responses:
+        '200': { description: Leave requests }
+    post:
+      operationId: requestStudentLeave
+      summary: "[H] Submit student leave request (by guardian or academic proxy)"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_id, session_id, reason]
+              properties:
+                student_id: { type: string }
+                session_id: { type: string }
+                reason: { type: string }
+      responses:
+        '201': { description: Leave request created }
+  /api/leave-requests/{id}/review:
+    post:
+      operationId: reviewStudentLeave
+      summary: "[H] Approve or reject leave request under frozen session rule"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                charge_policy: { type: string, enum: [no_charge, charge_standard] }
+                note: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Leave reviewed }
+  /api/makeup-sessions:
+    get:
+      operationId: listMakeupLinks
+      summary: "[R] List makeup links tied to original attendance records"
+      responses:
+        '200': { description: Makeup links }
+    post:
+      operationId: arrangeTeachingMakeup
+      summary: "[H] Arrange makeup session linked to original attendance preventing double charging"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [original_attendance_id, makeup_session_id]
+              properties:
+                original_attendance_id: { type: string }
+                makeup_session_id: { type: string }
+                charge_policy: { type: string, enum: [auto, free_makeup, charge_once] }
+      responses:
+        '201': { description: Makeup linked }
+  /api/hour-packages:
+    get:
+      operationId: listHourPackages
+      summary: "[R] List hour packages within caller scope"
+      responses:
+        '200': { description: Hour packages }
+    post:
+      operationId: createTeachingHourPackage
+      summary: "[H] Grant hour package with independent reviewer approval (not a payment receipt)"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_id, course_scope, granted_minutes, expires_on, source_ref]
+              properties:
+                student_id: { type: string }
+                course_scope: { type: string }
+                campus_scope: { type: string }
+                granted_minutes: { type: integer, minimum: 1 }
+                expires_on: { type: string }
+                source_ref: { type: string }
+      responses:
+        '201': { description: Package created }
+  /api/hour-adjustments:
+    get:
+      operationId: listHourAdjustments
+      summary: "[R] List hour adjustment/freeze/unfreeze/conversion requests"
+      responses:
+        '200': { description: Adjustment requests }
+    post:
+      operationId: requestTeachingHourAdjustment
+      summary: "[H] Request hour grant, deduction, freeze, unfreeze, expiry sweep, or transfer conversion"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_id, kind, delta_minutes, reason]
+              properties:
+                student_id: { type: string }
+                package_id: { type: string }
+                kind: { type: string, enum: [gift, adjust_add, adjust_deduct, freeze, unfreeze, expire, transfer_convert, extend_restricted] }
+                delta_minutes: { type: integer }
+                reason: { type: string }
+      responses:
+        '201': { description: Adjustment requested }
+  /api/hour-adjustments/{id}/review:
+    post:
+      operationId: reviewTeachingHourAdjustment
+      summary: "[H] Independently approve or reject an hour adjustment request (self-approval forbidden)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                note: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200': { description: Reviewed and posted to ledger if approved }
+        '403': { description: Self-approval forbidden or lacking reviewer role }
+  /api/students/{id}/hour-ledger:
+    get:
+      operationId: getStudentHourLedger
+      summary: "[R] Get student minute-precision hour ledger and available/frozen/expired/restricted breakdown"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Student hour ledger
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HourLedgerSummary' }
+        '404': { description: Not found or unauthorized }
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: "[H] Get academic scheduling settings (admin only)"
+      responses:
+        '200': { description: Settings }
+    put:
+      operationId: updateSettings
+      summary: "[H] Update academic scheduling settings (admin only)"
+      responses:
+        '200': { description: Settings updated }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: "[H] List CSV import and consumption policy templates"
+      responses:
+        '200': { description: Templates }
+    post:
+      operationId: createTemplate
+      summary: "[H] Create template"
+      responses:
+        '201': { description: Created }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: "[H] Create new template version"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Version created }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: "[H] Preview CSV import (students, enrollments, or opening hour balances)"
+      responses:
+        '200': { description: Import preview with row-level errors }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: "[H] Commit validated import batch atomically"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Import committed }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: "[H] Get import run status and row results"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Import detail }
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: "[H] Create sanitized formula-safe CSV export (roster, attendance, or ledger)"
+      responses:
+        '200': { description: Export generated }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: "[H] Get persistent async job status"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Job detail }
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: "[H] Upload validated private attachment"
+      responses:
+        '201': { description: File uploaded }
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: "[H] Authorized file download"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: File bytes }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: "[H] List append-only audit log events"
+      responses:
+        '200': { description: Audit log }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: "[H] Delete unreferenced draft (whitelisted kinds: class, session)"
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [class, session] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Draft deleted }

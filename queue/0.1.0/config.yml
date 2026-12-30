@@ -1,0 +1,102 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: QUEUE_ADMIN_USER_IDS
+    label:
+      en: Queue Administrators
+      zh: 排队管理员
+    placeholder:
+      en: Select members who can manage all sites, queues, windows, rules, and screen grants
+      zh: 选择可管理全部网点、业务队列、窗口规则与投屏授权的成员
+    description:
+      en: Leave empty to let system administrators manage queue settings. Restart the app after changing.
+      zh: 留空时默认系统管理员为排队管理员；修改后需重启应用生效
+    type: user_select
+  - name: QUEUE_ALLOW_REMOTE_TAKE
+    label:
+      en: Allow Remote Anonymous Ticketing by Default
+      zh: 默认开启远程匿名取号
+    description:
+      en: Disabled by default for new sites. Site managers can override per site.
+      zh: 新建网点默认关闭远程匿名取号，网点管理员可按站点单独调整
+    type: select
+    options:
+      - label:
+          en: Disabled (On-site kiosk / desk only by default)
+          zh: 关闭（默认仅现场取号/前台代取）
+        value: "false"
+      - label:
+          en: Enabled (Allow wall QR / remote ticket taking)
+          zh: 开启（允许墙贴码/远程取号）
+        value: "true"
+    default: "false"
+  - name: QUEUE_DEFAULT_PRIORITY_RATIO
+    label:
+      en: Default Priority Interleave Ratio
+      zh: 默认优先队列穿插比例
+    description:
+      en: Maximum priority tickets served after N normal tickets (default 3:1 prevents normal queue starvation).
+      zh: 每服务若干普通票后最多穿插 1 张优先票（默认 3:1，避免普通队列饿死）
+    type: select
+    options:
+      - label:
+          en: "3:1 (Recommended)"
+          zh: "3:1（推荐）"
+        value: "3"
+      - label:
+          en: "2:1 (Faster VIP)"
+          zh: "2:1（更高优先）"
+        value: "2"
+      - label:
+          en: "5:1 (Strict fairness)"
+          zh: "5:1（更偏向普通队列）"
+        value: "5"
+    default: "3"
+  - name: QUEUE_SKIP_SEED
+    label:
+      en: Sample Queue Workspace
+      zh: 预置示范网点与排队数据
+    description:
+      en: Only takes effect on first startup when no sites exist.
+      zh: 仅在首次启动且尚无网点数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample service hall with queues, counters, waiting/completed tickets, and display grant
+          zh: 创建示范服务大厅网点、业务队列、综合窗口、候号与已完成样本及投屏授权
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Queue Desk
+      zh: 排队叫号
+    url: "apps/queue/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: queue
+  port: 3000
+
+knowledge_base: ./ai-kb

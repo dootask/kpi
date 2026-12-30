@@ -1,0 +1,67 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: WIKI_ADMIN_USER_IDS
+    label:
+      en: Wiki Administrators
+      zh: 知识库管理员
+    placeholder:
+      en: Select users who can manage all spaces, public help centers, and review health
+      zh: 选择可管理全部知识空间、对外公开帮助中心与文档健康度的成员
+    description:
+      en: Leave empty to let DooTask system administrators act as wiki admins. Restart the app after changing.
+      zh: 留空时由 DooTask 系统管理员担任知识库管理员；修改后需重启应用生效
+    type: user_select
+  - name: WIKI_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置示例数据
+    description:
+      en: Only takes effect on first startup when no knowledge spaces exist.
+      zh: 仅在首次启动且尚无知识空间时生效
+    type: select
+    options:
+      - label:
+          en: Create 2 sample spaces (Public Help Center & Engineering SOPs) with version history and feedback
+          zh: 创建 2 个演示空间（对外产品帮助中心 + 研发 SOP 与团队手册）及示例版本与反馈
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Wiki
+      zh: 团队知识库
+    url: "apps/wiki/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: wiki
+  port: 3000
+
+knowledge_base: ./ai-kb

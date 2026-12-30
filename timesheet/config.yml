@@ -1,0 +1,17 @@
+name:
+  en: Timesheet & Workload
+  zh: 工时与资源负荷
+description:
+  en: Start a timer as you work, approve weekly sheets, and spot overloaded teammates or budget overruns early.
+  zh: 干活顺手点一下计时，按周汇总提报审批，成员负荷与项目人天成本一眼看清。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/timesheet
+tags:
+  - 工时
+  - 资源负荷
+  - 周报审批
+  - timesheet
+  - workload
+categories:
+  - project

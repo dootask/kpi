@@ -1,0 +1,647 @@
+openapi: 3.0.3
+info:
+  title: 无限白板 Whiteboard API
+  version: "0.1.0"
+  description: >-
+    无限白板（whiteboard）后端接口规范。所有内部 `/api/*` 接口须在请求头携带
+    `Authorization: Bearer <appToken>`（仅 `/api/health` 与 `/api/public/boards/{token}*` 为外部免登录接口；开启口令保护的公开链接需先校验口令并携带 `X-Share-Ticket`）。
+
+servers:
+  - url: http://whiteboard:3000
+    description: 容器内部服务地址
+
+tags:
+  - name: system
+    description: 健康检查与当前用户身份
+  - name: spaces
+    description: 画板空间与文件夹管理
+  - name: templates
+    description: 精选业务模板与团队/个人自定义模板库
+  - name: boards
+    description: 白板画布元数据、权限分级、场景数据、复制、回收站与分享配置
+  - name: snapshots
+    description: 历史版本快照保存与恢复
+  - name: comments
+    description: 白板评论协作
+  - name: public
+    description: 外部访客链接访问、口令校验、评审评论与协作编辑
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务健康状态、版本与 SQLite WAL 状态
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 获取当前登录用户身份与管理员权限状态
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户资料与角色信息
+        "401":
+          description: 未认证或令牌无效
+
+  /api/spaces:
+    get:
+      operationId: list-spaces
+      summary: 获取画板空间列表、各空间白板计数与回收站数量
+      tags: [spaces]
+      responses:
+        "200":
+          description: 空间列表与回收站统计
+    post:
+      operationId: create-space
+      summary: 新建画板空间
+      tags: [spaces]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                color:
+                  type: string
+      responses:
+        "201":
+          description: 新建成功
+
+  /api/spaces/{id}:
+    patch:
+      operationId: update-space
+      summary: 更新画板空间名称、描述或颜色标记
+      tags: [spaces]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                color:
+                  type: string
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-space
+      summary: 删除画板空间（空间内白板自动归入未分类）
+      tags: [spaces]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/templates:
+    get:
+      operationId: list-templates
+      summary: 获取全部精选业务模板（系统架构/泳道流程/用户旅程/四象限/头脑风暴/双端线框图）与团队/个人自定义模板
+      tags: [templates]
+      responses:
+        "200":
+          description: 模板列表（含 SVG 预览元素摘要）
+    post:
+      operationId: create-template
+      summary: 将白板或画布元素另存为团队/个人自定义模板
+      tags: [templates]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                scope:
+                  type: string
+                  enum: [team, personal]
+                sourceBoardId:
+                  type: string
+                elements:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        "201":
+          description: 自定义模板保存成功
+
+  /api/templates/{id}:
+    delete:
+      operationId: delete-template
+      summary: 删除自定义模板（创建者或管理员可删除）
+      tags: [templates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/boards:
+    get:
+      operationId: list-boards
+      summary: 查询白板列表（支持空间筛选、收藏筛选、关键词搜索与回收站模式）
+      tags: [boards]
+      parameters:
+        - name: spaceId
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: starred
+          in: query
+          schema:
+            type: boolean
+        - name: trash
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: 白板摘要列表与回收站数量
+    post:
+      operationId: create-board
+      summary: 新建白板（支持内置 6+ 专业模板、自定义模板与协作权限预设）
+      tags: [boards]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                spaceId:
+                  type: string
+                template:
+                  type: string
+                  enum: [blank, architecture, swimlane, journey, quadrant, brainstorm, wireframe]
+                customTemplateId:
+                  type: string
+                accessMode:
+                  type: string
+                  enum: [all_edit, readonly]
+                editorIds:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "201":
+          description: 创建成功并返回白板详情
+
+  /api/boards/{id}:
+    get:
+      operationId: get-board
+      summary: 获取白板详情（含完整画布元素、协作权限标志与在线人数）
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 白板详情
+        "404":
+          description: 白板不存在
+    patch:
+      operationId: update-board
+      summary: 更新白板元数据、收藏状态或协作编辑权限白名单
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                spaceId:
+                  type: string
+                starred:
+                  type: boolean
+                accessMode:
+                  type: string
+                  enum: [all_edit, readonly]
+                editorIds:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "200":
+          description: 更新成功
+        "403":
+          description: 无权修改白板或权限设置
+    delete:
+      operationId: delete-board
+      summary: 将白板软删除移入回收站
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已移入回收站
+
+  /api/boards/{id}/duplicate:
+    post:
+      operationId: duplicate-board
+      summary: 一键复制白板（保留画布元素、简介与所属空间）
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+      responses:
+        "201":
+          description: 复制成功并返回新白板详情
+
+  /api/boards/{id}/restore:
+    post:
+      operationId: restore-board
+      summary: 从回收站恢复已软删除的白板
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 恢复成功
+
+  /api/boards/{id}/permanent:
+    delete:
+      operationId: permanent-delete-board
+      summary: 永久彻底删除白板及其全部历史快照与评论
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 彻底删除成功
+
+  /api/boards/{id}/scene:
+    put:
+      operationId: save-board-scene
+      summary: 保存白板场景数据（校验编辑权限并按策略自动留存历史快照）
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [elements]
+              properties:
+                elements:
+                  type: array
+                  items:
+                    type: object
+                appState:
+                  type: object
+                files:
+                  type: object
+      responses:
+        "200":
+          description: 保存成功
+        "403":
+          description: 当前账号为只读权限
+
+  /api/boards/{id}/share:
+    patch:
+      operationId: update-board-share
+      summary: 配置外部链接分享开关、访客权限（仅查看/可评论/可协作编辑）、口令保护与重置令牌
+      tags: [boards]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                mode:
+                  type: string
+                  enum: [view, comment, edit]
+                password:
+                  type: string
+                resetToken:
+                  type: boolean
+      responses:
+        "200":
+          description: 更新后的分享配置
+
+  /api/boards/{id}/snapshots:
+    get:
+      operationId: list-snapshots
+      summary: 获取白板历史版本快照列表
+      tags: [snapshots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 历史快照列表
+    post:
+      operationId: create-snapshot
+      summary: 手动保存当前画布为历史版本快照
+      tags: [snapshots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+      responses:
+        "201":
+          description: 快照保存成功
+
+  /api/boards/{id}/snapshots/{snapshotId}/restore:
+    post:
+      operationId: restore-snapshot
+      summary: 将白板恢复至指定历史快照版本并广播通知在线协作者
+      tags: [snapshots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: snapshotId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 恢复后的白板详情
+
+  /api/boards/{id}/comments:
+    get:
+      operationId: list-comments
+      summary: 获取白板评论列表
+      tags: [comments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 评论列表
+    post:
+      operationId: create-comment
+      summary: 在白板上发表新评论
+      tags: [comments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        "201":
+          description: 评论发布成功
+
+  /api/boards/{id}/comments/{commentId}:
+    delete:
+      operationId: delete-comment
+      summary: 删除评论（作者本人或管理员可删除）
+      tags: [comments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/public/boards/{token}:
+    get:
+      operationId: get-public-board
+      summary: 通过外部分享令牌获取白板数据（若设口令且未认证仅返回口令校验状态）
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 公开白板数据或口令验证提示
+        "404":
+          description: 分享链接无效或已关闭
+
+  /api/public/boards/{token}/verify:
+    post:
+      operationId: verify-public-passcode
+      summary: 校验外部分享访问口令并签发访客访问票据
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+      responses:
+        "200":
+          description: 校验通过并返回 X-Share-Ticket 票据
+        "403":
+          description: 口令不正确
+
+  /api/public/boards/{token}/comments:
+    get:
+      operationId: list-public-comments
+      summary: 获取外部评审链接的评论列表（需开启可评论或可协作编辑权限）
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 评论列表
+    post:
+      operationId: create-public-comment
+      summary: 外部访客在可评论/可编辑分享白板上发表评审评论
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                guestName:
+                  type: string
+                content:
+                  type: string
+      responses:
+        "201":
+          description: 评论发布成功
+
+  /api/public/boards/{token}/scene:
+    put:
+      operationId: save-public-scene
+      summary: 外部访客保存协作编辑画布（仅当分享权限为 edit 时允许）
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [elements]
+              properties:
+                guestName:
+                  type: string
+                elements:
+                  type: array
+                  items:
+                    type: object
+                appState:
+                  type: object
+                files:
+                  type: object
+      responses:
+        "200":
+          description: 保存成功
+        "403":
+          description: 权限不足或口令未校验

@@ -1,0 +1,23 @@
+name:
+  en: Returns & RMA
+  zh: 退换货
+description:
+  en: End-to-end reverse fulfillment & RMA workspace with strict server-side quota conservation, multi-parcel warehouse blind-count inspection, quarantine & QC adjudication, integer-cent promo discount allocation, unique refund receipt deduplication, out-of-stock exchange-to-refund conversion without double compensation, and embeddable self-service customer portal.
+  zh: 面向客服、仓库、质控与财务团队的退换货与逆向履约工作台，支持服务端事务额度守恒、多包裹扫码收货与盲录验货、缺错破隔离与质控裁决、整数分促销折扣分摊、退款回执全局去重、换货缺货安全转退防双赔，以及可嵌入的客户自助退换门户。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/returns
+tags:
+  - 退换货
+  - 售后
+  - RMA
+  - 逆向履约
+  - 仓检
+  - 退款
+  - 换货
+  - returns
+  - rma
+  - reverse-logistics
+categories:
+  - operations
+  - sales

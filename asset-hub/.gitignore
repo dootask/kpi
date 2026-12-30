@@ -1,0 +1,15 @@
+# Go build artifacts
+/asset-hub
+/bin/
+*.exe
+*.test
+*.out
+
+# Local runtime data
+/data/
+*.db
+*.db-shm
+*.db-wal
+
+# OS & editor
+.DS_Store

@@ -1,0 +1,9 @@
+node_modules
+dist
+.claude/*
+!.claude/skills/
+.cursor
+.DS_Store
+.mcp.json
+*.log
+dootask-plugin.tar.gz

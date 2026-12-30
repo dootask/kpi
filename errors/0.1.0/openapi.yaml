@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  title: Error Tracking (errors) API
+  version: 0.1.0
+  description: Read-only, strictly redacted REST API for the Error Tracking workspace. Exposes authenticated overview, grouped issues, hourly trends decoupled from sample storage, pre-redacted event samples, and deploy-sequence release comparisons. Mutating operations, ingest key rotation, raw credential reads, and deletions are intentionally excluded from AI tooling.
+servers:
+  - url: /apps/errors
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Authenticated workspace application bearer token
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token
+    Forbidden:
+      description: Caller is not authorized for the target project
+    NotFound:
+      description: Resource not found
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user profile and error tracking overview
+      responses:
+        '200':
+          description: Current user context, version, and dashboard summary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get error tracking KPIs, open/regressed counts, 24h event totals, and accessible projects
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Optional project ID or slug filter (e.g. order-core)
+      responses:
+        '200':
+          description: Workspace or project error tracking dashboard metrics
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/issues:
+    get:
+      operationId: listIssues
+      summary: List grouped error issues with filters for project, environment, status, priority, release, and search text
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Project ID or slug
+        - name: environment
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Environment filter (e.g. production, staging)
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, unresolved, open, in_progress, resolved, regressed, snoozed]
+          description: Issue workflow status filter
+        - name: priority
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, p0, p1, p2, p3]
+        - name: release
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Release version filter (e.g. v1.4.0)
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Free-text search over shortCode, errorType, errorCode, title, and culprit
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [last_seen, events, priority, first_seen]
+            default: last_seen
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Paginated list of grouped issues with total count
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/issues/{issueId}/trend:
+    get:
+      operationId: getIssueTrend
+      summary: Get hourly event trend buckets and per-release breakdown for a specific issue (preserved even after sample purge)
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Issue UUID or shortCode (e.g. ORDER-1)
+        - name: hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 168
+            minimum: 1
+            maximum: 2160
+          description: Lookback window in hours
+      responses:
+        '200':
+          description: Hourly event counts, stored sample count, and release distribution
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/issues/{issueId}/sample:
+    get:
+      operationId: getRedactedSample
+      summary: Get the latest strictly redacted event sample for an issue (request bodies, query strings, cookies, and auth headers are never stored)
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Issue UUID or shortCode
+      responses:
+        '200':
+          description: Latest pre-redacted sample with offline SourceMap-resolved stack frames if available
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/releases/compare:
+    get:
+      operationId: compareReleases
+      summary: Compare two releases by deploy_seq to inspect new, regressed, and resolved issues plus event delta
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Project ID or slug
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Baseline release version (e.g. v1.3.0)
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Target release version (e.g. v1.4.0)
+      responses:
+        '200':
+          description: Release comparison summary ordered by monotonic deploy_seq
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'

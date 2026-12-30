@@ -1,0 +1,13 @@
+services:
+  payslip:
+    image: "dootask/payslip:${PLUGIN_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PAYSLIP_ADMIN_USER_IDS=${PAYSLIP_ADMIN_USER_IDS}
+      - PAYSLIP_VERSION=${PLUGIN_VERSION}
+    volumes:
+      - payslip-data:/app/data
+
+volumes:
+  payslip-data:

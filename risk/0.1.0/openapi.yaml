@@ -1,0 +1,864 @@
+openapi: 3.1.0
+info:
+  title: Risk Control API
+  version: 0.1.0
+  description: >
+    Enterprise Risk Control workspace API covering risk registry and alias-preserving merge,
+    versioned 5x5 matrices with inherent and residual scoring, control catalogs with shared
+    single-denominator execution runs, KRI threshold monitoring with hysteresis alerts,
+    response verification, time-boxed risk acceptance, and inherent/residual dual heatmaps.
+    Host global search (`search:`) is explicitly not registered.
+servers:
+  - url: /apps/risk
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: AppToken
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Client idempotency key. Same key + payload replays original response; different payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items: { type: object }
+        blockingItems:
+          type: array
+          items: { type: object }
+    RiskItem:
+      type: object
+      required: [id, code, title, category, domainId, status, version]
+      properties:
+        id: { type: string }
+        code: { type: string, example: "FX-001" }
+        aliases:
+          type: array
+          items: { type: string }
+        title: { type: string, example: "核心包材单一供应商" }
+        objective: { type: string }
+        eventDesc: { type: string }
+        cause: { type: string }
+        consequence: { type: string }
+        category: { type: string, enum: [supply_chain, operational, compliance, financial, strategic, safety] }
+        entityName: { type: string }
+        sourceRef: { type: string }
+        applicablePeriod: { type: string }
+        domainId: { type: string }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+        status: { type: string, enum: [draft, active, monitoring, closed, merged] }
+        mergedInto: { type: string }
+        version: { type: integer }
+        allowedActions:
+          type: array
+          items: { type: string }
+    RiskDraftRequest:
+      type: object
+      required: [title, eventDesc, cause, consequence]
+      properties:
+        code: { type: string, example: "FX-003" }
+        title: { type: string, example: "冷链物流温控失效" }
+        objective: { type: string }
+        eventDesc: { type: string }
+        cause: { type: string }
+        consequence: { type: string }
+        category: { type: string, enum: [supply_chain, operational, compliance, financial, strategic, safety] }
+        entityName: { type: string }
+        sourceRef: { type: string }
+        applicablePeriod: { type: string }
+        domainId: { type: string }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+    MatrixDraftRequest:
+      type: object
+      required: [code, name, effectiveDate]
+      properties:
+        code: { type: string, example: "MTX-SC" }
+        name: { type: string, example: "供应链 5×5 矩阵 v2" }
+        aggregation: { type: string, enum: [max], default: max }
+        effectiveDate: { type: string, format: date }
+        lowMax: { type: integer, minimum: 1, maximum: 24, default: 4 }
+        mediumMax: { type: integer, minimum: 2, maximum: 24, default: 9 }
+        highMax: { type: integer, minimum: 3, maximum: 24, default: 16 }
+        axesJson: { type: string }
+        appetiteRules:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string }
+              maximumBand: { type: string, enum: [low, medium, high, critical] }
+    AssessmentRequest:
+      type: object
+      required: [period, inherentL, inherentI, residualL, residualI, rationale]
+      properties:
+        period: { type: string, example: "2027-Q1" }
+        matrixVersionId: { type: string }
+        inherentL: { type: integer, minimum: 1, maximum: 5 }
+        inherentI: { type: integer, minimum: 1, maximum: 5 }
+        impactFinance: { type: integer, minimum: 1, maximum: 5 }
+        impactCompliance: { type: integer, minimum: 1, maximum: 5 }
+        impactOperations: { type: integer, minimum: 1, maximum: 5 }
+        residualL: { type: integer, minimum: 1, maximum: 5 }
+        residualI: { type: integer, minimum: 1, maximum: 5 }
+        residualImpactFinance: { type: integer, minimum: 1, maximum: 5 }
+        residualImpactCompliance: { type: integer, minimum: 1, maximum: 5 }
+        residualImpactOperations: { type: integer, minimum: 1, maximum: 5 }
+        controlIds:
+          type: array
+          items: { type: string }
+        evidenceIds:
+          type: array
+          items: { type: string }
+        rationale: { type: string }
+    ControlCreateRequest:
+      type: object
+      required: [code, title, ownerId]
+      properties:
+        code: { type: string, example: "CTL-SC-01" }
+        title: { type: string }
+        controlType: { type: string, enum: [preventive, detective] }
+        frequency: { type: string, enum: [monthly, quarterly, semiannual, annual] }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+        domainId: { type: string }
+        description: { type: string }
+        period: { type: string, example: "2027-Q1" }
+        dueDate: { type: string, format: date }
+        riskIds:
+          type: array
+          items: { type: string }
+    IndicatorCreateRequest:
+      type: object
+      required: [code, name, unit]
+      properties:
+        code: { type: string, example: "KRI-SC-01" }
+        name: { type: string }
+        unit: { type: string, example: "%" }
+        direction: { type: string, enum: [above, below, range], default: above }
+        upperLimitScaled: { type: integer, description: "Scaled by 100, e.g. 6000 = 60.00%" }
+        lowerLimitScaled: { type: integer }
+        recoveryLimitScaled: { type: integer, description: "Scaled by 100, e.g. 5500 = 55.00%" }
+        consecutivePeriods: { type: integer, minimum: 1, default: 2 }
+        freshnessDays: { type: integer, minimum: 1, default: 35 }
+        missingPolicy: { type: string, enum: [hold_state, flag_missing], default: hold_state }
+        domainId: { type: string }
+        riskIds:
+          type: array
+          items: { type: string }
+    ObservationRequest:
+      type: object
+      required: [period, quality]
+      properties:
+        period: { type: string, example: "2027-02" }
+        valueScaled: { type: integer, nullable: true, description: "Null when quality is missing/unknown" }
+        quality: { type: string, enum: [verified, estimated, missing, unknown] }
+        sourceKey: { type: string }
+        observedAt: { type: string }
+        note: { type: string }
+    ResponseCreateRequest:
+      type: object
+      required: [type, title, ownerId, dueDate]
+      properties:
+        type: { type: string, enum: [avoid, reduce, transfer, accept] }
+        title: { type: string }
+        description: { type: string }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+        dueDate: { type: string, format: date }
+    AcceptanceRequest:
+      type: object
+      required: [assessmentId, approverId, expiresOn, rationale]
+      properties:
+        assessmentId: { type: string }
+        approverId: { type: integer }
+        approverName: { type: string }
+        expiresOn: { type: string, format: date }
+        reviewFrequency: { type: string, enum: [monthly, quarterly, semiannual] }
+        rationale: { type: string }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      x-ai-tier: R
+      summary: Get current authenticated user profile, roles, domain scope, and storage usage
+      responses:
+        "200": { description: Current user context }
+        "401": { description: Unauthorized }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      x-ai-tier: R
+      summary: Get domain-filtered risk control dashboard metrics and single-denominator control completion rate
+      responses:
+        "200": { description: Dashboard summary }
+  /api/risks:
+    get:
+      operationId: listRisks
+      x-ai-tier: R
+      summary: List risks filtered by domain, band, owner, category, status, or period
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: band
+          in: query
+          schema: { type: string, enum: [low, medium, high, critical, unassessed] }
+        - name: owner_id
+          in: query
+          schema: { type: integer }
+        - name: period
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 50 }
+        - name: sort
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Paginated risk list }
+    post:
+      operationId: createRiskDraft
+      x-ai-tier: D
+      summary: Create a draft risk entry with cause, event, and consequence
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RiskDraftRequest" }
+      responses:
+        "201": { description: Draft risk created }
+        "409": { description: Idempotency conflict or duplicate code }
+        "422": { description: Missing required risk statement fields }
+  /api/risks/{id}:
+    get:
+      operationId: getRisk
+      x-ai-tier: R
+      summary: Get risk details including approved assessments, controls, indicators, responses, acceptances, and aliases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Risk detail }
+        "404": { description: Not found or outside domain scope }
+    patch:
+      operationId: updateRiskDraft
+      x-ai-tier: D
+      summary: Update a draft risk (non-draft risks require new assessment or controlled action)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RiskDraftRequest" }
+      responses:
+        "200": { description: Draft risk updated }
+        "409": { description: Version conflict or non-draft state }
+  /api/risks/{id}/activate:
+    post:
+      operationId: activateRisk
+      x-ai-tier: H
+      summary: Activate a draft risk after validating owner and category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Risk activated }
+        "422": { description: Missing owner or required fields }
+  /api/risks/{id}/merge:
+    post:
+      operationId: mergeRisks
+      x-ai-tier: H
+      summary: Merge source risk into target risk, migrate references, preserve code alias, and reject cycles
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetRiskId, reason]
+              properties:
+                targetRiskId: { type: string }
+                reason: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Risk merged into target }
+        "409": { description: Cycle detected or already merged }
+  /api/matrices:
+    get:
+      operationId: listRiskMatrices
+      x-ai-tier: R
+      summary: List versioned 5x5 risk matrices, thresholds, and appetite rules
+      responses:
+        "200": { description: Matrix versions list }
+    post:
+      operationId: createRiskMatrixDraft
+      x-ai-tier: D
+      summary: Create a draft risk matrix version with band validation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MatrixDraftRequest" }
+      responses:
+        "201": { description: Draft matrix created }
+        "422": { description: Invalid threshold ordering }
+  /api/matrices/{id}/publish:
+    post:
+      operationId: publishRiskMatrix
+      x-ai-tier: H
+      summary: Publish a draft risk matrix version and freeze effective date without altering history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Matrix published }
+        "409": { description: Overlapping effective date or already published }
+  /api/risks/{id}/assessments/preview:
+    post:
+      operationId: previewRiskAssessment
+      x-ai-tier: D
+      summary: Preview inherent/residual score, band, appetite breach, and missing control evidence warnings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssessmentRequest" }
+      responses:
+        "200": { description: Preview calculation result }
+  /api/risks/{id}/assessments:
+    post:
+      operationId: saveAssessmentDraft
+      x-ai-tier: D
+      summary: Save a draft risk assessment pinned to a specific matrix version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssessmentRequest" }
+      responses:
+        "201": { description: Draft assessment saved }
+  /api/assessments/{id}/submit:
+    post:
+      operationId: submitRiskAssessment
+      x-ai-tier: H
+      summary: Submit assessment for independent review (requires passed control evidence for residual reduction)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Assessment submitted }
+        "422": { description: Missing control effectiveness evidence or rationale }
+  /api/assessments/{id}/review:
+    post:
+      operationId: reviewRiskAssessment
+      x-ai-tier: H
+      summary: Independently approve or return an assessment (self-review strictly prohibited)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, comment]
+              properties:
+                decision: { type: string, enum: [approve, return] }
+                comment: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Assessment reviewed }
+        "403": { description: Self-review forbidden }
+  /api/controls:
+    get:
+      operationId: listRiskControls
+      x-ai-tier: R
+      summary: List controls with linked risks and current effectiveness
+      responses:
+        "200": { description: Control catalog list }
+    post:
+      operationId: createRiskControl
+      x-ai-tier: H
+      summary: Create a control mapped to one or more risks and initialize its periodic run
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ControlCreateRequest" }
+      responses:
+        "201": { description: Control created }
+  /api/control-runs:
+    get:
+      operationId: listControlRuns
+      x-ai-tier: R
+      summary: List periodic control runs with single-denominator completion metrics, missing evidence, and test failures
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, submitted, passed, failed] }
+      responses:
+        "200": { description: Control runs list and metrics }
+  /api/control-runs/{id}/submit:
+    post:
+      operationId: submitControlEvidence
+      x-ai-tier: H
+      summary: Submit execution evidence for a control run (does not auto-mark effective)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                evidenceIds: { type: array, items: { type: string } }
+                notes: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Control run evidence submitted }
+  /api/control-runs/{id}/test:
+    post:
+      operationId: testRiskControl
+      x-ai-tier: H
+      summary: Independently test a submitted control run as passed or failed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, reason]
+              properties:
+                result: { type: string, enum: [passed, failed] }
+                reason: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Control test recorded }
+        "403": { description: Executor cannot self-test }
+  /api/indicators:
+    get:
+      operationId: listRiskIndicators
+      x-ai-tier: R
+      summary: List KRI indicators with latest observation, quality, threshold version, and active alert state
+      responses:
+        "200": { description: KRI list }
+    post:
+      operationId: configureRiskIndicator
+      x-ai-tier: H
+      summary: Configure a KRI with versioned thresholds, recovery hysteresis, and missing-data policy
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IndicatorCreateRequest" }
+      responses:
+        "201": { description: KRI configured }
+  /api/indicators/{id}/observations:
+    post:
+      operationId: recordRiskObservation
+      x-ai-tier: H
+      summary: Record a KRI observation (source_key deduplicated; missing data isolated; hysteresis alert engine)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ObservationRequest" }
+      responses:
+        "201": { description: Observation recorded and alert state evaluated }
+  /api/alerts:
+    get:
+      operationId: listRiskAlerts
+      x-ai-tier: R
+      summary: List KRI alert episodes including stale/missing flags and threshold versions
+      parameters:
+        - name: state
+          in: query
+          schema: { type: string, enum: [open, acknowledged, closed] }
+      responses:
+        "200": { description: Alerts list }
+  /api/alerts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeRiskAlert
+      x-ai-tier: H
+      summary: Acknowledge an open alert (acknowledgement does not close or recover the alert)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string }
+      responses:
+        "200": { description: Alert acknowledged }
+  /api/risks/{id}/responses:
+    post:
+      operationId: createRiskResponse
+      x-ai-tier: H
+      summary: Create an avoid/reduce/transfer/accept response action with owner and due date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResponseCreateRequest" }
+      responses:
+        "201": { description: Response action created }
+  /api/responses/{id}/submit:
+    post:
+      operationId: submitRiskResponse
+      x-ai-tier: H
+      summary: Submit response completion proof
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Response submitted }
+  /api/responses/{id}/verify:
+    post:
+      operationId: verifyRiskResponse
+      x-ai-tier: H
+      summary: Independently verify a submitted response action
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, note]
+              properties:
+                result: { type: string, enum: [verified, returned] }
+                note: { type: string }
+      responses:
+        "200": { description: Response verification recorded }
+  /api/risks/{id}/acceptances:
+    post:
+      operationId: requestRiskAcceptance
+      x-ai-tier: H
+      summary: Request time-boxed risk acceptance linked to an approved assessment (does not reduce score)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcceptanceRequest" }
+      responses:
+        "201": { description: Acceptance requested }
+  /api/acceptances/{id}/review:
+    post:
+      operationId: reviewRiskAcceptance
+      x-ai-tier: H
+      summary: Authorize approve, reject, or revoke for a risk acceptance request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: { type: string, enum: [approve, reject, revoke] }
+                reason: { type: string }
+      responses:
+        "200": { description: Acceptance updated }
+  /api/risks/{id}/close:
+    post:
+      operationId: closeRisk
+      x-ai-tier: H
+      summary: Close a risk after verifying no active alerts and all responses verified
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Risk closed }
+        "422": { description: Blocking active alerts or unverified responses }
+  /api/risks/{id}/reopen:
+    post:
+      operationId: reopenRisk
+      x-ai-tier: H
+      summary: Reopen a closed risk with recurrence reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Risk reopened }
+  /api/heatmap:
+    get:
+      operationId: getRiskHeatmap
+      x-ai-tier: R
+      summary: Get inherent and residual 5x5 heatmaps with explicit as_of, matrix version, unassessed group, and methodology shift indicator
+      parameters:
+        - name: mode
+          in: query
+          schema: { type: string, enum: [inherent, residual, both], default: both }
+        - name: matrix_version_id
+          in: query
+          schema: { type: string }
+        - name: as_of
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Heatmap grid and cells }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      x-ai-tier: D
+      summary: Preview CSV import for risks or KRI observations with row-level validation
+      responses:
+        "200": { description: Import preview summary }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      x-ai-tier: H
+      summary: Commit validated import batch atomically
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Import committed }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      x-ai-tier: R
+      summary: Inspect import run status and row results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import run detail }
+  /api/exports:
+    post:
+      operationId: createExport
+      x-ai-tier: H
+      summary: Export scope-filtered risk register or committee pack as formula-safe CSV
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "202": { description: Export generated with job_id and download link }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      x-ai-tier: R
+      summary: Check async job status and output metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Job record }
+  /api/files:
+    post:
+      operationId: uploadFile
+      x-ai-tier: H
+      summary: Upload private control or assessment evidence file with magic-byte and quota check
+      responses:
+        "201": { description: File stored }
+        "413": { description: File exceeds 20 MB limit or 2 GB workspace quota }
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      x-ai-tier: H
+      summary: Authorize and download a stored evidence file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: File binary stream }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      x-ai-tier: H
+      summary: List append-only audit trail events
+      responses:
+        "200": { description: Audit events }
+  /api/settings:
+    get:
+      operationId: getSettings
+      x-ai-tier: H
+      summary: Get risk workspace settings, role bindings, and retention configuration
+      responses:
+        "200": { description: Workspace settings }
+    put:
+      operationId: updateSettings
+      x-ai-tier: H
+      summary: Update risk workspace settings or role bindings (admin only)
+      responses:
+        "200": { description: Settings updated }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      x-ai-tier: R
+      summary: List risk register and KRI CSV templates
+      responses:
+        "200": { description: Templates list }
+    post:
+      operationId: createTemplate
+      x-ai-tier: H
+      summary: Create a versioned template
+      responses:
+        "201": { description: Template created }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      x-ai-tier: H
+      summary: Add a new version to an existing template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Template version created }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      x-ai-tier: H
+      summary: Delete an unreferenced draft object (whitelisted kinds: risk, matrix, assessment)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [risk, matrix, assessment] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Draft deleted }
+        "409": { description: Referenced or non-draft object }

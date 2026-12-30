@@ -1,0 +1,18 @@
+name:
+  en: Helpdesk
+  zh: 工单中心
+description:
+  en: Take self-service tickets, flag SLA risks early, hide internal notes from clients, and escalate to tasks.
+  zh: 内外自助提单、临超时自动催办，内部备注客户看不见，疑难单直转研发任务。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/helpdesk
+tags:
+  - 工单
+  - 客服
+  - 支持台
+  - helpdesk
+  - ticketing
+  - SLA
+categories:
+  - customer

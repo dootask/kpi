@@ -1,0 +1,22 @@
+name:
+  en: Access Review
+  zh: 权限复核
+description:
+  en: Periodic access certification and revocation verification workspace covering permission snapshot ingestion (employees, external collaborators, service accounts, orphan accounts, and multi-path inheritance), manager and resource-owner two-stage reviews with strict self-review prohibition and substitute routing, high-risk individual confirmation, conflict resolution queues, IT revocation execution tracking, independent re-verification against complete snapshots, permission drift supplemental reviews, and masked compliance reports.
+  zh: 面向系统负责人、部门经理、资源负责人、IT 执行员与审计观察员的周期性权限复核工作台，覆盖多系统权限快照导入（含离职账号、无主服务账号、外部顾问有效期与多路径组继承展开）、部门经理与资源负责人双阶段复核（严禁自审并自动路由替补、高敏禁批量保留、阶段矛盾入冲突队列）、IT 回收清单跟踪、独立复验与完整快照校验、复核期权限漂移补充复核，以及覆盖率/回收率双分母脱敏合规报告。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/access-review
+tags:
+  - 权限复核
+  - 权限治理
+  - 定期审查
+  - 回收核验
+  - 合规审计
+  - access-review
+  - access-certification
+  - governance
+  - compliance
+categories:
+  - operations
+  - governance

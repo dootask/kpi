@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Vault · 密钥保险箱</title>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var embed = sp.get('embed') === '1';
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'vt-embed');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (embed) {
+            root.classList.add('vt-embed');
+            root.style.backgroundColor = 'transparent';
+          } else {
+            root.style.backgroundColor =
+              resolved === 'dark' ? '#0F0F11' : '#F2F3F5';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html:not(.vt-embed) {
+        background-color: #f2f3f5;
+      }
+      html.dark:not(.vt-embed) {
+        background-color: #0f0f11;
+      }
+      html.vt-embed,
+      html.vt-embed body {
+        background: transparent !important;
+      }
+      html.vt-embed #vt-boot-skeleton {
+        display: none;
+      }
+      #vt-boot-skeleton {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+      }
+      .vt-sk-hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        min-height: 54px;
+      }
+      .vt-sk-logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #84c56a;
+        flex-shrink: 0;
+      }
+      html.dark .vt-sk-logo {
+        background: #5e9e48;
+      }
+      .vt-sk-bar {
+        border-radius: 8px;
+        background: rgba(8, 20, 56, 0.06);
+        animation: vt-sk-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .vt-sk-bar {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .vt-sk-nav {
+        display: none;
+      }
+      .vt-sk-main {
+        padding: 0 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .vt-sk-pills {
+        display: flex;
+        gap: 8px;
+      }
+      .vt-sk-card {
+        border-radius: 12px;
+        background: #ffffff;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      html.dark .vt-sk-card {
+        background: #1c1c1e;
+      }
+      .vt-sk-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      @media (min-width: 768px) {
+        .vt-sk-hd {
+          padding: 12px 24px;
+        }
+        .vt-sk-nav {
+          display: block;
+          width: 204px;
+          height: 32px;
+          border-radius: 12px;
+          margin-left: 16px;
+        }
+        .vt-sk-main {
+          padding: 16px 24px 24px;
+        }
+      }
+      @keyframes vt-sk-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .vt-sk-bar {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="vt-boot-skeleton" aria-hidden="true">
+        <div class="vt-sk-hd">
+          <div class="vt-sk-logo"></div>
+          <div class="vt-sk-bar" style="width: 96px; height: 18px"></div>
+          <div class="vt-sk-bar vt-sk-nav"></div>
+        </div>
+        <div class="vt-sk-main">
+          <div class="vt-sk-pills">
+            <div class="vt-sk-bar" style="width: 84px; height: 32px"></div>
+            <div class="vt-sk-bar" style="width: 108px; height: 32px"></div>
+            <div class="vt-sk-bar" style="width: 96px; height: 32px"></div>
+          </div>
+          <div class="vt-sk-bar" style="width: 100%; height: 34px"></div>
+          <div class="vt-sk-card">
+            <div class="vt-sk-row">
+              <div class="vt-sk-bar" style="width: 32px; height: 32px"></div>
+              <div class="vt-sk-bar" style="flex: 1; height: 16px"></div>
+              <div class="vt-sk-bar" style="width: 72px; height: 16px"></div>
+            </div>
+            <div class="vt-sk-row">
+              <div class="vt-sk-bar" style="width: 32px; height: 32px"></div>
+              <div class="vt-sk-bar" style="flex: 1; height: 16px"></div>
+              <div class="vt-sk-bar" style="width: 72px; height: 16px"></div>
+            </div>
+            <div class="vt-sk-row">
+              <div class="vt-sk-bar" style="width: 32px; height: 32px"></div>
+              <div class="vt-sk-bar" style="flex: 1; height: 16px"></div>
+              <div class="vt-sk-bar" style="width: 72px; height: 16px"></div>
+            </div>
+            <div class="vt-sk-row">
+              <div class="vt-sk-bar" style="width: 32px; height: 32px"></div>
+              <div class="vt-sk-bar" style="flex: 1; height: 16px"></div>
+              <div class="vt-sk-bar" style="width: 72px; height: 16px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

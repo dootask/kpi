@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: Sales Commission API
+  version: 0.1.0
+  description: >
+    REST API for Sales Commission workspace. Provides strict server-side privacy
+    isolation (sales members can only inspect their own earnings and statements),
+    integer-cent and basis-point formula audit trails, historical plan comparison
+    simulation, and settlement issue tracking. AI agents are scoped to read,
+    explain, inspect, and simulate operations only; locking, payouts, and exports
+    require human review in the UI.
+servers:
+  - url: /apps/commission
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_*)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return authenticated user identity, role flags, and pending badge count
+      responses:
+        '200':
+          description: Authenticated user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Period commission KPI overview scoped to the caller's role
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: '2026-12'
+      responses:
+        '200':
+          description: Dashboard KPI summary
+        '401':
+          description: Unauthorized
+  /api/my/earnings:
+    get:
+      operationId: getMyEarnings
+      summary: List personal commission entries, period statement, and appeals for the authenticated user (strictly isolated)
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            example: '2026-12'
+        - name: stage
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, estimated, payable, frozen]
+        - name: entryKind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, commission, clawback, adjustment]
+      responses:
+        '200':
+          description: Personal statement and earning entries with formula summaries
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden when attempting to query another user's earnings without team role
+  /api/earnings/{id}/explain:
+    get:
+      operationId: explainEarning
+      summary: Explain exact calculation formula, cumulative tier breakdown, and frozen plan snapshot for a single earning entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detailed formula audit trail and plan snapshot
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden when caller does not own the entry and lacks management role
+        '404':
+          description: Earning entry not found
+  /api/plans:
+    get:
+      operationId: listPlans
+      summary: List commission plans, versions, tier tables, and scope bindings
+      responses:
+        '200':
+          description: List of commission plans
+        '401':
+          description: Unauthorized
+  /api/plans/simulate:
+    post:
+      operationId: simulatePlan
+      summary: Simulate Plan B vs Plan A against historical period data without mutating any statements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period, planAId, planBId]
+              properties:
+                period:
+                  type: string
+                  example: '2026-12'
+                planAId:
+                  type: string
+                planBId:
+                  type: string
+      responses:
+        '200':
+          description: Non-destructive comparison totals and per-member deltas
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Unauthorized
+        '404':
+          description: Plan not found
+  /api/issues:
+    get:
+      operationId: listSettlementIssues
+      summary: List open disputes/appeals, exception sales lines (missing owner/cost), and cross-period clawbacks for a period
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            example: '2026-12'
+      responses:
+        '200':
+          description: Role-scoped settlement issues list
+        '401':
+          description: Unauthorized
+  /api/analytics:
+    get:
+      operationId: getAnalytics
+      summary: Effective commission rates by product category and department plus pending carry-forward clawback balances
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            example: '2026-12'
+      responses:
+        '200':
+          description: Analytics breakdown
+        '401':
+          description: Unauthorized

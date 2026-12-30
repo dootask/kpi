@@ -1,0 +1,3 @@
+image: dootask/one-on-one
+context: src
+dockerfile: src/Dockerfile

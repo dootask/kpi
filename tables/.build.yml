@@ -1,0 +1,3 @@
+image: dootask/tables
+context: src
+dockerfile: src/Dockerfile

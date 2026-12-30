@@ -1,0 +1,363 @@
+// Generated file, DON'T EDIT IT
+package "dootask/kudos_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.0"
+
+pub const DEFAULT_BOT_NAME : String = "组织文化助手"
+
+pub const MAX_IMAGE_BYTES : Int32 = 10485760
+
+pub const REACTION_BONUS_POINTS : Int32 = 5
+
+pub fn build_open_kudos_link(String, app_id? : String, tab? : String) -> String
+
+pub fn date_str_from_ms(Int64) -> String
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_raw_str(Map[String, @json.Json], String, String) -> String
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn normalize_avatar(String, dootask_server? : String) -> String
+
+pub fn pad2(Int32) -> String
+
+pub fn period_start_ms(String, Int64) -> Int64
+
+pub fn sanitize_badge_color(String) -> String
+
+pub fn sanitize_badge_icon(String) -> String
+
+pub fn sanitize_reaction_type(String) -> String
+
+pub fn sanitize_reward_icon(String) -> String
+
+pub fn year_month_from_ms(Int64) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  admin_user_ids : Array[Int32]
+  default_monthly_allowance : Int32
+  default_wall_dialog_id : Int32
+  skip_seed : Bool
+  version : String
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  service_tokens : @plugin_kit.ServiceTokenManager
+  downloads : @plugin_kit.ShortLinkStore
+  user_cache : Map[Int32, UserLite]
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut notify_hook : ((Int32, String) -> Bool)?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::notify_group(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::notify_kudos_sent(Self, KudosPost, String) -> Unit
+pub async fn AppState::notify_redemption_cancelled(Self, RedemptionRecord, String) -> Unit
+pub async fn AppState::notify_redemption_created(Self, RedemptionRecord, String) -> Unit
+pub async fn AppState::notify_redemption_fulfilled(Self, RedemptionRecord, String) -> Unit
+pub async fn AppState::notify_user(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::refresh_all_user_badges(Self, extra_user_ids? : Array[Int32]) -> Unit
+pub async fn AppState::resolve_users(Self, Array[Int32], String?) -> Map[Int32, UserLite]
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_notify_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub async fn AppState::sync_user_badge(Self, Int32, Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  userid : Int32?
+  token : String
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CultureSettings {
+  monthly_allowance : Int32
+  wall_dialog_id : Int32
+  wall_dialog_name : String
+  wall_sync_enabled : Bool
+}
+pub fn CultureSettings::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KudosComment {
+  id : String
+  post_id : String
+  user_id : Int32
+  user_name : String
+  user_avatar : String
+  content : String
+  created_at : String
+}
+pub fn KudosComment::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KudosPost {
+  id : String
+  sender_id : Int32
+  sender_name : String
+  sender_avatar : String
+  badge_id : String
+  badge_name : String
+  badge_name_en : String
+  badge_icon : String
+  badge_color : String
+  points_each : Int32
+  total_points : Int32
+  bonus_points_total : Int32
+  recipient_count : Int32
+  message : String
+  sync_to_wall : Bool
+  year_month : String
+  created_at : String
+  created_at_ms : Int64
+  recipients : Array[KudosRecipient]
+  reactions : Array[KudosReactionItem]
+  comments : Array[KudosComment]
+}
+pub fn KudosPost::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KudosReactionItem {
+  id : String
+  post_id : String
+  user_id : Int32
+  user_name : String
+  user_avatar : String
+  reaction_type : String
+  bonus_points : Int32
+  created_at : String
+}
+pub fn KudosReactionItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KudosRecipient {
+  recipient_id : Int32
+  recipient_name : String
+  recipient_avatar : String
+  points : Int32
+}
+pub fn KudosRecipient::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LeaderboardEntry {
+  userid : Int32
+  nickname : String
+  avatar : String
+  points : Int32
+  kudos_count : Int32
+  top_badge_name : String
+  top_badge_icon : String
+  top_badge_color : String
+}
+pub fn LeaderboardEntry::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LeaderboardResponse {
+  period : String
+  badge_id : String
+  total_posts : Int32
+  total_points : Int32
+  top_recipients : Array[LeaderboardEntry]
+  top_givers : Array[LeaderboardEntry]
+  value_distribution : Array[ValueDistributionItem]
+}
+pub fn LeaderboardResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LedgerEntry {
+  id : String
+  user_id : Int32
+  user_name : String
+  delta : Int32
+  balance_after : Int32
+  kind : String
+  ref_id : String
+  note : String
+  created_at : String
+  created_at_ms : Int64
+}
+pub fn LedgerEntry::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RedemptionRecord {
+  id : String
+  reward_id : String
+  reward_title : String
+  reward_icon : String
+  user_id : Int32
+  user_name : String
+  user_avatar : String
+  points_spent : Int32
+  quantity : Int32
+  status : String
+  user_note : String
+  voucher_code : String
+  admin_note : String
+  handled_by : Int32
+  handled_by_name : String
+  handled_at : String
+  created_at : String
+  updated_at : String
+}
+pub fn RedemptionRecord::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RewardItem {
+  id : String
+  title : String
+  description : String
+  category : String
+  icon : String
+  has_image : Bool
+  image_mime : String
+  points_cost : Int32
+  stock : Int32
+  redeemed_count : Int32
+  is_active : Bool
+  sort_order : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn RewardItem::to_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+  uploads_dir : String
+}
+pub fn Store::add_comment(Self, String, String, AuthUser, String) -> KudosComment raise @plugin_kit.ApiFail
+pub fn Store::cancel_redemption(Self, String, AuthUser, String, now_ms? : Int64) -> RedemptionRecord raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::create_badge(Self, String, String, String, String, String, String, Int32) -> ValueBadge raise @plugin_kit.ApiFail
+pub fn Store::create_kudos(Self, String, AuthUser, Array[UserLite], String, Int32, String, Bool, now_ms? : Int64) -> KudosPost raise @plugin_kit.ApiFail
+pub fn Store::create_reward(Self, String, String, String, String, String, Int32, Int32, Int32) -> RewardItem raise @plugin_kit.ApiFail
+pub fn Store::delete_badge(Self, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::delete_reward(Self, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::fulfill_redemption(Self, String, AuthUser, String, String) -> RedemptionRecord raise @plugin_kit.ApiFail
+pub fn Store::get_all_participant_user_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_badge(Self, String) -> ValueBadge? raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_known_admin_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_kudos_post(Self, String) -> KudosPost? raise @plugin_kit.ApiFail
+pub fn Store::get_kv(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_leaderboard(Self, period? : String, badge_id? : String, now_ms? : Int64) -> LeaderboardResponse raise @plugin_kit.ApiFail
+pub fn Store::get_redemption(Self, String) -> RedemptionRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_reward(Self, String) -> (RewardItem, String)? raise @plugin_kit.ApiFail
+pub fn Store::get_settings(Self) -> CultureSettings raise @plugin_kit.ApiFail
+pub fn Store::get_user_wallet_summary(Self, Int32, Bool, now_ms? : Int64) -> UserWalletSummary raise @plugin_kit.ApiFail
+pub fn Store::list_badges(Self, include_inactive? : Bool) -> Array[ValueBadge] raise @plugin_kit.ApiFail
+pub fn Store::list_kudos_posts(Self, badge_id? : String, keyword? : String, mine_user_id? : Int32, limit? : Int32) -> Array[KudosPost] raise @plugin_kit.ApiFail
+pub fn Store::list_ledger(Self, user_id? : Int32, limit? : Int32) -> Array[LedgerEntry] raise @plugin_kit.ApiFail
+pub fn Store::list_redemptions(Self, user_id? : Int32, status? : String) -> Array[RedemptionRecord] raise @plugin_kit.ApiFail
+pub fn Store::list_rewards(Self, include_inactive? : Bool) -> Array[RewardItem] raise @plugin_kit.ApiFail
+pub fn Store::mark_kudos_seen(Self, Int32, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::open(String, uploads_dir? : String, default_monthly_allowance? : Int32, default_wall_dialog_id? : Int32, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::record_known_admin(Self, Int32) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::redeem_reward(Self, String, String, AuthUser, Int32, String, now_ms? : Int64) -> RedemptionRecord raise @plugin_kit.ApiFail
+pub fn Store::seed_if_empty(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_bot_config(Self, BotConfig) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_kv(Self, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_reward_image(Self, String, String, String) -> RewardItem raise @plugin_kit.ApiFail
+pub fn Store::toggle_reaction(Self, String, String, AuthUser, String, Bool, now_ms? : Int64) -> (KudosPost, Bool, Int32) raise @plugin_kit.ApiFail
+pub fn Store::update_badge(Self, String, String?, String?, String?, String?, String?, Int32?, Bool?) -> ValueBadge raise @plugin_kit.ApiFail
+pub fn Store::update_reward(Self, String, String?, String?, String?, String?, Int32?, Int32?, Bool?, Int32?) -> RewardItem raise @plugin_kit.ApiFail
+pub fn Store::update_settings(Self, Int32?, Int32?, String?, Bool?) -> CultureSettings raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserWalletSummary {
+  year_month : String
+  monthly_limit : Int32
+  monthly_used : Int32
+  monthly_remaining : Int32
+  earned_balance : Int32
+  total_earned : Int32
+  total_spent : Int32
+  unseen_kudos : Int32
+  pending_redemptions : Int32
+  badge_count : Int32
+  team_month_kudos : Int32
+  team_month_points : Int32
+}
+pub fn UserWalletSummary::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ValueBadge {
+  id : String
+  name : String
+  name_en : String
+  description : String
+  icon : String
+  color : String
+  sort_order : Int32
+  is_active : Bool
+  created_at : String
+  updated_at : String
+}
+pub fn ValueBadge::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ValueDistributionItem {
+  badge_id : String
+  badge_name : String
+  badge_name_en : String
+  badge_icon : String
+  badge_color : String
+  post_count : Int32
+  total_points : Int32
+  share_pct : Int32
+}
+pub fn ValueDistributionItem::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

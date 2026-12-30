@@ -1,0 +1,24 @@
+services:
+  insurance:
+    image: "dootask/insurance:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - INSURANCE_ADMIN_USER_IDS=${INSURANCE_ADMIN_USER_IDS}
+      - INSURANCE_HANDLER_USER_IDS=${INSURANCE_HANDLER_USER_IDS}
+      - INSURANCE_REVIEWER_USER_IDS=${INSURANCE_REVIEWER_USER_IDS}
+      - INSURANCE_FINANCE_USER_IDS=${INSURANCE_FINANCE_USER_IDS}
+      - INSURANCE_PRIVACY_USER_IDS=${INSURANCE_PRIVACY_USER_IDS}
+      - INSURANCE_SKIP_SEED=${INSURANCE_SKIP_SEED:-false}
+      - INSURANCE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-insurance}
+    volumes:
+      - insurance-data:/app/data
+
+volumes:
+  insurance-data:

@@ -1,0 +1,398 @@
+// Generated file, DON'T EDIT IT
+package "dootask/forms_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.4.1"
+
+pub const DEFAULT_BOT_NAME : String = "表单与问卷"
+
+pub const DEFAULT_TASK_TITLE_TEMPLATE : String = "[{{form_title}}] {{submitter}} 的提交"
+
+pub const FIRST_PAGE_ID : String = "__first__"
+
+pub const OTHER_OPTION_PREFIX : String = "__other__:"
+
+pub const SUBMIT_PAGE_TARGET : String = "__submit__"
+
+pub fn build_open_form_card(Map[String, String], String, app_id? : String) -> String
+
+pub fn builtin_templates() -> Array[FormTemplate]
+
+pub fn can_user_view_all_submissions(FormDTO, AuthUser) -> Bool
+
+pub fn can_user_view_form(FormDTO, AuthUser) -> Bool
+
+pub fn can_user_view_submission(FormDTO, FormResponseDTO, AuthUser) -> Bool
+
+pub fn default_form_settings() -> FormSettings
+
+pub fn errors_to_json(Map[String, String]) -> @json.Json
+
+pub fn escape_html(String) -> String
+
+pub fn evaluate_page_jump_rule(PageJumpRule?, Map[String, @json.Json]) -> Bool
+
+pub fn extract_other_option_text(String) -> String
+
+pub fn find_next_non_empty_page_index(Array[FormPage], Int32, Map[String, @json.Json], Array[FormField]) -> Int32
+
+pub fn format_answer_text(FormField, @json.Json?, sep? : String) -> String
+
+pub fn format_option_display(String) -> String
+
+pub fn format_qa_html(String, String) -> String
+
+pub fn generate_receipt_code(String, now_ms? : Int64) -> String
+
+pub fn get_active_form_fields(Array[FormField], Map[String, @json.Json]) -> Array[FormField]
+
+pub fn get_template_by_key(String) -> FormTemplate?
+
+pub fn get_visible_page_fields(FormPage, Map[String, @json.Json], Array[FormField]) -> Array[FormField]
+
+pub fn is_deadline_passed(String, Int64) -> Bool
+
+pub fn is_field_visible(FormField, Map[String, @json.Json], all_fields? : Array[FormField]) -> Bool
+
+pub fn is_other_option_value(String) -> Bool
+
+pub fn is_page_effectively_empty(FormPage, Map[String, @json.Json], Array[FormField]) -> Bool
+
+pub fn is_valid_form_status(String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_opt_bool(Map[String, @json.Json], String) -> Bool?
+
+pub fn json_opt_int(Map[String, @json.Json], String) -> Int32?
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_positive_int_array(@json.Json) -> Array[Int32]
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn json_string_array(@json.Json) -> Array[String]
+
+pub fn make_other_option_value(String) -> String
+
+pub fn normalize_settings_from_map(Map[String, @json.Json], base? : FormSettings) -> FormSettings
+
+pub fn option_usage_to_json(Map[String, Map[String, Int32]]) -> @json.Json
+
+pub fn parse_answers_str(String) -> Map[String, @json.Json]
+
+pub fn parse_field_condition(@json.Json?) -> FieldCondition?
+
+pub fn parse_form_field(@json.Json) -> FormField?
+
+pub fn parse_form_fields_json(@json.Json) -> Array[FormField]
+
+pub fn parse_form_fields_str(String) -> Array[FormField]
+
+pub fn parse_page_jump(@json.Json?) -> PageJumpRule?
+
+pub fn parse_settings_str(String) -> FormSettings
+
+pub fn plain_text_to_html_paragraphs(String) -> String
+
+pub fn render_task_title_template(String, String, String, String, Map[String, @json.Json], Array[FormField]) -> String
+
+pub fn resolve_next_page(Array[FormPage], Int32, Map[String, @json.Json], Array[FormField]) -> NextPageResolution
+
+pub fn split_form_into_pages(Array[FormField]) -> Array[FormPage]
+
+pub fn validate_option_quotas(Array[FormField], Map[String, @json.Json], Map[String, Map[String, Int32]]) -> Map[String, String]
+
+pub fn validate_submission_answers(Array[FormField], Map[String, @json.Json], all_fields? : Array[FormField]) -> ValidationResult
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  version : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  downloads : @plugin_kit.ShortLinkStore
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut notify_hook : ((Int32, String) -> Bool)?
+  mut group_push_hook : ((Int32, String) -> Bool)?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+  mut task_hook : ((Int32, String, String, Array[Int32]) -> (Int32, String))?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::create_automated_submission_task(Self, Int32, String, String, owner_ids? : Array[Int32], operator_token? : String?) -> (Int32, String)?
+pub async fn AppState::create_dootask_task(Self, String?, Int32, String, String, owner_ids? : Array[Int32]) -> (Int32, String) raise @plugin_kit.ApiFail
+pub async fn AppState::ensure_bot(Self, String?) -> BotConfig?
+pub async fn AppState::ensure_bot_in_dialog(Self, Int32, String?) -> (Bool, String?)
+pub async fn AppState::ensure_bot_in_project(Self, Int32, String?) -> (Bool, String?)
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_dootask_dialogs(Self, String?) -> Array[DooTaskDialogLite] raise @plugin_kit.ApiFail
+pub async fn AppState::list_dootask_projects(Self, String?) -> Array[DooTaskProjectLite] raise @plugin_kit.ApiFail
+pub async fn AppState::notify_user(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::push_group_submission_card(Self, Int32, String, String, String, String, String?, String, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::resolve_users(Self, Array[Int32], String?) -> Map[String, @json.Json]
+pub async fn AppState::send_submission_notifications(Self, String, String, Array[Int32], String, String, String?, String, Int32, String, operator_token? : String?) -> Unit
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_group_push_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub fn AppState::set_notify_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub fn AppState::set_task_hook(Self, ((Int32, String, String, Array[Int32]) -> (Int32, String))?) -> Unit
+pub async fn AppState::sync_user_badge(Self, Int32, Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  userid : Int32?
+  token : String?
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskDialogLite {
+  id : Int32
+  name : String
+  dtype : String?
+  people : Int32?
+}
+pub fn DooTaskDialogLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskProjectLite {
+  id : Int32
+  name : String
+  desc : String?
+  personal : Int32?
+}
+pub fn DooTaskProjectLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FieldCondition {
+  field_id : String
+  operator : String
+  value : String
+}
+pub fn FieldCondition::to_json(Self) -> @json.Json
+
+pub(all) struct FormDTO {
+  id : String
+  share_token : String
+  title : String
+  description : String
+  status : String
+  fields : Array[FormField]
+  settings : FormSettings
+  creator_id : Int32
+  creator_name : String
+  response_count : Int32
+  option_usage : Map[String, Map[String, Int32]]?
+  created_at : String
+  updated_at : String
+}
+pub fn FormDTO::to_json(Self) -> @json.Json
+pub fn FormDTO::to_public_json(Self, password_unlocked? : Bool, now_ms? : Int64) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FormField {
+  id : String
+  ftype : String
+  title : String
+  description : String?
+  placeholder : String?
+  required : Bool
+  options : Array[String]?
+  option_quotas : Map[String, Int32]?
+  allow_other : Bool?
+  rating_max : Int32?
+  max_files : Int32?
+  max_file_size_mb : Int32?
+  allowed_extensions : Array[String]?
+  consent_text : String?
+  condition : FieldCondition?
+  page_jump : PageJumpRule?
+}
+pub fn FormField::to_json(Self) -> @json.Json
+
+pub(all) struct FormPage {
+  id : String
+  index : Int32
+  title : String
+  description : String
+  start_break_field : FormField?
+  end_break_field : FormField?
+  fields : Array[FormField]
+}
+
+pub(all) struct FormResponseDTO {
+  id : String
+  form_id : String
+  answers : Map[String, @json.Json]
+  submitter_id : Int32?
+  submitter_name : String
+  submitter_avatar : String
+  is_anonymous : Bool
+  receipt_code : String?
+  linked_task_id : Int32?
+  linked_project_id : Int32?
+  linked_task_title : String?
+  submitted_at : String
+}
+pub fn FormResponseDTO::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FormSettings {
+  access_mode : String
+  anonymous : Bool
+  access_password : String
+  max_responses : Int32?
+  deadline_at : String?
+  limit_one_per_user : Bool
+  success_message : String
+  notify_user_ids : Array[Int32]
+  auto_push_group_enabled : Bool
+  target_dialog_id : Int32?
+  target_dialog_name : String
+  auto_create_task_enabled : Bool
+  target_project_id : Int32?
+  target_project_name : String
+  task_title_template : String
+  task_owner_ids : Array[Int32]
+}
+pub fn FormSettings::to_json(Self) -> @json.Json
+
+pub(all) struct FormTemplate {
+  key : String
+  category : String
+  title_zh : String
+  title_en : String
+  description_zh : String
+  description_en : String
+  default_access_mode : String
+  default_anonymous : Bool
+  fields : Array[FormField]
+  success_message_zh : String
+  success_message_en : String
+}
+pub fn FormTemplate::to_json(Self) -> @json.Json
+
+pub(all) enum NextPageResolution {
+  Goto(Int32)
+  Submit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PageJumpRule {
+  field_id : String
+  operator : String
+  value : String
+  target_page_id : String
+}
+pub fn PageJumpRule::to_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+}
+pub fn Store::clear_user_unread_count(Self, Int32) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::compute_option_usage(Self, String, Array[FormField]) -> Map[String, Map[String, Int32]] raise @plugin_kit.ApiFail
+pub fn Store::count_forms(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::create_form(Self, String, description? : String, status? : String, fields? : Array[FormField], settings? : FormSettings, creator_id? : Int32, creator_name? : String) -> FormDTO raise @plugin_kit.ApiFail
+pub fn Store::create_response_transactional(Self, FormDTO, Map[String, @json.Json], submitter_id? : Int32?, submitter_name? : String, submitter_avatar? : String, is_anonymous? : Bool, client_fingerprint? : String?) -> TransactionalSubmitResult raise @plugin_kit.ApiFail
+pub fn Store::delete_form(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_response(Self, String, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::duplicate_form(Self, String, Int32, String) -> FormDTO? raise @plugin_kit.ApiFail
+pub fn Store::export_responses_csv(Self, String) -> (String, String)? raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_form_by_id(Self, String) -> FormDTO? raise @plugin_kit.ApiFail
+pub fn Store::get_form_by_share_token(Self, String) -> FormDTO? raise @plugin_kit.ApiFail
+pub fn Store::get_form_stats_json(Self, String, trend_days? : Int32) -> @json.Json? raise @plugin_kit.ApiFail
+pub fn Store::get_response_by_id(Self, String, String) -> FormResponseDTO? raise @plugin_kit.ApiFail
+pub fn Store::get_response_by_receipt_code(Self, String, String) -> FormResponseDTO? raise @plugin_kit.ApiFail
+pub fn Store::get_uploaded_file_record(Self, String) -> UploadedFileRecord? raise @plugin_kit.ApiFail
+pub fn Store::has_submitted_before(Self, String, submitter_id? : Int32?, client_fingerprint? : String?) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::increment_user_unread_count(Self, Int32) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::link_response_task(Self, String, String, Int32, Int32, String) -> FormResponseDTO? raise @plugin_kit.ApiFail
+pub fn Store::list_forms(Self, status? : String, keyword? : String) -> Array[FormDTO] raise @plugin_kit.ApiFail
+pub fn Store::list_responses(Self, String, keyword? : String, page? : Int32, page_size? : Int32) -> (Array[FormResponseDTO], Int32, Int32, Int32) raise @plugin_kit.ApiFail
+pub fn Store::open(String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::save_uploaded_file_record(Self, UploadedFileRecord) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::seed_if_empty(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_bot_config(Self, BotConfig) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::unified_search(Self, AuthUser, String, Int32, Int32, is_en? : Bool) -> (Array[@json.Json], Bool, String?) raise @plugin_kit.ApiFail
+pub fn Store::update_form(Self, String, Map[String, @json.Json]) -> FormDTO? raise @plugin_kit.ApiFail
+
+pub(all) enum TransactionalSubmitResult {
+  Created(FormResponseDTO, Int32)
+  QuotaReached(String)
+  OptionQuotaFull(String, Map[String, String])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UploadedFileRecord {
+  id : String
+  form_id : String?
+  field_id : String?
+  kind : String
+  original_name : String
+  stored_name : String
+  mime_type : String
+  size : Int32
+  created_at : String
+}
+pub fn UploadedFileRecord::to_ref_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+pub(all) struct ValidationResult {
+  valid : Bool
+  errors : Map[String, String]
+  sanitized_answers : Map[String, @json.Json]
+}
+
+// Type aliases
+
+// Traits

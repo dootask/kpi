@@ -1,0 +1,20 @@
+name:
+  en: Error Tracking
+  zh: 异常追踪
+description:
+  en: Lightweight self-hosted error tracking workspace with strict pre-storage redaction, stable stack-frame fingerprinting, offline SourceMap resolution, deploy-sequence regression detection, and storm-safe counting.
+  zh: 轻量自托管异常追踪工作台：内置入库前强脱敏防泄密、稳定堆栈指纹归并、离线 SourceMap 还原、按部署序列精准回归判定及异常风暴计数/样本分离。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/errors
+tags:
+  - 异常追踪
+  - 错误监控
+  - 堆栈归并
+  - SourceMap
+  - error-tracking
+  - monitoring
+  - observability
+  - debugging
+categories:
+  - development
+  - operations

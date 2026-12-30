@@ -1,0 +1,23 @@
+services:
+  mailroom:
+    image: "dootask/mailroom:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - MAILROOM_ADMIN_USER_IDS=${MAILROOM_ADMIN_USER_IDS}
+      - MAILROOM_SUPERVISOR_USER_IDS=${MAILROOM_SUPERVISOR_USER_IDS}
+      - MAILROOM_DEFAULT_TIMEZONE=${MAILROOM_DEFAULT_TIMEZONE:-Asia/Shanghai}
+      - MAILROOM_PHOTO_RETENTION_DAYS=${MAILROOM_PHOTO_RETENTION_DAYS:-7}
+      - MAILROOM_SKIP_SEED=${MAILROOM_SKIP_SEED:-false}
+      - MAILROOM_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-mailroom}
+    volumes:
+      - mailroom-data:/app/data
+
+volumes:
+  mailroom-data:

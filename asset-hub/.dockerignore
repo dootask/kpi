@@ -1,0 +1,13 @@
+.git
+.github
+docs
+dootask-plugin
+node_modules
+web/node_modules
+web/dist
+web/.next
+web/data
+*.db
+*.db-shm
+*.db-wal
+*.log

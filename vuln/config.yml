@@ -1,0 +1,22 @@
+name:
+  en: Vulnerability Management
+  zh: 漏洞管理
+description:
+  en: "Defensive vulnerability lifecycle workbench: multi-source CSV/JSON/SARIF 2.1.0 scan import & redaction, deduplication and merge/split, CVSS + business priority triage, frozen SLA tracking, remediation plans, dual-person independent retesting, time-bound risk exceptions, and recurrence metrics."
+  zh: "面向安全运营与研发团队的防御性漏洞全生命周期管理工作台：支持 CSV/JSON/SARIF 2.1.0 多源扫描导入与敏感脱敏、指纹归并与误并拆分、CVSS 与业务优先级分流、冻结 SLA 逾期追踪、修复计划协作、双人独立复测核验、限期误报与风险接受审批，以及复发周期与脱敏趋势统计。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/vuln
+tags:
+  - 漏洞管理
+  - 安全运营
+  - SARIF
+  - SLA跟踪
+  - 独立复测
+  - vulnerability
+  - security
+  - triage
+  - remediation
+categories:
+  - security
+  - operations

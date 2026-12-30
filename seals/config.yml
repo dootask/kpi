@@ -1,0 +1,21 @@
+name:
+  en: Seals & Stamping Ledger
+  zh: 印章管理与用印台账
+description:
+  en: "Track every seal: lock checkouts, flag overdue returns, and require stamped proof before archiving."
+  zh: "管好每枚公章去向：外带锁定防撞车、超期标红催还，不传盖章留底不许归档。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/seals
+tags:
+  - 印章
+  - 用印
+  - 法务
+  - 行政
+  - 内控
+  - 归档
+  - seals
+  - compliance
+categories:
+  - admin
+  - finance

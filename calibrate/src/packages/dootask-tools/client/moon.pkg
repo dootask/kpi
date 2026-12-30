@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/async/js_async",
+  "dootask/tools/protocol",
+}
+
+import {
+  "moonbitlang/async",
+} for "test"
+
+supported_targets = "js"

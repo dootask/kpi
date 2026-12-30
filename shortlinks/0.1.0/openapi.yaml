@@ -1,0 +1,371 @@
+openapi: 3.0.3
+info:
+  title: Shortlinks API
+  version: 0.1.0
+  description: REST API for the Shortlinks & Dynamic Live QR plugin.
+servers:
+  - url: /apps/shortlinks
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      responses:
+        '200':
+          description: Service health status
+  /api/me:
+    get:
+      operationId: getCurrentUser
+      summary: Current authenticated user profile and workspace capabilities
+      responses:
+        '200':
+          description: Authenticated user context
+        '401':
+          description: Unauthorized
+  /api/links:
+    get:
+      operationId: listLinks
+      summary: List short links and live QR codes with KPI summary, risk alerts, and filters
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [all, redirect, live_qr]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, disabled, expired]
+        - name: group
+          in: query
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: risk
+          in: query
+          schema:
+            type: string
+            enum: [all, any, broken, expiring, quota_high, low_cards]
+      responses:
+        '200':
+          description: Short links list, groups, tags, risk alerts summary, and KPI summary
+    post:
+      operationId: createLink
+      summary: Create a new short link (direct, device routing, or weighted A/B split) or dynamic live QR code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                code:
+                  type: string
+                mode:
+                  type: string
+                  enum: [redirect, live_qr]
+                routingMode:
+                  type: string
+                  enum: [direct, device, ab_split]
+                targetUrl:
+                  type: string
+                deviceRules:
+                  type: object
+                  properties:
+                    ios:
+                      type: string
+                    android:
+                      type: string
+                    desktop:
+                      type: string
+                abVariants:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      label:
+                        type: string
+                      targetUrl:
+                        type: string
+                      weight:
+                        type: integer
+                groupName:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+                enabled:
+                  type: boolean
+                passcode:
+                  type: string
+                startsAt:
+                  type: string
+                expiresAt:
+                  type: string
+                maxClicks:
+                  type: integer
+                rotationMode:
+                  type: string
+                  enum: [manual, round_robin]
+                announcement:
+                  type: string
+                note:
+                  type: string
+                liveItems:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      label:
+                        type: string
+                      subtitle:
+                        type: string
+                      qrImageUrl:
+                        type: string
+                      targetUrl:
+                        type: string
+                      ctaText:
+                        type: string
+                      enabled:
+                        type: boolean
+                      isActive:
+                        type: boolean
+                      maxScans:
+                        type: integer
+      responses:
+        '201':
+          description: Created short link
+  /api/links/batch:
+    post:
+      operationId: batchCreateLinks
+      summary: Batch create short links from CSV text or structured item list with per-row SSRF and code conflict validation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      row:
+                        type: integer
+                      title:
+                        type: string
+                      code:
+                        type: string
+                      targetUrl:
+                        type: string
+                      groupName:
+                        type: string
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                      utmSource:
+                        type: string
+                      utmMedium:
+                        type: string
+                      utmCampaign:
+                        type: string
+      responses:
+        '200':
+          description: Batch import summary with created links and per-row failure details
+  /api/links/check-health:
+    post:
+      operationId: checkAllLinksHealth
+      summary: Probe destination URL reachability for enabled links (skips SSRF-blocked targets)
+      responses:
+        '200':
+          description: Bulk health check summary and updated links
+  /api/links/{id}:
+    get:
+      operationId: getLinkDetail
+      summary: Get full short link details including routing rules, live QR items, health state, and change history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Link detail, live items, and history
+    put:
+      operationId: updateLink
+      summary: Update a short link or live QR code (records target/routing revision history automatically)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated short link
+    delete:
+      operationId: deleteLink
+      summary: Delete a short link and its click analytics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/links/{id}/toggle:
+    post:
+      operationId: toggleLink
+      summary: Toggle link enabled/disabled status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated link status
+  /api/links/{id}/check-health:
+    post:
+      operationId: checkLinkHealth
+      summary: Probe destination URL reachability for a single link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated link with healthStatus, lastHttpCode, lastCheckedAt, and healthError
+  /api/links/{id}/analytics:
+    get:
+      operationId: getLinkAnalytics
+      summary: Get scan and click analytics (trends, A/B variants, devices, OS, browsers, referers, UTM, hourly distribution, bot filter)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 14
+        - name: excludeBots
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Link analytics payload
+  /api/links/{id}/export.csv:
+    get:
+      operationId: exportLinkClicksCsv
+      summary: Export click and scan logs for a short link as CSV
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: excludeBots
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: CSV stream
+  /api/analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      summary: Workspace-wide scan and click analytics overview across all links with optional bot exclusion
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 14
+        - name: excludeBots
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Global analytics summary
+  /api/analytics/export.csv:
+    get:
+      operationId: exportAllClicksCsv
+      summary: Export all visible click logs as CSV
+      parameters:
+        - name: excludeBots
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: CSV stream
+  /api/uploads:
+    post:
+      operationId: uploadQrImage
+      summary: Upload a QR code or banner image for live QR landing cards
+      responses:
+        '201':
+          description: Uploaded image URL and metadata
+  /api/public/links/{code}:
+    get:
+      operationId: getPublicLink
+      summary: Public access metadata for live QR landing page (with auto-failover when capped), passcode gate, or status message
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Public link view or gate state
+  /api/public/links/{code}/verify:
+    post:
+      operationId: verifyPublicPasscode
+      summary: Verify passcode for a protected short link or live QR code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Unlocked destination or live QR landing payload
+        '403':
+          description: Invalid passcode

@@ -1,0 +1,22 @@
+name:
+  en: Legal Case
+  zh: 案件管理
+description:
+  en: Enterprise legal and litigation case workspace covering intake and conflict-of-interest screening, matter opening and team authorization, statutory calendar deadline tracking with escalation, immutable evidence preservation with SHA-256 provenance, versioned legal document review and correction revisions, scoped short-lived external counsel portals, and closing checklist packages.
+  zh: 面向企业法务与律师团队的案件管理工作台，覆盖案件立项与利益冲突自动筛查冻结、立项分派与特权分级授权、法定日历期限计算与逾期升级、证据不可篡改来源与 SHA-256 保全登记、文书版本审阅与已发更正版、外部律师短期受限回执空间，以及结案强制清单与只读归档包。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/legalcase
+tags:
+  - 案件管理
+  - 企业法务
+  - 利益冲突
+  - 法定期限
+  - 证据保全
+  - legal
+  - litigation
+  - case-management
+  - compliance
+categories:
+  - operations
+  - administration

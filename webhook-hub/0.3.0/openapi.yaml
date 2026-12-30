@@ -1,0 +1,204 @@
+openapi: 3.1.0
+info:
+  title: DooTask Webhook & DevOps Hub API
+  version: 0.3.0
+  description: Inbound webhook connectors (10 built-in templates including GitHub, GitLab, Gitea, Sentry, Prometheus, Jenkins, Yunxiao/Coding, Aliyun CMS, Tencent Monitor, Generic JSON), routing rules with alert dedup/quiet hours and outbound HTTP webhook forwarding, signed test simulator, delivery logs, and replay APIs.
+servers:
+  - url: http://webhook-hub:3000
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /apps/webhook-hub/api/me:
+    get:
+      operationId: getMe
+      summary: Get current user, admin role, and alert settings
+      responses:
+        '200':
+          description: Current user info and settings
+  /apps/webhook-hub/api/overview:
+    get:
+      operationId: getOverview
+      summary: Get 24h KPIs, 7-day trend, and provider breakdown
+      responses:
+        '200':
+          description: Dashboard overview statistics
+  /apps/webhook-hub/api/connectors:
+    get:
+      operationId: listConnectors
+      summary: List inbound webhook connectors
+      responses:
+        '200':
+          description: List of connectors (secrets masked)
+    post:
+      operationId: createConnector
+      summary: Create an inbound webhook connector (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, provider]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                provider:
+                  type: string
+                  enum: [github, gitlab, gitea, sentry, prometheus, jenkins, yunxiao, aliyun_cms, tencent_monitor, generic]
+                description: { type: string }
+      responses:
+        '201':
+          description: Created connector
+  /apps/webhook-hub/api/connectors/{id}:
+    get:
+      operationId: getConnector
+      summary: Get connector detail and routing rules
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Connector detail with rules
+    patch:
+      operationId: updateConnector
+      summary: Update connector metadata (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated connector
+    delete:
+      operationId: deleteConnector
+      summary: Delete connector and associated rules/logs (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted
+  /apps/webhook-hub/api/connectors/{id}/toggle:
+    post:
+      operationId: toggleConnector
+      summary: Enable or disable a connector (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Toggled connector
+  /apps/webhook-hub/api/connectors/{id}/rotate-secret:
+    post:
+      operationId: rotateConnectorSecret
+      summary: Rotate signing secret for a connector (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Connector with new secret
+  /apps/webhook-hub/api/connectors/{id}/test:
+    post:
+      operationId: testConnector
+      summary: Send a signed test event through the live ingest pipeline
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Delivery result
+  /apps/webhook-hub/api/connectors/{id}/rules:
+    get:
+      operationId: listConnectorRules
+      summary: List routing rules for a connector
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: List of routing rules
+    post:
+      operationId: createConnectorRule
+      summary: Create a routing rule for a connector (admin only, supports dedup, quiet hours, DooTask message/task, and outbound HTTP webhook actions)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Created rule
+  /apps/webhook-hub/api/deliveries:
+    get:
+      operationId: listDeliveries
+      summary: Query webhook delivery logs
+      parameters:
+        - name: connectorId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          description: Filter by status (success, partial, failed, skipped, rejected, aggregated, suppressed)
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Delivery log list
+  /apps/webhook-hub/api/deliveries/{id}:
+    get:
+      operationId: getDelivery
+      summary: Get single delivery log detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Delivery detail
+  /apps/webhook-hub/api/deliveries/{id}/replay:
+    post:
+      operationId: replayDelivery
+      summary: Replay a historical delivery using current routing rules (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Replay delivery result
+  /apps/webhook-hub/api/settings:
+    get:
+      operationId: getAlertSettings
+      summary: Get failure alert and bot status settings
+      responses:
+        '200':
+          description: Alert settings
+    patch:
+      operationId: updateAlertSettings
+      summary: Update failure alert settings (admin only)
+      responses:
+        '200':
+          description: Updated settings

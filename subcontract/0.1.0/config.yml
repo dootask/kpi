@@ -1,0 +1,105 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+
+fields:
+  - name: SUBCONTRACT_ADMIN_USER_IDS
+    label:
+      en: Subcontract Administrators
+      zh: 外协管理员
+    placeholder:
+      en: Select administrators with full access to vendors, orders, share grants, scorecards, and audit logs
+      zh: 选择具备外协厂管理、任务控制、协同链接管理、绩效核算与审计全量权限的管理员
+    description:
+      en: Leave empty to grant administrator access to workspace administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: SUBCONTRACT_PLANNER_USER_IDS
+    label:
+      en: Subcontract Planners
+      zh: 外协计划员
+    placeholder:
+      en: Select planners who create orders, dispatch invitations, freeze revisions, and issue drawing change requests
+      zh: 选择负责创建外协任务、发送邀约、冻结版本与发起图纸变更的计划员
+    type: user_select
+  - name: SUBCONTRACT_RECEIVER_USER_IDS
+    label:
+      en: Receiving Clerks
+      zh: 收货核验员
+    placeholder:
+      en: Select receiving staff who inspect cartons, book receipts, and log shortage or overage exceptions
+      zh: 选择负责逐箱核对收货、登记短装/超收/混批/破损异常的收货员
+    type: user_select
+  - name: SUBCONTRACT_QUALITY_USER_IDS
+    label:
+      en: Quality Engineers
+      zh: 质量员
+    placeholder:
+      en: Select quality engineers who record inspection feedback and issue rework, reship, concession, or return dispositions
+      zh: 选择负责关联来料检验结果并下达返工、补发、让步接收或退回处置的质量员
+    type: user_select
+  - name: SUBCONTRACT_VENDOR_CONTACT_USER_IDS
+    label:
+      en: External Vendor Contacts
+      zh: 外协联系人
+    placeholder:
+      en: Select vendor contact accounts restricted to their authorized vendor orders and attachments
+      zh: 选择仅可见被授权外协厂订单、图纸与自身整改问题的外协联系人账号
+    type: user_select
+  - name: SUBCONTRACT_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample data (Suzhou Jingxi, SC-260418-07 1,000 brackets, DWG-BRKT-2.3, 10 closed scorecard orders)
+          zh: 预置演示数据（含苏州精铣、SC-260418-07 铝合金支架 1,000 件、DWG-BRKT-2.3 与 10 单已关闭绩效样本）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Subcontract Collaboration
+      zh: 外协协同
+    url: "apps/subcontract/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: subcontract
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: subcontract
+    name:
+      en: Subcontract Collaboration
+      zh: 外协协同
+    endpoint: apps/subcontract/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 92

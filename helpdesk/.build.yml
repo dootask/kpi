@@ -1,0 +1,3 @@
+image: dootask/helpdesk
+context: src
+dockerfile: src/Dockerfile

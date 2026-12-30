@@ -1,0 +1,18 @@
+# Node / Vite
+node_modules/
+src/frontend/dist/
+src/frontend/.vite/
+*.local
+
+# MoonBit
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/*/_build/
+src/packages/*/.mooncakes/
+
+# Runtime / DB / OS
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log

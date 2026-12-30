@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>服务巡检与状态页 · Uptime</title>
+    <script>
+      (function () {
+        try {
+          var qs = new URLSearchParams(window.location.search);
+          var isEmbed = qs.get('embed') === '1';
+          var qp = qs.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (isEmbed) {
+            root.setAttribute('data-embed', '1');
+            root.style.background = 'transparent';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html { background: #F2F3F5; }
+      html.dark { background: #0F0F11; }
+      html[data-embed="1"], html[data-embed="1"] body { background: transparent !important; }
+      html[data-embed="1"] .up-boot-skel { display: none; }
+      .up-boot-skel {
+        --sk-card: #FFFFFF;
+        --sk-pill: rgba(8, 20, 56, 0.07);
+        padding: 16px;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      html.dark .up-boot-skel {
+        --sk-card: #1C1C1E;
+        --sk-pill: rgba(255, 255, 255, 0.08);
+      }
+      @media (min-width: 768px) {
+        .up-boot-skel { padding: 16px 24px; }
+      }
+      .up-sk-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .up-sk-hd-l {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .up-sk-logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #84C56A;
+        opacity: 0.85;
+        flex-shrink: 0;
+      }
+      .up-sk-bar {
+        border-radius: 999px;
+        background: var(--sk-pill);
+        animation: up-sk-p 1.4s ease-in-out infinite;
+      }
+      .up-sk-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      @media (min-width: 1024px) {
+        .up-sk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      }
+      .up-sk-kpi {
+        height: 88px;
+        border-radius: 16px;
+        background: var(--sk-card);
+        animation: up-sk-p 1.4s ease-in-out infinite;
+      }
+      .up-sk-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .up-sk-row {
+        height: 82px;
+        border-radius: 16px;
+        background: var(--sk-card);
+        animation: up-sk-p 1.4s ease-in-out infinite;
+      }
+      @keyframes up-sk-p {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.55; }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="up-boot-skel" aria-hidden="true">
+        <div class="up-sk-hd">
+          <div class="up-sk-hd-l">
+            <div class="up-sk-logo"></div>
+            <div class="up-sk-bar" style="width:96px;height:18px;"></div>
+          </div>
+          <div class="up-sk-bar" style="width:76px;height:30px;"></div>
+        </div>
+        <div class="up-sk-grid">
+          <div class="up-sk-kpi"></div>
+          <div class="up-sk-kpi"></div>
+          <div class="up-sk-kpi"></div>
+          <div class="up-sk-kpi"></div>
+        </div>
+        <div class="up-sk-list">
+          <div class="up-sk-row"></div>
+          <div class="up-sk-row"></div>
+          <div class="up-sk-row"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

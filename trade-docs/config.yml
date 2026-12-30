@@ -1,0 +1,19 @@
+name:
+  en: Trade Documents
+  zh: 外贸制单
+description:
+  en: Export trade documentation workbench for Commercial Invoice, Packing List, Shipping Instruction, and Packing Details with multi-order consolidation, mixed-carton volume engine, immutable snapshots, and forwarder share packs.
+  zh: 外贸出口制单工作台，支持商业发票、装箱单、托书与装箱明细四单联制、多订单并票与分运校验、混箱体积核算、不可变发放快照及货代限时单证包分享。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/trade-docs
+tags:
+  - 外贸制单
+  - 商业发票
+  - 装箱单
+  - 托书
+  - trade-docs
+  - export
+categories:
+  - business
+  - operations

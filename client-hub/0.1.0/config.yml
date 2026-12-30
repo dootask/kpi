@@ -1,0 +1,74 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/basic
+  - project/lists
+  - project/task/add
+
+fields:
+  - name: CLIENT_HUB_ADMIN_USER_IDS
+    label:
+      en: Administrators
+      zh: 管理员
+    placeholder:
+      en: Select users who can manage all client portals and delivery records
+      zh: 选择可管理全部客户门户与交付记录的管理员
+    description:
+      en: Leave empty to let workspace administrators act as admins. Changes take effect after app restart.
+      zh: 留空时默认由系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: CLIENT_HUB_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 演示数据
+    description:
+      en: Only takes effect on first startup when no client projects exist.
+      zh: 仅在首次启动且尚无客户项目数据时生效
+    type: select
+    options:
+      - label:
+          en: Initialize sample client portals, milestones, deliverable packages, and messages
+          zh: 初始化示例客户门户、里程碑、交付文件包与验收留言数据
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Client Hub
+      zh: 客户门户
+    url: "apps/client-hub/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: client-hub
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: client-hub
+    name:
+      en: Client Hub
+      zh: 客户门户
+    endpoint: apps/client-hub/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 65

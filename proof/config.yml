@@ -1,0 +1,21 @@
+name:
+  en: Creative Proofing
+  zh: 协同审稿
+description:
+  en: "Creative proofing workspace for images, PDFs, and videos: chunked resumable uploads with naming-based version suggestions, point/box/arrow/freehand & timecode annotations, side-by-side and overlay comparison, internal-to-external review rounds with approval locking, and revocable share links."
+  zh: "面向图片、PDF 与视频素材的协同审稿工作台：支持分片续传与按命名建议挂版、点/框/箭头/画笔与视频时点区间批注、双栏联动与透明叠加对版、内审到外审轮次裁决锁版，以及可即时撤销的外审分享链接。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/proof
+tags:
+  - 协同审稿
+  - 设计评审
+  - 视频批注
+  - PDF 批注
+  - 版本对比
+  - proofing
+  - creative
+  - review
+categories:
+  - collaboration
+  - design

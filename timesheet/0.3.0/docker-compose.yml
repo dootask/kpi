@@ -1,0 +1,17 @@
+services:
+  timesheet:
+    image: "dootask/timesheet:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - TIMESHEET_ADMIN_USER_IDS=${TIMESHEET_ADMIN_USER_IDS}
+      - TIMESHEET_WEEKLY_CAPACITY=${TIMESHEET_WEEKLY_CAPACITY:-40}
+      - TIMESHEET_SKIP_SEED=${TIMESHEET_SKIP_SEED:-false}
+      - TIMESHEET_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-timesheet}
+    volumes:
+      - timesheet-data:/app/data
+
+volumes:
+  timesheet-data:

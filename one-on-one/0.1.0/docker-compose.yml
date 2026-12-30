@@ -1,0 +1,19 @@
+services:
+  one-on-one:
+    image: "dootask/one-on-one:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ONE_ON_ONE_SKIP_SEED=${ONE_ON_ONE_SKIP_SEED:-false}
+      - ONE_ON_ONE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-one-on-one}
+    volumes:
+      - one-on-one-data:/app/data
+
+volumes:
+  one-on-one-data:

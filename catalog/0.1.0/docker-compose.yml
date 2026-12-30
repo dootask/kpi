@@ -1,0 +1,22 @@
+services:
+  catalog:
+    image: "dootask/catalog:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CATALOG_ADMIN_USER_IDS=${CATALOG_ADMIN_USER_IDS}
+      - CATALOG_DEFAULT_LOCALE=${CATALOG_DEFAULT_LOCALE:-zh-CN}
+      - CATALOG_MAX_UPLOAD_MB=${CATALOG_MAX_UPLOAD_MB:-20}
+      - CATALOG_SKIP_SEED=${CATALOG_SKIP_SEED:-false}
+      - CATALOG_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-catalog}
+    volumes:
+      - catalog-data:/app/data
+
+volumes:
+  catalog-data:

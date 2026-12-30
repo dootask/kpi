@@ -1,0 +1,22 @@
+services:
+  bi-insights:
+    image: "dootask/bi-insights:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-bi-insights}
+      - APP_SECRET=${APP_SECRET}
+      - BI_ADMIN_USER_IDS=${BI_ADMIN_USER_IDS}
+      - BI_OVERLOAD_THRESHOLD=${BI_OVERLOAD_THRESHOLD:-10}
+      - BI_STALE_DAYS=${BI_STALE_DAYS:-7}
+      - BI_SYNC_INTERVAL_MINUTES=${BI_SYNC_INTERVAL_MINUTES:-15}
+      - BI_VERSION=${APP_VERSION}
+    volumes:
+      - bi-insights-data:/app/data
+
+volumes:
+  bi-insights-data:

@@ -1,0 +1,9 @@
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+src/backend/clinic-server
+src/frontend/node_modules/
+src/frontend/dist/
+tmp/
+*.log

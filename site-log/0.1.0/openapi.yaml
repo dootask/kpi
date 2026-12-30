@@ -1,0 +1,932 @@
+openapi: 3.1.0
+info:
+  title: Site Log API
+  version: 0.1.0
+  description: >
+    REST API for the Site Log workspace. Manages projects, building/floor areas,
+    daily construction logs, crew/equipment/material/progress entries, supervision
+    observations, obstacles, deduplicated photo evidence, weekly reports, offline
+    draft queue sync, and post-lock amendments. Does not implement the host global
+    search protocol; all queries use explicit project, area, date, and status
+    filters. AI agents are strictly scoped to read, validate completeness, summarize
+    obstacles/reports, and prepare drafts; submitting, reviewing, authorizing
+    weather stoppages, and locking logs require human confirmation in the UI.
+servers:
+  - url: /apps/site-log
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_*)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Current authenticated user identity, role flags, and pending badge count
+      responses:
+        '200':
+          description: Current user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Site log KPI overview filtered by project and date range
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Dashboard summary metrics
+  /api/projects:
+    get:
+      operationId: listProjects
+      summary: List authorized construction projects and their building/floor areas
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, completed, archived]
+      responses:
+        '200':
+          description: Authorized projects with nested areas
+    post:
+      operationId: createProject
+      summary: Create a new construction project with optional initial areas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                code:
+                  type: string
+                name:
+                  type: string
+                sectionName:
+                  type: string
+                timezone:
+                  type: string
+                weatherSource:
+                  type: string
+                managerId:
+                  type: integer
+                managerName:
+                  type: string
+                supervisorId:
+                  type: integer
+                supervisorName:
+                  type: string
+                areas:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Created project
+  /api/projects/{id}/areas:
+    post:
+      operationId: addProjectArea
+      summary: Add a building/floor area to a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                code:
+                  type: string
+                name:
+                  type: string
+                areaType:
+                  type: string
+      responses:
+        '201':
+          description: Area added
+  /api/daily-logs:
+    get:
+      operationId: listDailyLogs
+      summary: List daily logs using explicit project, area, date, and status filters
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: areaId
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, submitted, reviewed, locked, returned]
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated daily logs and status counts
+    post:
+      operationId: createDailyLog
+      summary: Create a daily log for a project local date or merge collaborative draft
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, logDate]
+              properties:
+                projectId:
+                  type: string
+                logDate:
+                  type: string
+                weatherCondition:
+                  type: string
+                tempMinC:
+                  type: number
+                tempMaxC:
+                  type: number
+                windLevel:
+                  type: string
+                workStartTime:
+                  type: string
+                workEndTime:
+                  type: string
+                summary:
+                  type: string
+                safetyNotes:
+                  type: string
+                mergeDraft:
+                  type: boolean
+      responses:
+        '201':
+          description: Created or merged daily log
+        '409':
+          description: Duplicate project+date conflict (returns existing log snapshot)
+  /api/daily-logs/export:
+    get:
+      operationId: exportDailyLogsCsv
+      summary: Export filtered daily logs as UTF-8 BOM CSV with formula-injection protection and optional desensitization
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: desensitize
+          in: query
+          schema:
+            type: string
+            enum: ['0', '1']
+      responses:
+        '200':
+          description: UTF-8 BOM CSV export
+  /api/daily-logs/import-csv:
+    post:
+      operationId: importDailyLogsCsv
+      summary: Preview or commit UTF-8 BOM CSV import with row validation and source-key deduplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, csv]
+              properties:
+                projectId:
+                  type: string
+                csv:
+                  type: string
+                preview:
+                  type: boolean
+      responses:
+        '200':
+          description: Import preview or commit summary
+  /api/daily-logs/{id}:
+    get:
+      operationId: getDailyLog
+      summary: Get full daily log detail including crew, equipment, materials, progress, supervision observations, obstacles, photos, and review/amendment history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daily log detail payload
+        '404':
+          description: Daily log not found
+    patch:
+      operationId: updateDailyLog
+      summary: Update draft or returned daily log with optimistic version check and optional collaborative merge
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedVersion:
+                  type: integer
+                merge:
+                  type: boolean
+                weatherCondition:
+                  type: string
+                tempMinC:
+                  type: number
+                tempMaxC:
+                  type: number
+                windLevel:
+                  type: string
+                workStartTime:
+                  type: string
+                workEndTime:
+                  type: string
+                stoppageMinutes:
+                  type: integer
+                stoppageReason:
+                  type: string
+                summary:
+                  type: string
+                safetyNotes:
+                  type: string
+      responses:
+        '200':
+          description: Updated daily log
+        '409':
+          description: Version conflict or locked log
+  /api/daily-logs/{id}/crew:
+    post:
+      operationId: addCrewEntry
+      summary: Record labor crew headcount and regular/overtime hours on a daily log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teamName, headcount, workHours]
+              properties:
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                teamName:
+                  type: string
+                trade:
+                  type: string
+                headcount:
+                  type: integer
+                  minimum: 0
+                workHours:
+                  type: number
+                  minimum: 0
+                overtimeHours:
+                  type: number
+                  minimum: 0
+                leaderName:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Crew entry recorded
+  /api/daily-logs/{id}/equipment:
+    post:
+      operationId: addEquipmentEntry
+      summary: Record machinery/equipment runtime and idle hours on a daily log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equipmentName, runHours]
+              properties:
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                equipmentName:
+                  type: string
+                modelSpec:
+                  type: string
+                quantity:
+                  type: integer
+                  minimum: 0
+                runHours:
+                  type: number
+                  minimum: 0
+                idleHours:
+                  type: number
+                  minimum: 0
+                operatorName:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Equipment entry recorded
+  /api/daily-logs/{id}/materials:
+    post:
+      operationId: addMaterialDelivery
+      summary: Record material delivery with deterministic base-unit conversion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [materialName, quantity, unit]
+              properties:
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                materialName:
+                  type: string
+                spec:
+                  type: string
+                quantity:
+                  type: number
+                  minimum: 0
+                unit:
+                  type: string
+                supplierName:
+                  type: string
+                batchNo:
+                  type: string
+                inspectedStatus:
+                  type: string
+                  enum: [pending, passed, rejected]
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Material delivery recorded
+  /api/daily-logs/{id}/progress:
+    post:
+      operationId: addProgressEntry
+      summary: Record completed work quantity bound to unit, area, and verification source
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workItem, quantity, unit, areaName, sourceRef]
+              properties:
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                workItem:
+                  type: string
+                quantity:
+                  type: number
+                  minimum: 0
+                unit:
+                  type: string
+                plannedQuantity:
+                  type: number
+                  minimum: 0
+                sourceRef:
+                  type: string
+                locationDetail:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Progress entry recorded
+  /api/daily-logs/{id}/observations:
+    post:
+      operationId: addObservation
+      summary: Record supervision side-station check, witness sampling, concealed acceptance, or verbal directive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [obsType, title, content]
+              properties:
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                obsType:
+                  type: string
+                  enum: [side_station, witness_sampling, concealed_acceptance, verbal_directive]
+                title:
+                  type: string
+                content:
+                  type: string
+                conclusion:
+                  type: string
+                  enum: [normal, follow_up, rectify]
+                directiveRef:
+                  type: string
+      responses:
+        '201':
+          description: Observation recorded
+  /api/daily-logs/{id}/obstacles:
+    post:
+      operationId: addObstacle
+      summary: Register a site obstacle with owner, due date, and escalation rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                category:
+                  type: string
+                  enum: [weather, material, design, safety, equipment, labor, permit]
+                severity:
+                  type: string
+                  enum: [low, medium, high, critical]
+                title:
+                  type: string
+                description:
+                  type: string
+                ownerId:
+                  type: integer
+                ownerName:
+                  type: string
+                dueDate:
+                  type: string
+                escalationRule:
+                  type: string
+                impactHours:
+                  type: number
+                  minimum: 0
+      responses:
+        '201':
+          description: Obstacle registered
+  /api/obstacles:
+    get:
+      operationId: listObstacles
+      summary: List obstacles across authorized projects using explicit filters
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, in_progress, resolved, escalated]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [all, low, medium, high, critical]
+      responses:
+        '200':
+          description: Filtered obstacles list
+  /api/obstacles/{id}:
+    patch:
+      operationId: updateObstacle
+      summary: Update obstacle status, escalation, or resolution notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [open, in_progress, resolved, escalated]
+                ownerId:
+                  type: integer
+                ownerName:
+                  type: string
+                dueDate:
+                  type: string
+                resolutionNotes:
+                  type: string
+      responses:
+        '200':
+          description: Updated obstacle
+  /api/daily-logs/{id}/photos:
+    post:
+      operationId: uploadLogPhoto
+      summary: Upload site photo evidence with device-sequence idempotency and SHA-256 duplicate prevention
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                caption:
+                  type: string
+                category:
+                  type: string
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                deviceId:
+                  type: string
+                deviceSeq:
+                  type: string
+                capturedAt:
+                  type: string
+                geoAccuracyM:
+                  type: number
+          application/json:
+            schema:
+              type: object
+              properties:
+                filename:
+                  type: string
+                mimeType:
+                  type: string
+                dataBase64:
+                  type: string
+                caption:
+                  type: string
+                category:
+                  type: string
+                areaId:
+                  type: string
+                areaName:
+                  type: string
+                deviceId:
+                  type: string
+                deviceSeq:
+                  type: string
+                capturedAt:
+                  type: string
+                geoAccuracyM:
+                  type: number
+      responses:
+        '201':
+          description: Photo stored (or deduplicated by deviceSeq)
+        '409':
+          description: Duplicate photo digest detected or log locked
+  /api/daily-logs/{id}/photos/reorder:
+    patch:
+      operationId: reorderLogPhotos
+      summary: Reorder attached photos on an unlocked daily log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [photoIds]
+              properties:
+                photoIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Photos reordered
+  /api/photos/{id}/file:
+    get:
+      operationId: downloadPhotoFile
+      summary: Download site photo with secondary authentication and project scope verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Photo binary content
+        '403':
+          description: Forbidden outside authorized project scope
+  /api/daily-logs/{id}/weather-stop:
+    post:
+      operationId: authorizeWeatherStop
+      summary: Authorize severe weather stoppage (requires admin, project manager, or weather-stop authorizer role)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weatherCondition, stoppageMinutes, stoppageReason]
+              properties:
+                weatherCondition:
+                  type: string
+                stoppageMinutes:
+                  type: integer
+                  minimum: 1
+                stoppageReason:
+                  type: string
+      responses:
+        '200':
+          description: Weather stoppage authorized and recorded
+        '403':
+          description: Role not authorized to publish weather stoppage
+  /api/daily-logs/{id}/submit:
+    post:
+      operationId: submitDailyLog
+      summary: Submit a draft or returned daily log for review (online-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: Daily log submitted
+  /api/daily-logs/{id}/review:
+    post:
+      operationId: reviewDailyLog
+      summary: Review a submitted daily log (approve or return for new revision)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, return]
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: Review decision applied
+  /api/daily-logs/{id}/lock:
+    post:
+      operationId: lockDailyLog
+      summary: Lock a reviewed daily log and generate immutable snapshot digest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: Daily log locked
+  /api/daily-logs/{id}/amend:
+    post:
+      operationId: amendLockedDailyLog
+      summary: Append a formal post-lock amendment recording amend date, original date, old/new value, reason, and approver
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fieldName, oldValue, newValue, reason]
+              properties:
+                fieldName:
+                  type: string
+                oldValue:
+                  type: string
+                newValue:
+                  type: string
+                reason:
+                  type: string
+                amendDate:
+                  type: string
+                approverId:
+                  type: integer
+                approverName:
+                  type: string
+      responses:
+        '201':
+          description: Amendment appended
+  /api/weekly-reports:
+    get:
+      operationId: getWeeklyReports
+      summary: Aggregate weekly progress deviation, open obstacles, crew/equipment totals, weather stoppages, and photo coverage gaps
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: weekStart
+          in: query
+          schema:
+            type: string
+        - name: weekEnd
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Weekly summary report
+  /api/offline/sync:
+    post:
+      operationId: syncOfflineQueue
+      summary: Synchronize queued field draft events sorted by device sequence; blocks high-risk submit/review/lock actions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, events]
+              properties:
+                deviceId:
+                  type: string
+                events:
+                  type: array
+                  items:
+                    type: object
+                    required: [deviceSeq, action, logId]
+                    properties:
+                      deviceSeq:
+                        type: integer
+                      action:
+                        type: string
+                      logId:
+                        type: string
+                      payload:
+                        type: object
+      responses:
+        '200':
+          description: Offline queue sync result

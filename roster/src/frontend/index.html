@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>花名册 · Roster</title>
+    <style>
+      html,body,#root{height:100%;width:100%;margin:0}
+      html{background:#F2F3F5}
+      html.dark{background:#0F0F11}
+      .rs-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);height:100%;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .rs-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .rs-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .rs-sk-row{display:flex;align-items:center;gap:10px}
+      .rs-sk-bar{border-radius:8px;background:var(--sk-pill);animation:rs-sk-p 1.4s ease-in-out infinite}
+      .rs-sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .rs-sk-card{height:88px;border-radius:16px;background:var(--sk-card);padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+      .rs-sk-list{flex:1;min-height:220px;border-radius:16px;background:var(--sk-card);padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+      .rs-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .rs-boot-sk{padding:12px 24px 20px;gap:16px}
+        .rs-sk-tabbar{display:block;width:300px;height:32px;border-radius:12px;background:var(--sk-pill)}
+      }
+      @media(min-width:1024px){
+        .rs-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+      }
+      @keyframes rs-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.rs-sk-bar{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="rs-boot-sk" aria-hidden="true">
+        <div class="rs-sk-hd">
+          <div class="rs-sk-row">
+            <div class="rs-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="rs-sk-bar" style="width:88px;height:16px"></div>
+            <div class="rs-sk-tabbar"></div>
+          </div>
+          <div class="rs-sk-bar" style="width:84px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="rs-sk-grid">
+          <div class="rs-sk-card"><div class="rs-sk-bar" style="width:52%;height:12px"></div><div class="rs-sk-bar" style="width:68%;height:22px"></div><div class="rs-sk-bar" style="width:42%;height:10px"></div></div>
+          <div class="rs-sk-card"><div class="rs-sk-bar" style="width:48%;height:12px"></div><div class="rs-sk-bar" style="width:62%;height:22px"></div><div class="rs-sk-bar" style="width:44%;height:10px"></div></div>
+          <div class="rs-sk-card"><div class="rs-sk-bar" style="width:56%;height:12px"></div><div class="rs-sk-bar" style="width:58%;height:22px"></div><div class="rs-sk-bar" style="width:38%;height:10px"></div></div>
+          <div class="rs-sk-card"><div class="rs-sk-bar" style="width:50%;height:12px"></div><div class="rs-sk-bar" style="width:46%;height:22px"></div><div class="rs-sk-bar" style="width:48%;height:10px"></div></div>
+        </div>
+        <div class="rs-sk-list">
+          <div class="rs-sk-bar" style="width:100%;height:18px"></div>
+          <div class="rs-sk-bar" style="width:100%;height:46px;border-radius:10px"></div>
+          <div class="rs-sk-bar" style="width:100%;height:46px;border-radius:10px"></div>
+          <div class="rs-sk-bar" style="width:100%;height:46px;border-radius:10px"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

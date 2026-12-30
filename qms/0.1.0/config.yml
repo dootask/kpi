@@ -1,0 +1,99 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+  - project/lists
+  - project/task/add
+
+fields:
+  - name: QMS_ADMIN_USER_IDS
+    label:
+      en: Quality Administrators
+      zh: 质量管理员
+    placeholder:
+      en: Select members who can manage SLA policies, roles, and all quality cases
+      zh: 选择可配置 SLA 策略、角色授权及管理全部质量单的成员
+    description:
+      en: Leave empty to grant workspace administrators full QMS admin access. Restart the app after changing.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: QMS_QUALITY_USER_IDS
+    label:
+      en: Quality Engineers & Reviewers
+      zh: 质量工程师（遏制与关闭复核）
+    placeholder:
+      en: Select quality personnel authorized to triage, verify effectiveness, and review closure
+      zh: 选择可执行分级分诊、效果验证与关闭复核的质量成员
+    type: user_select
+  - name: QMS_ENGINEER_USER_IDS
+    label:
+      en: Process / R&D Engineers
+      zh: 工艺 / 研发工程师（根因与 CAPA）
+    placeholder:
+      en: Select engineers responsible for 5-Why root cause analysis and CAPA execution
+      zh: 选择负责 5 Why 根因分析与 CAPA 纠正预防措施执行的成员
+    type: user_select
+  - name: QMS_OPERATOR_USER_IDS
+    label:
+      en: Floor Operators & Inspectors
+      zh: 现场操作员 / 质检员
+    placeholder:
+      en: Select operators authorized to report issues and record field containment
+      zh: 选择可登记质量问题与执行现场遏制隔离的成员
+    type: user_select
+  - name: QMS_SKIP_SEED
+    label:
+      en: Demo Quality Cases & SLA Policies
+      zh: 预置演示质量案例与 SLA 策略
+    description:
+      en: Only takes effect on first startup when no quality cases exist.
+      zh: 仅在首次启动且尚无质量案例数据时生效
+    type: select
+    options:
+      - label:
+          en: Create demo cases (Q-2026-0017 S2 torque case, S1 complaint, failed verification history, SLA policies)
+          zh: 创建演示质量案例（含 Q-2026-0017 来料螺钉扭矩不足 S2、S1 客诉、失败验证历史与 SLA 策略）
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Quality Management
+      zh: 质量闭环
+    url: "apps/qms/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: qms
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: qms
+    name:
+      en: Quality Management
+      zh: 质量闭环
+    endpoint: apps/qms/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 91

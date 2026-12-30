@@ -1,0 +1,656 @@
+openapi: 3.0.3
+info:
+  title: 团队书签 Bookmarks API
+  version: "0.1.0"
+  description: >-
+    团队书签、新人入职导航门户与链接管理中心后端接口规范。所有内部 `/api/*` 接口须携带
+    `Authorization: Bearer <appToken>`，缺失或无效返回 HTTP 401（仅 `/api/health` 与 `/api/public/collections/{token}*` 公开）。
+
+servers:
+  - url: http://bookmarks:3000
+    description: 容器内部服务地址
+
+tags:
+  - name: system
+    description: 健康检查、当前用户与组织部门信息
+  - name: bookmarks
+    description: 书签增删改查、短别名、点击统计、置顶、归档、批量操作与去重合并
+  - name: portability
+    description: 浏览器 Netscape HTML / JSON / CSV 导入与导出
+  - name: collections
+    description: 专题合集、新人入职导航包与免登录公开分享页
+  - name: folders
+    description: 文件夹树管理
+  - name: tags
+    description: 标签管理
+  - name: meta
+    description: 安全网页元信息自动抓取（防 SSRF）
+  - name: health-check
+    description: 并发死链定时巡检与手动触发
+  - name: search
+    description: 工作台全局联邦搜索
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务正常且返回数据库 WAL 状态与版本号
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 获取当前登录用户身份、管理员角色、所属部门与统计摘要
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户信息与书签计数摘要（含重复组数）
+
+  /api/departments:
+    get:
+      operationId: list-departments
+      summary: 获取组织架构部门列表（用于配置按部门可见性）
+      tags: [system]
+      responses:
+        "200":
+          description: 扁平化的部门列表
+
+  /api/folders:
+    get:
+      operationId: list-folders
+      summary: 获取文件夹列表（含层级父节点与可见书签数）
+      tags: [folders]
+      responses:
+        "200":
+          description: 文件夹列表
+    post:
+      operationId: create-folder
+      summary: 新建文件夹（支持指定 parent_id 构建树形分组）
+      tags: [folders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                parent_id: { type: string }
+                icon: { type: string }
+                color: { type: string }
+                sort_order: { type: integer }
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/folders/{id}:
+    put:
+      operationId: update-folder
+      summary: 修改文件夹名称、父目录、图标或排序
+      tags: [folders]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-folder
+      summary: 删除文件夹（目录内书签保留为未分类）
+      tags: [folders]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/tags:
+    get:
+      operationId: list-tags
+      summary: 获取全部标签及其可见书签计数
+      tags: [tags]
+      responses:
+        "200":
+          description: 标签列表
+    post:
+      operationId: create-tag
+      summary: 创建或获取同名标签
+      tags: [tags]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                color: { type: string }
+      responses:
+        "201":
+          description: 标签信息
+
+  /api/tags/{id}:
+    delete:
+      operationId: delete-tag
+      summary: 删除标签（仅管理员）
+      tags: [tags]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/bookmarks:
+    get:
+      operationId: list-bookmarks
+      summary: 查询当前用户可见书签（支持关键词/短别名、目录、标签、可见性、健康态、置顶与归档筛选）
+      tags: [bookmarks]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: folder_id
+          in: query
+          schema: { type: string }
+        - name: tag
+          in: query
+          schema: { type: string }
+        - name: visibility
+          in: query
+          schema: { type: string, enum: [all, department, personal] }
+        - name: health
+          in: query
+          schema: { type: string, enum: [healthy, broken, warning, unknown] }
+        - name: pinned
+          in: query
+          schema: { type: string, enum: ["true", "false"] }
+        - name: archived
+          in: query
+          schema: { type: string, enum: ["true", "false"] }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [pinned_recent, popular, newest, title] }
+      responses:
+        "200":
+          description: 书签列表与统计
+    post:
+      operationId: create-bookmark
+      summary: 新建书签条目（支持短别名 shortcut）
+      tags: [bookmarks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, url]
+              properties:
+                title: { type: string }
+                url: { type: string }
+                shortcut: { type: string }
+                description: { type: string }
+                og_image: { type: string }
+                favicon: { type: string }
+                folder_id: { type: string }
+                visibility: { type: string, enum: [all, department, personal] }
+                department_ids:
+                  type: array
+                  items: { type: integer }
+                tags:
+                  type: array
+                  items: { type: string }
+                is_pinned: { type: boolean }
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/bookmarks/import/preview:
+    post:
+      operationId: preview-bookmark-import
+      summary: 解析并预览浏览器 Netscape HTML / JSON / CSV 书签导入内容（识别目录树与重复项）
+      tags: [portability]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                format: { type: string, enum: [auto, netscape, json, csv] }
+                content: { type: string }
+      responses:
+        "200":
+          description: 解析预览结果
+
+  /api/bookmarks/import:
+    post:
+      operationId: commit-bookmark-import
+      summary: 执行书签批量导入（支持自动创建多级目录与跳过重复网址）
+      tags: [portability]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                format: { type: string, enum: [auto, netscape, json, csv] }
+                content: { type: string }
+                visibility: { type: string, enum: [all, department, personal] }
+                department_ids:
+                  type: array
+                  items: { type: integer }
+                target_folder_id: { type: string }
+                preserve_folders: { type: boolean }
+                skip_duplicates: { type: boolean }
+      responses:
+        "200":
+          description: 导入统计结果
+
+  /api/bookmarks/export:
+    get:
+      operationId: export-bookmarks
+      summary: 导出书签为浏览器标准 Netscape HTML、JSON 或 UTF-8 BOM CSV
+      tags: [portability]
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [netscape, json, csv], default: netscape }
+        - name: folder_id
+          in: query
+          schema: { type: string }
+        - name: tag
+          in: query
+          schema: { type: string }
+        - name: visibility
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 导出文件下载流
+
+  /api/bookmarks/batch:
+    post:
+      operationId: batch-operate-bookmarks
+      summary: 批量操作已选书签（移动目录、追加标签、修改可见性、置顶/取消置顶、归档/恢复、删除）
+      tags: [bookmarks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids, action]
+              properties:
+                ids:
+                  type: array
+                  items: { type: string }
+                action:
+                  type: string
+                  enum: [move_folder, add_tags, set_visibility, pin, unpin, archive, restore, delete]
+                folder_id: { type: string }
+                tags:
+                  type: array
+                  items: { type: string }
+                visibility: { type: string, enum: [all, department, personal] }
+                department_ids:
+                  type: array
+                  items: { type: integer }
+      responses:
+        "200":
+          description: 批量更新结果
+
+  /api/bookmarks/broken/cleanup:
+    post:
+      operationId: cleanup-broken-bookmarks
+      summary: 一键批量归档或删除当前可见且有编辑权限的全部失效书签
+      tags: [bookmarks]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [archive, delete], default: archive }
+      responses:
+        "200":
+          description: 清理统计结果
+
+  /api/bookmarks/duplicates/check:
+    get:
+      operationId: check-duplicate-url
+      summary: 按标准化网址实时检测是否存在重复书签
+      tags: [bookmarks]
+      parameters:
+        - name: url
+          in: query
+          required: true
+          schema: { type: string }
+        - name: exclude_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 匹配到的已有书签列表
+
+  /api/bookmarks/duplicates:
+    get:
+      operationId: list-duplicate-groups
+      summary: 按标准化网址聚合列出全部重复书签组
+      tags: [bookmarks]
+      responses:
+        "200":
+          description: 重复书签分组列表
+
+  /api/bookmarks/duplicates/merge:
+    post:
+      operationId: merge-duplicate-bookmarks
+      summary: 合并重复书签组（累加访问次数、合并标签与置顶状态并删除冗余项）
+      tags: [bookmarks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keep_id, remove_ids]
+              properties:
+                keep_id: { type: string }
+                remove_ids:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: 合并后的主书签与清理条数
+
+  /api/bookmarks/{id}:
+    get:
+      operationId: get-bookmark
+      summary: 获取单条书签详情（按可见性鉴权）
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 书签详情
+    put:
+      operationId: update-bookmark
+      summary: 更新书签内容、短别名、目录、标签、可见性或修复链接
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-bookmark
+      summary: 永久删除书签
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/bookmarks/{id}/click:
+    post:
+      operationId: record-bookmark-click
+      summary: 记录书签访问点击次数
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的点击数
+
+  /api/bookmarks/{id}/pin:
+    post:
+      operationId: toggle-bookmark-pin
+      summary: 切换书签是否置顶到常用入口区
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的书签
+
+  /api/bookmarks/{id}/archive:
+    post:
+      operationId: toggle-bookmark-archive
+      summary: 归档或恢复书签（适用于失效链接清理）
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的书签
+
+  /api/bookmarks/{id}/check:
+    post:
+      operationId: check-bookmark-health
+      summary: 立即检测单条书签可达性并更新健康状态
+      tags: [bookmarks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 检测后的书签健康信息
+
+  /api/collections:
+    get:
+      operationId: list-collections
+      summary: 获取专题合集与新人入职导航包列表
+      tags: [collections]
+      responses:
+        "200":
+          description: 合集列表
+    post:
+      operationId: create-collection
+      summary: 新建专题合集（可选首页置顶与公开分享）
+      tags: [collections]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                icon: { type: string }
+                color: { type: string }
+                is_pinned: { type: boolean }
+                is_public: { type: boolean }
+                bookmark_ids:
+                  type: array
+                  items: { type: string }
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/collections/{id}:
+    get:
+      operationId: get-collection
+      summary: 获取单个专题合集详情及可见书签
+      tags: [collections]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 合集详情
+    put:
+      operationId: update-collection
+      summary: 更新专题合集信息、置顶状态与包含书签
+      tags: [collections]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-collection
+      summary: 删除专题合集（不删除原始书签）
+      tags: [collections]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/collections/{id}/share:
+    post:
+      operationId: share-collection
+      summary: 开启/关闭合集免登录公开分享页或重置分享令牌
+      tags: [collections]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                is_public: { type: boolean }
+                regenerate: { type: boolean }
+      responses:
+        "200":
+          description: 更新后的合集分享配置
+
+  /api/public/collections/{token}:
+    get:
+      operationId: get-public-collection
+      summary: 免登录获取公开专题导航页内容（严格隔离，仅含全员可见且未归档书签）
+      tags: [collections]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 公开合集视图
+        "404":
+          description: 合集不存在或已关闭公开访问
+
+  /api/public/collections/{token}/click/{bookmarkId}:
+    post:
+      operationId: record-public-collection-click
+      summary: 记录公开专题页内书签访问次数（无需鉴权）
+      tags: [collections]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+        - name: bookmarkId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的点击数
+
+  /api/meta/fetch:
+    post:
+      operationId: fetch-url-meta
+      summary: 安全抓取目标网页的标题、简介、OG 封面图与 Favicon（防 SSRF）
+      tags: [meta]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "200":
+          description: 解析后的网页元信息
+
+  /api/health-check/status:
+    get:
+      operationId: get-health-check-status
+      summary: 查询死链定时巡检配置、运行状态与最近巡检报告
+      tags: [health-check]
+      responses:
+        "200":
+          description: 巡检状态与健康汇总
+
+  /api/health-check/run:
+    post:
+      operationId: trigger-health-check
+      summary: 管理员手动触发全量并发死链巡检
+      tags: [health-check]
+      responses:
+        "202":
+          description: 已开始后台巡检或返回正在运行的巡检任务
+
+  /api/unified-search:
+    get:
+      operationId: unified-search
+      summary: 工作台全局搜索聚合端点（严格按当前用户可见性过滤）
+      tags: [search]
+      parameters:
+        - name: term
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 符合工作台联邦搜索协议的结果列表

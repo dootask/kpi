@@ -1,0 +1,845 @@
+openapi: 3.1.0
+info:
+  title: Internal Audit API
+  version: 0.1.0
+  description: >
+    Internal Audit workspace API covering annual plans, project scoping,
+    versioned populations, deterministic sampling, evidence requests,
+    independent workpaper review, findings, remediation actions, risk acceptance,
+    recurrence reopening, immutable reports, and original-due-date metrics.
+    Host global search (`search:`) is explicitly not registered.
+servers:
+  - url: /apps/audit
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: AppToken
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Client idempotency key. Identical key+payload replays original response; different payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items: { type: object }
+        blockingItems:
+          type: array
+          items: { type: object }
+    AuditProject:
+      type: object
+      required: [id, code, name, riskLevel, status, version]
+      properties:
+        id: { type: string }
+        code: { type: string, example: "NS-2027-001" }
+        name: { type: string, example: "采购付款内审" }
+        theme: { type: string }
+        department: { type: string }
+        domainId: { type: string }
+        riskLevel: { type: string, enum: [low, medium, high, critical] }
+        budgetHours: { type: integer }
+        leadId: { type: integer }
+        leadName: { type: string }
+        reviewerId: { type: integer }
+        reviewerName: { type: string }
+        dueDate: { type: string, format: date }
+        status:
+          type: string
+          enum: [draft, approved, fieldwork, review, reported, followup, closed, aborted]
+        version: { type: integer }
+        allowedActions:
+          type: array
+          items: { type: string }
+    SamplePreviewRequest:
+      type: object
+      required: [method]
+      properties:
+        method: { type: string, enum: [random, stratified, judgmental] }
+        seed: { type: integer, example: 202701 }
+        sampleSize: { type: integer, minimum: 1, example: 10 }
+        manualKeys:
+          type: array
+          items: { type: string }
+        justification: { type: string }
+    WorkpaperDraftRequest:
+      type: object
+      required: [title]
+      properties:
+        refCode: { type: string }
+        title: { type: string }
+        sampleId: { type: string }
+        procedureText: { type: string }
+        expectedResult: { type: string }
+        executionNotes: { type: string }
+        conclusion: { type: string, enum: [pending, effective, exception, na] }
+        evidenceIds:
+          type: array
+          items: { type: string }
+    FindingDraftRequest:
+      type: object
+      required: [title, facts]
+      properties:
+        title: { type: string }
+        facts: { type: string }
+        criteria: { type: string }
+        impact: { type: string }
+        recommendation: { type: string }
+        severity: { type: string, enum: [low, medium, high, critical] }
+        workpaperId: { type: string }
+        sampleId: { type: string }
+        auditeeId: { type: integer }
+        auditeeName: { type: string }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      x-ai-tier: R
+      summary: Get current authenticated user profile, roles, and storage usage
+      responses:
+        "200": { description: Current user context }
+        "401": { description: Unauthorized }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      x-ai-tier: R
+      summary: Get scope-filtered audit workspace KPI summary
+      responses:
+        "200": { description: Dashboard summary }
+  /api/projects:
+    get:
+      operationId: listAuditProjects
+      x-ai-tier: R
+      summary: List audit projects visible within caller's role and domain scope
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: year
+          in: query
+          schema: { type: integer }
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Project list with as_of and next_cursor }
+    post:
+      operationId: createAuditProjectDraft
+      x-ai-tier: D
+      summary: Create an audit project draft with scope and conflict declarations
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                theme: { type: string }
+                department: { type: string }
+                domainId: { type: string }
+                riskLevel: { type: string, enum: [low, medium, high, critical] }
+                budgetHours: { type: integer }
+                dueDate: { type: string }
+                conflictUserIds:
+                  type: array
+                  items: { type: integer }
+      responses:
+        "201": { description: Created draft }
+        "409": { description: Duplicate code or idempotency conflict }
+  /api/projects/{id}:
+    get:
+      operationId: getAuditProject
+      x-ai-tier: R
+      summary: Get visible project details, versions, populations, samples, workpapers, findings, reports, and metrics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Project detail bundle }
+        "404": { description: Not found or out of scope }
+    patch:
+      operationId: updateAuditProjectDraft
+      x-ai-tier: D
+      summary: Update an unapproved audit project draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Updated draft }
+        "409": { description: Not draft or version conflict }
+  /api/projects/{id}/approve:
+    post:
+      operationId: approveAuditProject
+      x-ai-tier: H
+      summary: Approve project scope and lock independent reviewer (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reviewerId]
+              properties:
+                reviewerId: { type: integer }
+                reviewerName: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Approved project }
+        "403": { description: Forbidden or self-review/conflict-of-interest violation }
+  /api/projects/{id}/start:
+    post:
+      operationId: startAuditFieldwork
+      x-ai-tier: H
+      summary: Start fieldwork and freeze audit program version (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Fieldwork started with frozen program version }
+  /api/projects/{id}/populations:
+    post:
+      operationId: importAuditPopulation
+      x-ai-tier: H
+      summary: Import a versioned immutable population snapshot (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201": { description: Population snapshot created }
+  /api/populations/{id}/sample-preview:
+    post:
+      operationId: previewAuditSample
+      x-ai-tier: D
+      summary: Preview deterministic reproducible sample selection for a population version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamplePreviewRequest"
+      responses:
+        "200": { description: Reproducible sample preview }
+  /api/populations/{id}/sample-sets:
+    post:
+      operationId: freezeAuditSample
+      x-ai-tier: H
+      summary: Freeze sample set with algorithm version and seed (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SamplePreviewRequest"
+      responses:
+        "201": { description: Frozen sample set }
+  /api/projects/{id}/evidence-requests:
+    post:
+      operationId: createEvidenceRequest
+      x-ai-tier: H
+      summary: Create an evidence request assigned to an auditee with due date (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201": { description: Created evidence request }
+  /api/evidence-requests/{id}/responses:
+    post:
+      operationId: submitAuditEvidence
+      x-ai-tier: H
+      summary: Submit a new immutable evidence revision (assigned auditee only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201": { description: Appended evidence revision }
+        "403": { description: Only assigned auditee may submit }
+  /api/projects/{id}/workpapers:
+    post:
+      operationId: createWorkpaperDraft
+      x-ai-tier: D
+      summary: Create an audit workpaper draft referencing program, sample, and evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkpaperDraftRequest"
+      responses:
+        "201": { description: Workpaper draft created }
+  /api/workpapers/{id}/submit:
+    post:
+      operationId: submitWorkpaper
+      x-ai-tier: H
+      summary: Submit workpaper conclusion and lock referenced evidence hashes (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Submitted workpaper }
+  /api/workpapers/{id}/review:
+    post:
+      operationId: reviewWorkpaper
+      x-ai-tier: H
+      summary: Independent review of submitted workpaper (accept or return with reason; self-review rejected)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [accept, return] }
+                reason: { type: string }
+      responses:
+        "200": { description: Reviewed workpaper }
+        "403": { description: Self-review or conflict-of-interest forbidden }
+  /api/findings:
+    get:
+      operationId: listAuditFindings
+      x-ai-tier: R
+      summary: List audit findings visible to caller with overdue, severity, status, and owner filters
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema: { type: string, enum: [low, medium, high, critical] }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: ownerId
+          in: query
+          schema: { type: integer }
+        - name: overdue
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200": { description: Scope-filtered findings list }
+  /api/projects/{id}/findings:
+    post:
+      operationId: createFindingDraft
+      x-ai-tier: D
+      summary: Draft an audit finding linked to a workpaper and sample
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FindingDraftRequest"
+      responses:
+        "201": { description: Created finding draft }
+  /api/findings/{id}/responses:
+    post:
+      operationId: respondToFinding
+      x-ai-tier: H
+      summary: Submit auditee fact confirmation or objection (human-only; does not alter audit conclusion)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, text]
+              properties:
+                kind: { type: string, enum: [confirm, objection, supplement] }
+                text: { type: string }
+      responses:
+        "201": { description: Finding response revision recorded }
+  /api/findings/{id}/issue:
+    post:
+      operationId: issueAuditFinding
+      x-ai-tier: H
+      summary: Formally issue finding and dispatch remediation (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Issued finding }
+  /api/findings/{id}/actions:
+    post:
+      operationId: assignRemediationAction
+      x-ai-tier: H
+      summary: Assign interim or long-term remediation action with owner and original due date (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201": { description: Assigned remediation action }
+  /api/actions/{id}/extensions:
+    post:
+      operationId: approveAuditExtension
+      x-ai-tier: H
+      summary: Approve due-date extension while preserving original_due untouched (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newDue, reason]
+              properties:
+                newDue: { type: string, format: date }
+                reason: { type: string }
+      responses:
+        "200": { description: Extension approved }
+  /api/actions/{id}/submit:
+    post:
+      operationId: submitRemediationEvidence
+      x-ai-tier: H
+      summary: Submit remediation completion evidence (assigned action owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Remediation submitted }
+  /api/actions/{id}/verify:
+    post:
+      operationId: verifyAuditAction
+      x-ai-tier: H
+      summary: Independent verification of remediation evidence (self-verification rejected; recomputes finding closure gate)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: { type: string, enum: [passed, failed] }
+                note: { type: string }
+      responses:
+        "200": { description: Verification recorded }
+        "403": { description: Action owner cannot self-verify }
+  /api/findings/{id}/risk-acceptances:
+    post:
+      operationId: acceptAuditFindingRisk
+      x-ai-tier: H
+      summary: Sign authorized written risk acceptance with expiry (human-only; tracked separately from remediation)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, expiresOn]
+              properties:
+                reason: { type: string }
+                expiresOn: { type: string, format: date }
+      responses:
+        "201": { description: Risk acceptance recorded }
+  /api/findings/{id}/reopen:
+    post:
+      operationId: reopenAuditFinding
+      x-ai-tier: H
+      summary: Reopen a closed finding upon recurrence while preserving prior conclusion (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+                evidenceId: { type: string }
+      responses:
+        "200": { description: Finding reopened }
+  /api/projects/{id}/reports/preview:
+    post:
+      operationId: previewAuditReport
+      x-ai-tier: D
+      summary: Preview draft audit report manifest based on visible evidence and findings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Report draft preview }
+  /api/projects/{id}/reports:
+    post:
+      operationId: releaseAuditReport
+      x-ai-tier: H
+      summary: Freeze and release an immutable audit report version after independent review (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201": { description: Immutable report version released }
+  /api/projects/{id}/close:
+    post:
+      operationId: closeAuditProject
+      x-ai-tier: H
+      summary: Close project after verifying released report and closure of all findings (returns 422 with blockingItems otherwise)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Project closed }
+        "422": { description: Closure gate blocked with blockingItems }
+  /api/projects/{id}/abort:
+    post:
+      operationId: abortAuditProject
+      x-ai-tier: H
+      summary: Abort project before report release with mandatory reason (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: Project aborted }
+        "409": { description: Cannot abort after report release }
+  /api/projects/{id}/metrics:
+    get:
+      operationId: getAuditMetrics
+      x-ai-tier: R
+      summary: Get project remediation metrics including original-due-date on-time rate and methodology
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: asOf
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200": { description: Project metrics }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      x-ai-tier: D
+      summary: Validate CSV population rows and report row-level errors (duplicate source keys, invalid amounts)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, csv]
+              properties:
+                projectId: { type: string }
+                csv: { type: string }
+      responses:
+        "200": { description: Import preview summary }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      x-ai-tier: R
+      summary: Get import run status and row error details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import run status }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      x-ai-tier: H
+      summary: Commit validated import run into a new versioned population snapshot (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201": { description: Committed population snapshot }
+  /api/exports:
+    post:
+      operationId: createExport
+      x-ai-tier: H
+      summary: Generate formula-injection-safe scope-filtered CSV export (human-only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [findings, actions, evidence_manifest, template] }
+                projectId: { type: string }
+      responses:
+        "202": { description: Export job accepted with downloadUrl }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      x-ai-tier: R
+      summary: Query background job execution status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Job status }
+  /api/files:
+    post:
+      operationId: uploadFile
+      x-ai-tier: H
+      summary: Upload controlled attachment with MIME/size/quota verification (human-only)
+      responses:
+        "201": { description: Uploaded file metadata }
+        "413": { description: File size or workspace quota exceeded }
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      x-ai-tier: H
+      summary: Authorized per-request download of private attachment (human-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: File stream }
+        "404": { description: Not found, out of scope, or FILE_MISSING }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      x-ai-tier: H
+      summary: List append-only audit trail events (human-only)
+      responses:
+        "200": { description: Audit trail events }
+  /api/settings:
+    get:
+      operationId: getSettings
+      x-ai-tier: H
+      summary: Read organization audit settings and role bindings (admin/head only)
+      responses:
+        "200": { description: Settings bundle }
+    put:
+      operationId: updateSettings
+      x-ai-tier: H
+      summary: Update organization audit settings (admin/head only)
+      responses:
+        "200": { description: Updated settings }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      x-ai-tier: H
+      summary: List versioned audit program templates
+      responses:
+        "200": { description: Template list }
+    post:
+      operationId: createTemplate
+      x-ai-tier: H
+      summary: Create a new audit program template (admin/head only)
+      responses:
+        "201": { description: Created template }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      x-ai-tier: H
+      summary: Publish a new version of an audit program template (admin/head only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Template version created }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      x-ai-tier: H
+      summary: "Delete an unreferenced draft (kind whitelist: project, workpaper, finding)"
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [project, workpaper, finding] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Draft deleted }
+        "409": { description: Not a draft or referenced by formal records }

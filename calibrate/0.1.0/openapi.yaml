@@ -1,0 +1,543 @@
+openapi: 3.1.0
+info:
+  title: Calibration Control API
+  version: 0.1.0
+  description: >
+    Metrology and calibration control API for measuring instruments, calibration plans,
+    internal/external calibration jobs, multi-point results, unique certificates,
+    pre-use checks, out-of-tolerance impact assessments, QR labels, and overdue reports.
+    Uses workspace Bearer token authentication. Does not implement global search protocol.
+servers:
+  - url: /apps/calibrate/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Optional idempotency key; same key + same payload replays original result, different payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        error: { type: string }
+paths:
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Get current authenticated user and calibration roles
+      responses:
+        '200': { description: Authenticated user profile and roles }
+        '401': { description: Unauthorized }
+  /dashboard:
+    get:
+      operationId: getCalibrationDashboard
+      summary: Get calibration KPI overview, 30/7/1-day due reminders, quarantined instruments, and recent events
+      parameters:
+        - name: asOfDate
+          in: query
+          schema: { type: string, format: date }
+          description: Optional reference date (YYYY-MM-DD) for reminder evaluation
+      responses:
+        '200': { description: Dashboard summary }
+  /instruments:
+    get:
+      operationId: listInstruments
+      summary: List measuring instruments using explicit filters (code, type, location, department, status, due date range)
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: location
+          in: query
+          schema: { type: string }
+        - name: department
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: dueBefore
+          in: query
+          schema: { type: string, format: date }
+        - name: dueAfter
+          in: query
+          schema: { type: string, format: date }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200': { description: Paginated instrument list }
+    post:
+      operationId: createInstrument
+      summary: Register a new measuring instrument with specifications and calibration plan
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, instrumentType]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                instrumentType: { type: string }
+                model: { type: string }
+                serialNo: { type: string }
+                manufacturer: { type: string }
+                department: { type: string }
+                location: { type: string }
+                ownerName: { type: string }
+                ownerUserid: { type: integer }
+                criticality: { type: string, enum: [critical, major, general] }
+                calibrationMode: { type: string, enum: [internal, external] }
+                cycleDays: { type: integer, minimum: 1 }
+                cycleUsageLimit: { type: integer, minimum: 0 }
+                nextDueDate: { type: string, format: date }
+                rangeDisplay: { type: string }
+                unit: { type: string }
+                resolution: { type: string }
+                accuracyClass: { type: string }
+                tolerancePlus: { type: string }
+                toleranceMinus: { type: string }
+                roundingMode: { type: string, enum: [half_up, half_even] }
+                conversionUnit: { type: string }
+                conversionFactor: { type: string }
+      responses:
+        '201': { description: Instrument created }
+        '409': { description: Duplicate instrument code or idempotency conflict }
+        '422': { description: Validation error }
+  /instruments/{id}:
+    get:
+      operationId: getInstrumentDetail
+      summary: Get full instrument dossier including specs, plans, calibration jobs, certificates, usage logs, impact assessments, and status history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Instrument detail }
+        '404': { description: Not found }
+    patch:
+      operationId: updateInstrument
+      summary: Update instrument metadata or pause/resume calibration plan (lent_out, inactive, lost, sealed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                location: { type: string }
+                department: { type: string }
+                ownerName: { type: string }
+                paused: { type: boolean }
+                pauseReason: { type: string, enum: ['', lent_out, inactive, lost, sealed] }
+                statusReason: { type: string }
+                version: { type: integer }
+      responses:
+        '200': { description: Updated instrument }
+        '409': { description: Version conflict }
+  /instruments/import-preview:
+    post:
+      operationId: previewInstrumentImport
+      summary: Preview UTF-8 BOM CSV instrument import with leading-zero preservation, duplicate detection, source_key deduplication, and downloadable error CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csvText]
+              properties:
+                csvText: { type: string }
+      responses:
+        '200': { description: Validation preview with valid rows, errors, and errorCsvUrl }
+  /instruments/import-commit:
+    post:
+      operationId: commitInstrumentImport
+      summary: Commit validated CSV rows into the instrument ledger
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csvText]
+              properties:
+                csvText: { type: string }
+      responses:
+        '200': { description: Import commit summary }
+  /instruments/{id}/calibration-jobs:
+    post:
+      operationId: createCalibrationJob
+      summary: Create an internal or external calibration job for an instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [internal, external] }
+                labName: { type: string }
+                labContact: { type: string }
+                expectedReturnDate: { type: string, format: date }
+                costCents: { type: integer }
+                costNote: { type: string }
+      responses:
+        '201': { description: Calibration job created }
+  /calibration-jobs:
+    get:
+      operationId: listCalibrationJobs
+      summary: List calibration jobs filtered by status, mode, or instrumentId
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: mode
+          in: query
+          schema: { type: string }
+        - name: instrumentId
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Calibration job list }
+  /calibration-jobs/{id}/send:
+    post:
+      operationId: sendCalibrationJob
+      summary: Dispatch an instrument for external or internal calibration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                labName: { type: string }
+                labContact: { type: string }
+                expectedReturnDate: { type: string, format: date }
+                costCents: { type: integer }
+                costNote: { type: string }
+                version: { type: integer }
+      responses:
+        '200': { description: Instrument marked sent_out }
+        '409': { description: Invalid state transition or version conflict }
+  /calibration-jobs/{id}/results:
+    post:
+      operationId: submitCalibrationResults
+      summary: Record multi-point standard/measured calibration data, uncertainty, certificate number, and validity window
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [certificateNo, calibrationDate, validUntil, points]
+              properties:
+                certificateNo: { type: string }
+                calibrationDate: { type: string, format: date }
+                validUntil: { type: string, format: date }
+                uncertaintyDisplay: { type: string }
+                conclusion: { type: string, enum: [pass, fail] }
+                version: { type: integer }
+                points:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, standardValue, measuredValue]
+                    properties:
+                      label: { type: string }
+                      unit: { type: string }
+                      standardValue: { type: string }
+                      measuredValue: { type: string }
+                      toleranceLimit: { type: string }
+                      conversionUnit: { type: string }
+                      conversionFactor: { type: string }
+                      roundingMode: { type: string, enum: [half_up, half_even] }
+                      uncertainty: { type: string }
+      responses:
+        '200': { description: Results recorded and moved to awaiting_review (or immediate quarantine alert if OOT) }
+        '409': { description: Duplicate certificate number or invalid job state }
+        '422': { description: Reversed validity dates or invalid numeric points }
+  /calibration-jobs/{id}/review:
+    post:
+      operationId: reviewCalibrationJob
+      summary: Quality lead atomic review and sign-off (only one concurrent reviewer succeeds; fail triggers quarantine and impact assessment)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, version]
+              properties:
+                decision: { type: string, enum: [approve_pass, approve_fail] }
+                comment: { type: string }
+                version: { type: integer }
+      responses:
+        '200': { description: Review completed }
+        '403': { description: Quality lead permission required }
+        '409': { description: Concurrent review conflict or already reviewed }
+  /calibration-jobs/{id}/certificate-file:
+    post:
+      operationId: uploadCertificateFile
+      summary: Upload PDF or image certificate file with magic-byte and 20 MB size validation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Certificate attachment stored }
+        '413': { description: File exceeds 20 MB limit }
+        '422': { description: Unsupported extension or magic bytes mismatch }
+  /certificates/{id}/download:
+    get:
+      operationId: downloadCertificateFile
+      summary: Download stored certificate file after role and scope verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Binary certificate stream }
+        '403': { description: Forbidden }
+        '404': { description: Not found }
+  /instruments/{id}/usage-check:
+    post:
+      operationId: checkAndLogInstrumentUsage
+      summary: Perform pre-use status check and log usage; blocks failed/quarantined/retired gauges unless a valid earlier temporary release exists
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workOrderNo: { type: string }
+                productCode: { type: string }
+                lotNo: { type: string }
+                location: { type: string }
+                notes: { type: string }
+      responses:
+        '201': { description: Usage check passed and usage log created }
+        '409': { description: Blocked because instrument is failed, quarantined, sent_out, or retired without valid temporary release }
+  /instruments/{id}/temp-release:
+    post:
+      operationId: grantTemporaryRelease
+      summary: Quality lead grants time-bounded temporary release for a quarantined/failed instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tempReleaseUntil, reason]
+              properties:
+                tempReleaseUntil: { type: string, format: date }
+                scopeLimit: { type: string }
+                reason: { type: string }
+      responses:
+        '200': { description: Temporary release granted }
+        '403': { description: Quality lead permission required }
+        '422': { description: Temporary release expiry must be earlier than regular due date }
+  /impact-assessments:
+    get:
+      operationId: listImpactAssessments
+      summary: List out-of-tolerance impact assessments
+      responses:
+        '200': { description: Impact assessment list }
+    post:
+      operationId: createImpactAssessment
+      summary: Create an impact assessment draft or append an assessment conclusion
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instrumentId]
+              properties:
+                instrumentId: { type: string }
+                jobId: { type: string }
+                severity: { type: string, enum: [high, medium, low] }
+                recheckTaskSummary: { type: string }
+                initialFinding: { type: string }
+      responses:
+        '201': { description: Impact assessment created }
+  /impact-assessments/{id}/conclusions:
+    post:
+      operationId: appendImpactConclusion
+      summary: Append an immutable conclusion entry to an existing impact assessment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conclusion]
+              properties:
+                conclusion: { type: string }
+                recheckResult: { type: string }
+      responses:
+        '200': { description: Conclusion appended }
+  /impact-assessments/{id}/approve:
+    post:
+      operationId: approveImpactAssessment
+      summary: Quality lead approves and closes an impact assessment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: string }
+      responses:
+        '200': { description: Impact assessment approved }
+        '403': { description: Quality lead permission required }
+  /instruments/{id}/retire:
+    post:
+      operationId: retireInstrument
+      summary: Retire or deactivate an instrument with mandatory reason (or restore when action=restore)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                action: { type: string, enum: [retire, restore], default: retire }
+                reason: { type: string }
+                version: { type: integer }
+      responses:
+        '200': { description: Instrument retired or restored }
+  /reports/overdue:
+    get:
+      operationId: getOverdueReport
+      summary: Get overdue and out-of-tolerance report by department and instrument type, or export UTF-8 BOM CSV annual audit package
+      parameters:
+        - name: asOfDate
+          in: query
+          schema: { type: string, format: date }
+        - name: year
+          in: query
+          schema: { type: integer }
+        - name: department
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        '200': { description: Overdue report JSON or CSV download link }
+  /labels/{id}/print:
+    get:
+      operationId: getLabelPrintPayload
+      summary: Get QR label print payload (JSON or pagination-safe HTML) for an instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, html], default: json }
+      responses:
+        '200': { description: QR label payload }
+  /labels/scan/{code}:
+    get:
+      operationId: getLabelScanStatus
+      summary: Get strictly authorized scan-only status, expiry, and restrictions for a gauge label
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Authorized scan fields only }
+        '404': { description: Instrument not found }

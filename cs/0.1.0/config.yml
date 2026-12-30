@@ -1,0 +1,112 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: CS_ADMIN_USER_IDS
+    label:
+      en: Customer Success Managers & Leads
+      zh: 客户成功主管与管理员
+    placeholder:
+      en: Select leads who can publish scorecards, approve handoffs, merge accounts, and confirm renewals
+      zh: 选择具备评分卡发版、客户转交审批、账号合并与续约复核权限的主管成员
+    description:
+      en: Leave empty to allow system administrators full management permissions. Takes effect after app restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: CS_CSM_USER_IDS
+    label:
+      en: Customer Success Managers (CSM)
+      zh: 客户成功经理（CSM）
+    placeholder:
+      en: Select CSM members responsible for post-sale onboarding, plans, health signals, and renewals
+      zh: 选择负责成交后交付、成功计划、风险挽回与续约跟进的客户成功经理
+    description:
+      en: CSMs manage assigned customer accounts, touchpoints, milestones, and recovery playbooks.
+      zh: 客户成功经理负责维护所辖客户档案、跟进纪要、里程碑提交与挽回计划执行
+    type: user_select
+  - name: CS_REVIEWER_USER_IDS
+    label:
+      en: Delivery & Renewal Reviewers
+      zh: 交付与续约独立复核人
+    placeholder:
+      en: Select independent reviewers for milestone verification and dual-person renewal confirmation
+      zh: 选择负责里程碑成果核验与续约结果独立复核的成员
+    description:
+      en: Independent reviewers cannot verify milestones they submitted themselves.
+      zh: 独立复核人负责里程碑证据审核与双人续约确认，不可自提自审
+    type: user_select
+  - name: CS_SENSITIVE_VIEWER_IDS
+    label:
+      en: Sensitive Contact & Reference Amount Viewers
+      zh: 联系人敏感字段与参考金额授权成员
+    placeholder:
+      en: Select members authorized to view full contact phone/email and reference contract amounts
+      zh: 选择可查看客户联系人完整手机/邮箱及合同参考金额的成员
+    description:
+      en: System administrators do not automatically inherit sensitive contact read access unless explicitly granted here.
+      zh: 默认遵循最小权限，系统管理员不会自动拥有敏感联系人明文读取权，需在此显式授权
+    type: user_select
+  - name: CS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: "Create demo data (Qicheng Software Services: Jinhe Commerce, Lanyu Equipment, Xingqiao Education)"
+          zh: "创建演示数据（启程软件服务：锦禾商贸、蓝屿设备、星桥教育）"
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Customer Success
+      zh: 客户成功
+    url: "apps/cs/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: cs
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: cs
+    name:
+      en: Customer Success
+      zh: 客户成功
+    endpoint: apps/cs/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 62

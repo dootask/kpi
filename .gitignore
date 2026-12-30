@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.local
+.env.*.local
+node_modules/
+dist/
+_build/
+target/
+*.tar.gz
+*.tgz
+coverage/

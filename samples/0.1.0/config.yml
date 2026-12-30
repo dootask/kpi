@@ -1,0 +1,128 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+
+fields:
+  - name: SAMPLES_ADMIN_USER_IDS
+    label:
+      en: Sample Management Administrators
+      zh: 样品管理管理员
+    placeholder:
+      en: Select administrators with full configuration and governance access
+      zh: 选择具备系统配置、角色与全部样品治理权限的管理员
+    description:
+      en: Leave empty to allow system administrators full management permissions. Takes effect after restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: SAMPLES_SALES_USER_IDS
+    label:
+      en: Sales & Merchandising Owners
+      zh: 业务员与选品跟单人
+    placeholder:
+      en: Select staff managing sample requests, shipments, customer feedback, and public links
+      zh: 选择负责打样需求、寄样发运、客户确认与确认外链签发的业务人员
+    description:
+      en: Leave empty to allow workspace members to collaborate during pilot setup.
+      zh: 留空时允许工作台成员协作录入；配置后按角色隔离权限
+    type: user_select
+  - name: SAMPLES_ENGINEER_USER_IDS
+    label:
+      en: R&D & Prototyping Engineers
+      zh: 打样与研发工程师
+    placeholder:
+      en: Select engineers managing technical spec revisions, build rounds, and receipt inspections
+      zh: 选择负责技术版次冻结、制样跟进与收样验收的工程师
+    description:
+      en: Engineers freeze immutable technical specifications and inspect received prototypes.
+      zh: 研发工程师负责冻结技术修订版与收样验收建档
+    type: user_select
+  - name: SAMPLES_CUSTODIAN_USER_IDS
+    label:
+      en: Sample Room Custodians
+      zh: 样品间保管人
+    placeholder:
+      en: Select custodians managing locations, physical units, golden seals, loans, and room counts
+      zh: 选择负责样品柜位、实物码台账、封金样、借还与盘点的保管人
+    description:
+      en: Custodians control physical sample movement, loan returns, and quarantine isolation.
+      zh: 样品间保管人负责实物出入库、归还检验与隔离转入
+    type: user_select
+  - name: SAMPLES_APPROVER_USER_IDS
+    label:
+      en: Independent Governance Approvers
+      zh: 独立审批人（解封与处置）
+    placeholder:
+      en: Select independent approvers for golden sample unsealing and scrap/retention/loss dispositions
+      zh: 选择负责金样解封双人审批与报废/留客/遗失处置审批的独立审批人
+    description:
+      en: Independent approvers cannot self-approve unseal or disposition requests they initiated.
+      zh: 独立审批人严禁对本人发起的金样解封或处置申请自提自审
+    type: user_select
+  - name: SAMPLES_ADDRESS_VIEWER_IDS
+    label:
+      en: Customer Address Authorized Viewers
+      zh: 客户收件地址授权查看人
+    placeholder:
+      en: Select users authorized to view unmasked customer shipping addresses
+      zh: 选择有权查看完整客户收件地址的人员（留空时仅业务员与保管人可见）
+    description:
+      en: Unauthorized roles and AI agents always see masked addresses.
+      zh: 无权限角色与 AI 调用始终只能看到脱敏地址
+    type: user_select
+  - name: SAMPLES_SKIP_SEED
+    label:
+      en: Demo Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Create demo data (Ningzhou Home Export, SP-2027-021 Folding Storage Box, SP021-B-01/02/03)
+          zh: 创建演示数据（宁舟家居外贸、SP-2027-021 折叠收纳盒、北岸商贸演示公司）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Samples
+      zh: 样品管理
+    url: "apps/samples/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: samples
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: samples
+    name:
+      en: Samples
+      zh: 样品管理
+    endpoint: apps/samples/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 95

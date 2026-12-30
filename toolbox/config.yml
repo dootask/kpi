@@ -1,0 +1,20 @@
+name:
+  en: Toolbox
+  zh: 实用工具箱
+description:
+  en: 28 offline-first office, image, developer, encoding, design, and network utilities with composable pipelines, smart clipboard detection, team popular ranking, presets, and expiring snippet sharing.
+  zh: 28 款全员离线秒开实用神器（办公/图像/开发/正则/编码/设计网络），内置链式管道、剪贴板智能识别、团队热门排行、共享预设与限时片段分享。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/toolbox
+tags:
+  - 工具箱
+  - 办公效率
+  - 开发者工具
+  - 图片处理
+  - 代码片段
+  - toolbox
+  - utilities
+categories:
+  - collaboration
+  - ops

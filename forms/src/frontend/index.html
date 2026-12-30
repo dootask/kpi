@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>表单与问卷 · Forms</title>
+    <script>
+      (function () {
+        try {
+          var qs = new URLSearchParams(window.location.search);
+          var isEmbed = qs.get('embed') === '1';
+          var qp = qs.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'fm-embed');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (isEmbed) {
+            root.classList.add('fm-embed');
+            root.style.background = 'transparent';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html.light:not(.fm-embed) {
+        background-color: #f2f3f5;
+        --fm-sk-card: #ffffff;
+        --fm-sk-fill: rgba(8, 20, 56, 0.06);
+      }
+      html.dark:not(.fm-embed) {
+        background-color: #0f0f11;
+        --fm-sk-card: #1c1c1e;
+        --fm-sk-fill: rgba(255, 255, 255, 0.08);
+      }
+      html.fm-embed,
+      html.fm-embed body {
+        background: transparent !important;
+      }
+      html.fm-embed #fm-boot {
+        display: none;
+      }
+      #fm-boot {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 12px 16px 24px;
+        gap: 16px;
+        box-sizing: border-box;
+      }
+      @media (min-width: 768px) {
+        #fm-boot {
+          padding: 12px 24px 24px;
+        }
+      }
+      .fm-sk-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 32px;
+        gap: 12px;
+      }
+      .fm-sk-pill {
+        height: 28px;
+        border-radius: 999px;
+        background: var(--fm-sk-fill);
+        animation: fm-sk-pulse 1.5s ease-in-out infinite;
+      }
+      .fm-sk-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (min-width: 768px) {
+        .fm-sk-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (min-width: 1024px) {
+        .fm-sk-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      .fm-sk-card {
+        height: 176px;
+        border-radius: 16px;
+        background: var(--fm-sk-card);
+        animation: fm-sk-pulse 1.5s ease-in-out infinite;
+      }
+      @keyframes fm-sk-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="fm-boot" aria-hidden="true">
+        <div class="fm-sk-bar">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <div
+              class="fm-sk-pill"
+              style="width: 28px; height: 28px; border-radius: 8px"
+            ></div>
+            <div class="fm-sk-pill" style="width: 112px; height: 18px"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <div class="fm-sk-pill" style="width: 84px"></div>
+            <div class="fm-sk-pill" style="width: 96px"></div>
+          </div>
+        </div>
+        <div class="fm-sk-bar" style="height: 32px">
+          <div style="display: flex; gap: 8px">
+            <div class="fm-sk-pill" style="width: 56px"></div>
+            <div class="fm-sk-pill" style="width: 64px"></div>
+            <div class="fm-sk-pill" style="width: 56px"></div>
+          </div>
+          <div
+            class="fm-sk-pill"
+            style="width: 180px; border-radius: 10px"
+          ></div>
+        </div>
+        <div class="fm-sk-grid">
+          <div class="fm-sk-card"></div>
+          <div class="fm-sk-card"></div>
+          <div class="fm-sk-card"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

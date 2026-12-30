@@ -1,0 +1,21 @@
+services:
+  vault:
+    image: "dootask/vault:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - VAULT_MASTER_KEY=${VAULT_MASTER_KEY}
+      - VAULT_ADMINS=${VAULT_ADMINS}
+      - VAULT_SKIP_SEED=${VAULT_SKIP_SEED:-false}
+      - VAULT_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-vault}
+    volumes:
+      - vault-data:/app/data
+
+volumes:
+  vault-data:

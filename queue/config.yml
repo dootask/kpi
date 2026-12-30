@@ -1,0 +1,21 @@
+name:
+  en: Queue Desk
+  zh: 排队叫号
+description:
+  en: "On-site queue & counter calling desk: multi-site business hours and timezone cutoffs, anonymous QR/kiosk/desk ticketing, 3:1 fair priority scheduling with anti-starvation, real-time SSE lobby display with voice synthesis, thermal receipt printing, and shift handover reports."
+  zh: "面向门店与服务大厅的排队叫号工作台：支持多网点营业日与时区截点、匿名墙贴码/取号机/前台代取、3:1 公平优先穿插与防饿死保护、SSE 实时投屏与本地语音播报、58/80mm 小票打印及班报交接。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/queue
+tags:
+  - 排队叫号
+  - 窗口叫号
+  - 候号投屏
+  - 服务大厅
+  - queue
+  - kiosk
+  - counter
+  - display
+categories:
+  - operations
+  - service

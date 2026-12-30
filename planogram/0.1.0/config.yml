@@ -1,0 +1,84 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: PLANOGRAM_ADMIN_USER_IDS
+    label:
+      en: Merchandising Administrators
+      zh: 总部陈列管理员
+    placeholder:
+      en: Select members who can manage stores, fixtures, planogram reviews, withdrawals, and exemptions
+      zh: 选择可管理门店货架、审核发布/撤回陈列方案及审批豁免的成员
+    description:
+      en: Leave empty to let system administrators manage planogram governance. Restart the app after changing.
+      zh: 留空时默认系统管理员为总部陈列管理员；修改后需重启应用生效
+    type: user_select
+  - name: PLANOGRAM_MAX_UPLOAD_MB
+    label:
+      en: Single Photo Upload Limit (MB)
+      zh: 单张照片上传上限（MB）
+    description:
+      en: Maximum size allowed per uploaded evidence photo.
+      zh: 单张巡店或整改照片允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: "10 MB"
+          zh: "10 MB"
+        value: "10"
+      - label:
+          en: "20 MB (Recommended)"
+          zh: "20 MB（推荐）"
+        value: "20"
+      - label:
+          en: "30 MB"
+          zh: "30 MB"
+        value: "30"
+    default: "20"
+  - name: PLANOGRAM_SKIP_SEED
+    label:
+      en: Demo Store & Planogram Data
+      zh: 预置示范门店与陈列数据
+    description:
+      en: Only takes effect on first startup when no store records exist.
+      zh: 仅在首次启动且尚无门店数据时生效
+    type: select
+    options:
+      - label:
+          en: Create demo region stores, fixtures, summer beverage planogram, visit, and remediation samples
+          zh: 创建示范区域门店、饮料货架、夏季饮品方案、巡店记录与整改复验样本
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Planogram
+      zh: 陈列巡店
+    url: "apps/planogram/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: planogram
+  port: 3000
+
+knowledge_base: ./ai-kb

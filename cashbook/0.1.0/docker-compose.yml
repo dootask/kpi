@@ -1,0 +1,22 @@
+services:
+  cashbook:
+    image: "dootask/cashbook:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CASHBOOK_SUPERVISOR_USER_IDS=${CASHBOOK_SUPERVISOR_USER_IDS}
+      - CASHBOOK_CASHIER_USER_IDS=${CASHBOOK_CASHIER_USER_IDS}
+      - CASHBOOK_REVIEWER_USER_IDS=${CASHBOOK_REVIEWER_USER_IDS}
+      - CASHBOOK_SKIP_SEED=${CASHBOOK_SKIP_SEED:-false}
+      - CASHBOOK_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-cashbook}
+    volumes:
+      - cashbook-data:/app/data
+
+volumes:
+  cashbook-data:

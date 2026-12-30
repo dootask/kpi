@@ -1,0 +1,20 @@
+services:
+  pdf-tools:
+    image: "dootask/pdf-tools:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - PDF_TOOLS_MAX_UPLOAD_MB=${PDF_TOOLS_MAX_UPLOAD_MB:-50}
+      - PDF_TOOLS_ADMIN_USER_IDS=${PDF_TOOLS_ADMIN_USER_IDS}
+      - PDF_TOOLS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-pdf-tools}
+    volumes:
+      - pdf-tools-data:/app/data
+
+volumes:
+  pdf-tools-data:

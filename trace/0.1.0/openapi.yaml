@@ -1,0 +1,643 @@
+openapi: 3.1.0
+info:
+  title: Batch Traceability API (批次追溯)
+  version: "0.1.0"
+  description: >-
+    Bidirectional lot and serial genealogy, quantity-conserved split/merge/consumption/transformation
+    ledger, rework-safe traversal, point-in-time reproducible snapshots, source deduplication/conflict
+    queue, and recall impact drill API.
+    All `/api/*` endpoints (except `/api/health`) require `Authorization: Bearer <appToken>`.
+    Global host `search:` protocol is intentionally NOT implemented; use explicit lot, serial,
+    source, status, and timestamp (`as_of`, `date_from`, `date_to`) filter parameters.
+    AI governance: AI may query lineage, inspect conservation/conflicts, and create sandbox recall
+    drafts with evidence citations, but must NEVER autonomously quarantine lots, approve formal
+    recalls, or dispatch customer notifications.
+
+servers:
+  - url: /apps/trace
+    description: Application base path
+
+tags:
+  - name: system
+    description: Health, authenticated user profile, roles, and overview KPIs
+  - name: lots
+    description: Lot creation, inspection, split, merge preview, quarantine/release, and CSV import
+  - name: lineage
+    description: Consumptions, multi-input transformations, serial binding, and shipment links
+  - name: trace
+    description: Upstream/downstream rework-safe traversal and point-in-time reproducible snapshots
+  - name: recalls
+    description: Recall sandbox drills, impact assessments, evidence chains, and formal approval
+  - name: sources
+    description: Cross-system source deduplication, conflict queue, outbox, and CSV exports
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: Service health check (no authentication required)
+      tags: [system]
+      responses:
+        "200":
+          description: Service status, version, and SQLite WAL status
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get authenticated user profile, traceability roles, scope, and summary counters
+      tags: [system]
+      responses:
+        "200":
+          description: Current user profile and permissions
+        "401":
+          description: Unauthorized
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get traceability overview KPIs (lots, serials, shipped units, rework edges, incomplete/conflict alerts, active recalls)
+      tags: [system]
+      responses:
+        "200":
+          description: Aggregated traceability dashboard summary
+        "401":
+          description: Unauthorized
+
+  /api/lots:
+    get:
+      operationId: listLots
+      summary: List lots with explicit filters (lot_no, serial_no, item_code, lot_type, status, source_system, supplier, factory, data_quality, date_from, date_to, as_of)
+      tags: [lots]
+      parameters:
+        - name: lot_no
+          in: query
+          schema: { type: string }
+        - name: serial_no
+          in: query
+          schema: { type: string }
+        - name: item_code
+          in: query
+          schema: { type: string }
+        - name: lot_type
+          in: query
+          schema:
+            type: string
+            enum: [all, incoming, subcontract, wip, finished, rework, split, merged]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, partially_consumed, consumed, quarantined, released, scrapped]
+        - name: source_system
+          in: query
+          schema: { type: string }
+        - name: supplier
+          in: query
+          schema: { type: string }
+        - name: factory
+          in: query
+          schema: { type: string }
+        - name: data_quality
+          in: query
+          schema:
+            type: string
+            enum: [all, complete, incomplete, conflict]
+        - name: date_from
+          in: query
+          schema: { type: string, format: date }
+        - name: date_to
+          in: query
+          schema: { type: string, format: date }
+        - name: as_of
+          in: query
+          schema: { type: string, format: date-time }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Paginated lot list with conservation summaries
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createLot
+      summary: Create a new lot with source deduplication and idempotency support
+      tags: [lots]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lot_no, item_code, item_name, qty, uom]
+              properties:
+                lot_no: { type: string }
+                lot_type: { type: string, enum: [incoming, subcontract, wip, finished, rework] }
+                item_code: { type: string }
+                item_name: { type: string }
+                spec: { type: string }
+                supplier_name: { type: string }
+                factory_name: { type: string }
+                mfg_date: { type: string, format: date }
+                expiry_date: { type: string, format: date }
+                qty: { type: number, exclusiveMinimum: 0 }
+                uom: { type: string }
+                precision: { type: integer, minimum: 0, maximum: 4 }
+                source_system: { type: string }
+                external_id: { type: string }
+                source_version: { type: string }
+                data_quality: { type: string, enum: [complete, incomplete] }
+                incomplete_reason: { type: string }
+      responses:
+        "201":
+          description: Lot created
+        "200":
+          description: Deduplicated existing source version returned
+        "409":
+          description: Duplicate lot number, idempotency payload conflict, or source conflict
+        "422":
+          description: Validation error
+
+  /api/lots/{id}:
+    get:
+      operationId: getLot
+      summary: Get full lot details including balance conservation, serials, pack units, immediate edges, immutable events, attachments, and source records
+      tags: [lots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: Lot UUID or lot_no
+      responses:
+        "200":
+          description: Detailed lot record and lineage neighborhood
+        "403":
+          description: Out of scope
+        "404":
+          description: Lot not found
+
+  /api/lots/{id}/split:
+    post:
+      operationId: splitLot
+      summary: Split quantity from a parent lot into one or more child lots while conserving exact balance
+      tags: [lots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: integer }
+                child_lot_no: { type: string }
+                split_qty: { type: number, exclusiveMinimum: 0 }
+                reason: { type: string }
+                occurred_at: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Child lot created and parent balance updated
+        "409":
+          description: Optimistic concurrency version conflict or duplicate child lot
+        "422":
+          description: Insufficient balance or invalid lot state
+
+  /api/lots/merge-preview:
+    post:
+      operationId: mergePreview
+      summary: Validate candidate input lots and preview merged quantity and lineage without mutating ledger
+      tags: [lots]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inputs]
+              properties:
+                target_lot_no: { type: string }
+                inputs:
+                  type: array
+                  items:
+                    type: object
+                    required: [lot_id, qty]
+                    properties:
+                      lot_id: { type: string }
+                      qty: { type: number, exclusiveMinimum: 0 }
+      responses:
+        "200":
+          description: Validated merge preview with projected closing balances
+        "422":
+          description: UOM mismatch, insufficient balance, or quarantined input
+
+  /api/lots/{id}/quarantine:
+    post:
+      operationId: quarantineLot
+      summary: Quarantine a lot to block further consumption or shipment (quality/admin only)
+      tags: [lots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, reason]
+              properties:
+                version: { type: integer }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Lot quarantined
+        "403":
+          description: Quality lead or admin permission required
+        "409":
+          description: Version conflict
+
+  /api/lots/{id}/release:
+    post:
+      operationId: releaseLot
+      summary: Release a quarantined lot back into circulation (quality/admin only)
+      tags: [lots]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, reason]
+              properties:
+                version: { type: integer }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Lot released
+        "403":
+          description: Quality lead or admin permission required
+
+  /api/consumptions:
+    post:
+      operationId: recordConsumption
+      summary: Record input lot consumption into an output lot or work order (supports explicit rework flag)
+      tags: [lineage]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input_lot_id, output_lot_id, qty]
+              properties:
+                input_lot_id: { type: string }
+                output_lot_id: { type: string }
+                qty: { type: number, exclusiveMinimum: 0 }
+                work_order_no: { type: string }
+                process_step: { type: string }
+                is_rework: { type: boolean, default: false }
+                source_system: { type: string }
+                external_id: { type: string }
+                source_version: { type: string }
+                occurred_at: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Consumption recorded
+        "409":
+          description: Source conflict or idempotency mismatch
+        "422":
+          description: Insufficient balance or non-rework cycle detected
+
+  /api/transformations:
+    post:
+      operationId: recordTransformation
+      summary: Record a split, merge, subcontract conversion, multi-input assembly, rework, or replacement transformation
+      tags: [lineage]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transform_type, inputs, output]
+              properties:
+                transform_type: { type: string, enum: [merge, subcontract, assembly, rework, replace] }
+                vendor_name: { type: string }
+                work_order_no: { type: string }
+                is_rework: { type: boolean, default: false }
+                inputs:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [lot_id, qty]
+                    properties:
+                      lot_id: { type: string }
+                      qty: { type: number, exclusiveMinimum: 0 }
+                output:
+                  type: object
+                  required: [lot_no, item_code, item_name, qty, uom]
+                  properties:
+                    lot_no: { type: string }
+                    lot_type: { type: string }
+                    item_code: { type: string }
+                    item_name: { type: string }
+                    qty: { type: number, exclusiveMinimum: 0 }
+                    uom: { type: string }
+                    precision: { type: integer }
+                    serial_prefix: { type: string }
+                    serial_start: { type: integer }
+                    serial_count: { type: integer }
+                scrap_qty: { type: number, minimum: 0 }
+                occurred_at: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Transformation recorded with full input-to-output lineage edges
+        "422":
+          description: Conservation violation, missing inputs, or illegal cycle
+
+  /api/shipments/link:
+    post:
+      operationId: linkShipment
+      summary: Link a finished lot and optional serials to a customer sales order shipment
+      tags: [lineage]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shipment_no, sales_order_no, customer_name, lot_id, qty]
+              properties:
+                shipment_no: { type: string }
+                sales_order_no: { type: string }
+                customer_name: { type: string }
+                customer_code: { type: string }
+                destination: { type: string }
+                carrier_ref: { type: string }
+                lot_id: { type: string }
+                qty: { type: number, exclusiveMinimum: 0 }
+                serial_nos:
+                  type: array
+                  items: { type: string }
+                shipped_at: { type: string, format: date-time }
+                source_system: { type: string }
+                external_id: { type: string }
+                source_version: { type: string }
+      responses:
+        "201":
+          description: Shipment linked and lot balance updated
+        "422":
+          description: Insufficient lot balance, quarantined lot, or invalid serial binding
+
+  /api/trace/{lotId}/upstream:
+    get:
+      operationId: traceUpstream
+      summary: Trace backward from a lot/serial to upstream components, subcontract batches, and raw material suppliers
+      tags: [trace]
+      parameters:
+        - name: lotId
+          in: path
+          required: true
+          schema: { type: string }
+          description: Lot UUID, lot_no, or serial_no
+        - name: as_of
+          in: query
+          schema: { type: string, format: date-time }
+        - name: max_depth
+          in: query
+          schema: { type: integer, default: 10, minimum: 1, maximum: 20 }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        "200":
+          description: Upstream genealogy graph with computation timestamp, data sources, rework cycle flags, and incomplete warnings
+        "404":
+          description: Lot or serial not found
+
+  /api/trace/{lotId}/downstream:
+    get:
+      operationId: traceDownstream
+      summary: Trace forward from a lot to impacted WIP, finished goods, serials, and customer shipment orders
+      tags: [trace]
+      parameters:
+        - name: lotId
+          in: path
+          required: true
+          schema: { type: string }
+          description: Lot UUID, lot_no, or serial_no
+        - name: as_of
+          in: query
+          schema: { type: string, format: date-time }
+        - name: max_depth
+          in: query
+          schema: { type: integer, default: 10, minimum: 1, maximum: 20 }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        "200":
+          description: Downstream impact graph with shipped order totals, rework cycle flags, and incomplete warnings
+        "404":
+          description: Lot or serial not found
+
+  /api/trace/snapshots:
+    get:
+      operationId: listTraceSnapshots
+      summary: List frozen point-in-time traceability snapshots
+      tags: [trace]
+      responses:
+        "200":
+          description: Snapshot list
+    post:
+      operationId: createTraceSnapshot
+      summary: Freeze a reproducible point-in-time genealogy snapshot as of a specified UTC timestamp
+      tags: [trace]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [root_lot_id]
+              properties:
+                root_lot_id: { type: string }
+                direction: { type: string, enum: [upstream, downstream, both], default: downstream }
+                as_of: { type: string, format: date-time }
+                max_depth: { type: integer, default: 10 }
+      responses:
+        "201":
+          description: Snapshot frozen with SHA-256 reproducibility digest
+
+  /api/recalls:
+    get:
+      operationId: listRecalls
+      summary: List recall drills and formal recall cases
+      tags: [recalls]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: mode
+          in: query
+          schema: { type: string, enum: [all, sandbox, formal] }
+      responses:
+        "200":
+          description: Recall cases list
+    post:
+      operationId: createRecall
+      summary: Create a recall draft (sandbox drill or formal recall proposal)
+      tags: [recalls]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, root_lot_id, reason]
+              properties:
+                title: { type: string }
+                root_lot_id: { type: string }
+                reason: { type: string }
+                severity: { type: string, enum: [S1, S2, S3], default: S2 }
+                mode: { type: string, enum: [sandbox, formal], default: sandbox }
+                as_of: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Recall draft created
+
+  /api/recalls/{id}/assess:
+    post:
+      operationId: assessRecall
+      summary: Run downstream impact assessment, build evidence chain, and draft customer notification
+      tags: [recalls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                as_of: { type: string, format: date-time }
+                max_depth: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: Recall assessed with impact breakdown and notice draft
+
+  /api/recalls/{id}/impact:
+    get:
+      operationId: getRecallImpact
+      summary: Get full recall impact list, affected shipments/serials, evidence chain, and optional masked view
+      tags: [recalls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: masked
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Detailed recall impact and evidence chain
+        "404":
+          description: Recall not found
+
+  /api/recalls/{id}/approve:
+    post:
+      operationId: approveRecall
+      summary: Approve an assessed recall case (quality lead or admin only; optionally quarantines affected open lots)
+      tags: [recalls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, approval_note]
+              properties:
+                version: { type: integer }
+                approval_note: { type: string }
+                quarantine_open_lots: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Recall approved
+        "403":
+          description: Quality lead or admin permission required
+
+  /api/sources:
+    get:
+      operationId: listSources
+      summary: List cross-system source ingestion records and conflict queue
+      tags: [sources]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [all, applied, duplicate_ignored, conflict, resolved] }
+        - name: source_system
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Source ingestion and conflict queue records

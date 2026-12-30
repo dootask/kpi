@@ -1,0 +1,214 @@
+openapi: 3.1.0
+info:
+  title: Item Rental API
+  version: 0.1.0
+  description: >
+    REST API for the Item Rental workspace covering equipment, test devices,
+    prototypes, shared kits/bundles, and external rentals. Enforces half-open
+    [start, end) scheduling with turnaround buffers, atomic bundle locking,
+    quantity pool peak concurrency, overdue physical unit handoff blocking,
+    per-accessory partial-return retention, and non-negative deposit ledger
+    accounting. AI agents are strictly scoped to read-only queries and dry-run
+    price previews; actual booking confirmation, handoffs, deposit refunds or
+    deductions, and cancellations require human confirmation in the UI.
+servers:
+  - url: /apps/rental
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_*)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    PricePreviewRequest:
+      type: object
+      required:
+        - poolId
+        - startMs
+        - endMs
+      properties:
+        poolId:
+          type: string
+          example: pool_cam_fx3
+        bookingType:
+          type: string
+          enum: [internal, external]
+          default: internal
+        startMs:
+          type: integer
+          format: int64
+          example: 1799571600000
+        endMs:
+          type: integer
+          format: int64
+          example: 1799658000000
+        qty:
+          type: integer
+          minimum: 1
+          default: 1
+        rateVersionId:
+          type: string
+          example: rate_pro_camera
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return authenticated user identity, rental roles, and actionable pending badge count
+      responses:
+        '200':
+          description: Authenticated user context and role permissions
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Rental KPI overview including available units, active checkouts, overdue counts, rental revenue (excluding deposits), deposit balance held, and 30-day utilization
+      responses:
+        '200':
+          description: Dashboard metrics and utilization breakdown
+        '401':
+          description: Unauthorized
+  /api/availability:
+    get:
+      operationId: searchAvailability
+      summary: Search available equipment pools, bundles, and quantity pools for a half-open [start, end) time window including turnaround buffers
+      parameters:
+        - name: startMs
+          in: query
+          required: true
+          description: Window start timestamp in Unix milliseconds (or ISO-8601 via start)
+          schema:
+            type: integer
+            format: int64
+            example: 1799571600000
+        - name: endMs
+          in: query
+          required: true
+          description: Window end timestamp in Unix milliseconds (or ISO-8601 via end)
+          schema:
+            type: integer
+            format: int64
+            example: 1799586000000
+        - name: depotId
+          in: query
+          required: false
+          schema:
+            type: string
+            example: depot_hq
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [camera, lens, bundle, audio, device, support, instrument]
+        - name: bookingType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [internal, external]
+            default: internal
+      responses:
+        '200':
+          description: Pool availability counts, earliest available time, and quote preview
+        '400':
+          description: Invalid time window
+        '401':
+          description: Unauthorized
+  /api/price-preview:
+    post:
+      operationId: previewRentalPrice
+      summary: Dry-run rental fee and deposit preview using frozen rate templates (internal free vs external hourly/local_day/rolling_24h tiered pricing)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricePreviewRequest'
+      responses:
+        '200':
+          description: Calculated fee and deposit breakdown
+        '400':
+          description: Invalid time window or input
+        '401':
+          description: Unauthorized
+        '404':
+          description: Resource pool or rate template not found
+  /api/my-rentals:
+    get:
+      operationId: getMyRentals
+      summary: List the current authenticated user's own rental bookings, reservations, unreturned accessories, and deposit summaries
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - hold
+              - pending_approval
+              - reserved
+              - staging
+              - partially_out
+              - checked_out
+              - partially_returned
+              - returned
+              - pending_inspect
+              - pending_settlement
+              - closed
+              - cancelled
+              - no_show
+      responses:
+        '200':
+          description: List of current user's bookings
+        '401':
+          description: Unauthorized
+  /api/at-risk:
+    get:
+      operationId: listAtRiskBookings
+      summary: List overdue checked-out bookings and upcoming reserved bookings blocked by overdue units, along with available replacement unit suggestions (no auto-bumping)
+      responses:
+        '200':
+          description: Overdue bookings and impacted next bookings with replacement suggestions
+        '401':
+          description: Unauthorized
+  /api/bookings/{id}:
+    get:
+      operationId: getBookingDetail
+      summary: Inspect an authorized booking's reservations, sealed handoff history, deposit ledger, and damage cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID or Booking Number (e.g. RN-2026-0001)
+          schema:
+            type: string
+            example: RN-2026-0001
+      responses:
+        '200':
+          description: Booking detail
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (not owner or authorized staff)
+        '404':
+          description: Booking not found

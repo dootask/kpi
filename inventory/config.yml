@@ -1,0 +1,23 @@
+name:
+  en: Inventory & Warehouse
+  zh: 进销存与仓库管理
+description:
+  en: "Keep multi-warehouse stock accurate: block overselling, catch low stock early, and print shelf barcodes."
+  zh: 多仓出入库一本清账：严防负库存超卖，低于安全线自动预警，打条码盘点对账。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/inventory
+tags:
+  - 进销存
+  - 仓库管理
+  - 库存
+  - SKU
+  - 出入库
+  - 盘点
+  - 采购
+  - inventory
+  - wms
+  - erp
+categories:
+  - admin
+  - finance

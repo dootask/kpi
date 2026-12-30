@@ -1,0 +1,13 @@
+.DS_Store
+*.log
+*.db
+*.db-shm
+*.db-wal
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/plugin-kit/_build/
+src/packages/plugin-kit/.mooncakes/
+src/packages/dootask-tools/_build/
+src/packages/dootask-tools/.mooncakes/

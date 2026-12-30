@@ -1,0 +1,49 @@
+fields:
+  - name: MEMOS_ADMIN_USER_IDS
+    label:
+      en: Administrators
+      zh: 管理员
+    placeholder:
+      en: Select users to grant Memos admin privileges
+      zh: 选择授予 Memos 管理员权限的用户
+    description:
+      en: Selected users become Memos administrators; everyone else signs in as a regular user. Leave empty to let system administrators act as admins. Restart the app after changing.
+      zh: 选中的用户将成为 Memos 管理员，其余用户以普通成员身份登录。留空时由系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: INTERNAL_SECRET
+    label:
+      en: Internal Secret
+      zh: 内部密钥
+    description:
+      en: Used to derive account passwords. Keep it stable; do not change after install.
+      zh: 用于派生账号密码，安装后请保持不变。
+    type: password
+    default: $random:48
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Memos
+      zh: Memos 笔记
+    url: "apps/memos/"
+    background:
+      light: "oklch(98.18% .0054 95.0986)"
+      dark: "oklch(0.24 0.008 255)"
+
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires the new app window and app token support"
+    zh: "需要主程序的新版应用窗口和应用令牌"
+
+search:
+  - key: memos
+    name:
+      en: Memos
+      zh: Memos 笔记
+    endpoint: apps/memos/api/unified-search
+    menu_key: home
+    icon: ./logo.png
+    visible_to: all
+    order: 84

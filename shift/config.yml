@@ -1,0 +1,22 @@
+name:
+  en: Staff Shift
+  zh: 员工排班
+description:
+  en: Frontline staff scheduling workspace for retail stores, contact centers, warehouses, and clinics. Supports store timezone rules, qualification expiry validation, overlap and minimum-rest enforcement, midnight-crossing shift splitting, versioned immutable roster publishing with explicit gap confirmation, two-party plus supervisor shift swap approvals, attendance verification, CSV import/export, and strict employee-level permission isolation.
+  zh: 面向门店、客服中心、仓库与诊所的一线员工排班工作台，覆盖门店时区与营业规则、岗位资格到期校验、班次重叠与最小休息间隔强约束、跨午夜班次按门店时区切分统计、排班版本快照与缺口显式确认发布、换班双方确认与主管审批双门禁、出勤核验与交接班导出，以及严格的员工权限隔离。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/shift
+tags:
+  - 员工排班
+  - 门店排班
+  - 班次管理
+  - 换班审批
+  - 考勤核验
+  - shift
+  - scheduling
+  - roster
+  - workforce
+categories:
+  - operations
+  - hr

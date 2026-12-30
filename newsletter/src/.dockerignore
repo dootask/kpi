@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+**/.vite
+backend/data
+backend/newsletter-server
+*.log
+.DS_Store

@@ -1,0 +1,150 @@
+openapi: 3.0.3
+info:
+  title: 团队账号与密钥保险箱 Vault
+  version: "0.2.1"
+  description: >-
+    DooTask「团队账号与密钥保险箱（vault）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    架构：MoonBit 1.0 Native 单二进制后端（OpenSSL libcrypto AES-256-GCM + SQLite WAL）+ React 19 Vite SPA 前端，100% 字节级兼容解密 0.1.0 密文。
+    安全约定：列表与详情元数据接口绝不返回敏感明文密钥；仅管理元信息、到期状态与审计记录。
+
+servers:
+  - url: http://vault:3000
+    description: 容器内部服务地址（由 0.2.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 健康检查、当前用户身份、可见保险库与到期统计
+  - name: vaults
+    description: 保险库与成员/部门权限管理
+  - name: credentials
+    description: 凭据元数据检索与生命周期管理（不含明文密钥）
+  - name: audit
+    description: 不可篡改审计日志查询
+
+paths:
+  /apps/vault/api/health:
+    get:
+      operationId: health-check
+      summary: 服务健康检查（免登录）
+      tags: [identity]
+      responses:
+        "200":
+          description: 服务健康状态与 MoonBit Native 引擎版本
+
+  /apps/vault/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、全局管理员状态、可见保险库与到期预警计数
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与保险库概览
+
+  /apps/vault/api/vaults:
+    get:
+      operationId: list-vaults
+      summary: 列出当前用户有权限访问的保险库及各自角色
+      tags: [vaults]
+      responses:
+        "200":
+          description: 保险库列表
+    post:
+      operationId: create-vault
+      summary: 创建新的保险库（仅全局管理员）
+      tags: [vaults]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: 保险库名称
+                description:
+                  type: string
+                  description: 保险库说明
+                color:
+                  type: string
+                  description: 标识色（如 #84C56A）
+      responses:
+        "201":
+          description: 创建成功
+
+  /apps/vault/api/items:
+    get:
+      operationId: list-credentials
+      summary: 查询凭据元数据列表（绝不返回密码、密钥等敏感明文）
+      tags: [credentials]
+      parameters:
+        - name: vaultId
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [all, login, api_key, server, ssl_cert, secure_note]
+        - name: filter
+          in: query
+          schema:
+            type: string
+            enum: [all, totp, expiring]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 凭据元数据列表（脱敏）
+
+  /apps/vault/api/items/{id}:
+    get:
+      operationId: get-credential-meta
+      summary: 查询单条凭据元数据（不含明文密钥）
+      tags: [credentials]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 凭据元数据
+
+  /apps/vault/api/audit:
+    get:
+      operationId: list-audit-logs
+      summary: 查询审计日志（管理员或保险库管理员可见）
+      tags: [audit]
+      parameters:
+        - name: vaultId
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [all, view, copy, totp, create, update, delete, member_change]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 审计日志列表
+
+  /apps/vault/api/settings/test-notify:
+    post:
+      operationId: send-test-expiry-alert
+      summary: 向当前用户发送一条到期轮换预警测试卡片
+      tags: [identity]
+      responses:
+        "200":
+          description: 测试提醒发送结果

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>多语翻译 · Localization</title>
+    <style>
+      html,body{min-height:100%;margin:0}
+      html:not(.l10n-embed){background:#F2F3F5}
+      html.dark:not(.l10n-embed){background:#0F0F11}
+      html.l10n-embed,html.l10n-embed body{background:transparent!important;background-color:transparent!important}
+      html.l10n-embed .l10n-boot-sk{display:none}
+      .l10n-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);min-height:100vh;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .l10n-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .l10n-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .l10n-sk-row{display:flex;align-items:center;gap:10px}
+      .l10n-sk-bar{border-radius:8px;background:var(--sk-pill);animation:l10n-sk-p 1.4s ease-in-out infinite}
+      .l10n-sk-grid{display:grid;grid-template-columns:1fr;gap:12px;flex:1}
+      .l10n-sk-card{border-radius:16px;background:var(--sk-card);min-height:140px;padding:16px;box-sizing:border-box}
+      .l10n-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .l10n-boot-sk{padding:12px 24px 20px;gap:16px}
+        .l10n-sk-tabbar{display:block;width:320px;height:32px;border-radius:12px;background:var(--sk-pill)}
+        .l10n-sk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      }
+      @keyframes l10n-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.l10n-sk-bar{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (sp.get('embed') === '1') {
+            root.classList.add('l10n-embed');
+          }
+          var qp = sp.get('theme');
+          var mode = qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="l10n-boot-sk" aria-hidden="true">
+        <div class="l10n-sk-hd">
+          <div class="l10n-sk-row">
+            <div class="l10n-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="l10n-sk-bar" style="width:88px;height:16px"></div>
+            <div class="l10n-sk-tabbar"></div>
+          </div>
+          <div class="l10n-sk-bar" style="width:88px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="l10n-sk-grid">
+          <div class="l10n-sk-card"></div>
+          <div class="l10n-sk-card"></div>
+          <div class="l10n-sk-card"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

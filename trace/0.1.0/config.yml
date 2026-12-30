@@ -1,0 +1,97 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: TRACE_ADMIN_USER_IDS
+    label:
+      en: Traceability Administrators
+      zh: 追溯管理员
+    placeholder:
+      en: Select members who can manage roles, resolve source conflicts, and oversee all lots
+      zh: 选择可配置角色权限、裁决来源冲突及管理全部批次谱系的成员
+    description:
+      en: Leave empty to grant workspace administrators full traceability admin access. Restart the app after changing.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: TRACE_QUALITY_USER_IDS
+    label:
+      en: Quality Leads (Recall Approval & Quarantine)
+      zh: 质量负责人（召回审批与隔离放行）
+    placeholder:
+      en: Select quality leads authorized to approve recalls, quarantine, and release lots
+      zh: 选择可审批正式召回、冻结隔离与放行批次的质量负责人
+    type: user_select
+  - name: TRACE_ENGINEER_USER_IDS
+    label:
+      en: Manufacturing / Process Engineers
+      zh: 工艺 / 生产工程师（合流转换与快照）
+    placeholder:
+      en: Select engineers authorized to record transformations, rework edges, and snapshots
+      zh: 选择可登记加工转换、合流装配、返工关系与时间点快照的工程师
+    type: user_select
+  - name: TRACE_OPERATOR_USER_IDS
+    label:
+      en: Floor Operators & Warehouse Staff
+      zh: 现场操作员 / 仓管员
+    placeholder:
+      en: Select operators authorized to create lots, split lots, bind serials, and link shipments
+      zh: 选择可建批、拆批、绑定包装序列与关联客户出货单的操作员
+    type: user_select
+  - name: TRACE_SKIP_SEED
+    label:
+      en: Demo Traceability Genealogy & Recall Drill
+      zh: 预置演示批次谱系与召回演练
+    description:
+      en: Only takes effect on first startup when no lot records exist.
+      zh: 仅在首次启动且尚无批次数据时生效
+    type: select
+    options:
+      - label:
+          en: Create demo genealogy (LOT-AL-260401-08 -> LOT-BRKT-260410-01 -> 80 serials / 60 shipped, rework cycle, snapshot & recall drill)
+          zh: 创建演示谱系（含 LOT-AL-260401-08 来料、苏州精铣外协转换、80 台序列与 60 台出货、返工环、快照与召回演练）
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Batch Traceability
+      zh: 批次追溯
+    url: "apps/trace/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: trace
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: trace
+    name:
+      en: Batch Traceability
+      zh: 批次追溯
+    endpoint: apps/trace/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 93

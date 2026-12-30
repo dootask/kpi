@@ -1,0 +1,22 @@
+name:
+  en: Food Cost
+  zh: 餐饮成本
+description:
+  en: Restaurant food cost and variance workbench connecting net-yield recipes, bounded subrecipe expansion, period weighted-average pricing, POS sales mapping, actual-vs-theory usage conservation, and period closing snapshots.
+  zh: 面向餐饮老板、厨师长、成本核算员与门店主管的餐饮经营成本与差异分析工作台，贯通原料单位与净料率、菜谱与半成品防环展开、期间加权均价与毛利试算、POS 销售映射、实耗差异守恒归因与期间结账冻结。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/foodcost
+tags:
+  - 餐饮成本
+  - 菜谱成本卡
+  - 净料率
+  - 盘点差异
+  - 毛利试算
+  - food-cost
+  - recipe-costing
+  - variance-analysis
+  - restaurant-ops
+categories:
+  - finance
+  - productivity

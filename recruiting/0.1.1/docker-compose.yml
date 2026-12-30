@@ -1,0 +1,20 @@
+services:
+  recruiting:
+    image: "dootask/recruiting:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - RECRUITING_ADMINS=${RECRUITING_ADMINS}
+      - RECRUITING_SKIP_SEED=${RECRUITING_SKIP_SEED:-false}
+      - RECRUITING_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-recruiting}
+    volumes:
+      - recruiting-data:/app/data
+
+volumes:
+  recruiting-data:

@@ -1,0 +1,13 @@
+.DS_Store
+*.tar.gz
+*.log
+*.db
+*.db-wal
+*.db-shm
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/*/_build/
+src/packages/*/.mooncakes/
+src/data/

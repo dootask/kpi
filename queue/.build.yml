@@ -1,0 +1,3 @@
+image: dootask/queue
+context: src
+dockerfile: src/Dockerfile

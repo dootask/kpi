@@ -1,0 +1,504 @@
+openapi: 3.0.3
+info:
+  title: Events Registration & Check-in API
+  version: 0.1.0
+  description: REST API for multi-tier event management, breakout sessions, companion batch registration, automatic per-tier waitlist promotion, self-service ticket lookup & cancel, pre-event group reminders, electronic attendance certificates, satisfaction surveys, live check-in welcome wall, on-site lucky draw, and CSV/Excel exports.
+servers:
+  - url: /apps/events
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user and global KPI summary
+      responses:
+        '200':
+          description: Current user and global KPIs
+  /api/events:
+    get:
+      operationId: listEvents
+      summary: List events with optional status, type, visibility, and search filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, published, ongoing, ended, cancelled]
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [all, team_building, salon, training, launch, seminar]
+        - name: visibility
+          in: query
+          schema:
+            type: string
+            enum: [all, internal, public, both]
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Event list with ticket tiers, sessions, feedback summary, and global KPIs
+    post:
+      operationId: createEvent
+      summary: Create a new event with ticket tiers, breakout sessions, reminder strategy, and custom registration fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, startTime, endTime]
+              properties:
+                title: { type: string }
+                slug: { type: string }
+                description: { type: string }
+                eventType: { type: string }
+                status: { type: string }
+                startTime: { type: string }
+                endTime: { type: string }
+                location: { type: string }
+                onlineUrl: { type: string }
+                coverColor: { type: string }
+                coverImage: { type: string }
+                organizerUserid: { type: integer }
+                organizerName: { type: string }
+                capacity: { type: integer }
+                enableWaitlist: { type: boolean }
+                requireApproval: { type: boolean }
+                visibility: { type: string }
+                reminderHours: { type: integer }
+                reminderDialogId: { type: integer }
+                reminderDialogName: { type: string }
+                enableFeedback: { type: boolean }
+                enableCertificate: { type: boolean }
+                certificateIssuer: { type: string }
+                customFields:
+                  type: array
+                  items: { type: object }
+                ticketTypes:
+                  type: array
+                  items: { type: object }
+                sessions:
+                  type: array
+                  items: { type: object }
+      responses:
+        '201':
+          description: Created event
+  /api/events/{id}:
+    get:
+      operationId: getEventDetail
+      summary: Get event detail, ticket tiers, sessions, live stats, registrations, reminder logs, feedbacks, and lottery draws
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Event detail
+    put:
+      operationId: updateEvent
+      summary: Update event settings, ticket tiers, and sessions (expanding capacity promotes waitlisted attendees per ticket tier)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated event and promoted waitlist count
+    delete:
+      operationId: deleteEvent
+      summary: Delete an event and its associated records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted
+  /api/events/{id}/register:
+    post:
+      operationId: registerForEvent
+      summary: Internal member registration supporting ticket tier, breakout sessions, and up to 4 companions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone: { type: string }
+                department: { type: string }
+                notes: { type: string }
+                ticketTypeId: { type: string }
+                sessionIds:
+                  type: array
+                  items: { type: string }
+                companions:
+                  type: array
+                  items: { type: object }
+                answers: { type: object }
+      responses:
+        '201':
+          description: Registration batch created with unique ticket codes and shared groupCode
+  /api/events/{id}/cancel-my-registration:
+    post:
+      operationId: cancelMyRegistration
+      summary: Cancel current user's registration and trigger per-tier waitlist auto-promotion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cancelled registration and auto-promoted records
+  /api/events/{id}/registrations:
+    get:
+      operationId: listEventRegistrations
+      summary: List registrations for an event with status, check-in, ticket tier, and keyword filters
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: checkedIn
+          in: query
+          schema: { type: string }
+        - name: ticketTypeId
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Registration list, live stats, feedback summary, and lottery draws
+  /api/events/{id}/checkin:
+    post:
+      operationId: checkinEventTicket
+      summary: Verify and check in an attendee by ticket code, QR URL, or registration ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ticketCode: { type: string }
+                registrationId: { type: string }
+      responses:
+        '200':
+          description: Check-in verified
+        '409':
+          description: Already checked in
+  /api/checkin:
+    post:
+      operationId: checkinTicketGlobal
+      summary: Verify and check in a ticket code across all events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticketCode]
+              properties:
+                ticketCode: { type: string }
+      responses:
+        '200':
+          description: Check-in verified
+        '409':
+          description: Already checked in
+  /api/events/{id}/send-reminder:
+    post:
+      operationId: sendEventReminder
+      summary: Manually dispatch a pre-event reminder to the bound notification group with graceful fallback logging
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customNote: { type: string }
+      responses:
+        '200':
+          description: Reminder log created
+  /api/events/{id}/reminders:
+    get:
+      operationId: listEventReminders
+      summary: List pre-event reminder dispatch history logs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Reminder logs list
+  /api/events/{id}/feedbacks:
+    get:
+      operationId: listEventFeedbacks
+      summary: Get satisfaction summary (average rating, star distribution) and attendee reviews
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Satisfaction summary and reviews
+  /api/events/{id}/lottery:
+    get:
+      operationId: listEventLottery
+      summary: List persisted on-site lucky draw rounds and eligible candidate counts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Lottery draws and pool counts
+  /api/events/{id}/lottery/draw:
+    post:
+      operationId: executeLotteryDraw
+      summary: Execute a cryptographically random lucky draw with pool filtering and anti-duplicate protection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prizeName]
+              properties:
+                prizeName: { type: string }
+                drawCount: { type: integer }
+                poolMode:
+                  type: string
+                  enum: [checked_in, approved, ticket_type]
+                ticketTypeId: { type: string }
+                excludePrevious: { type: boolean }
+      responses:
+        '201':
+          description: Persisted draw record and winner list
+  /api/events/{id}/lottery/export.csv:
+    get:
+      operationId: exportLotteryCsv
+      summary: Export all lucky draw winners as UTF-8 BOM CSV
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Winners CSV stream
+  /api/events/{id}/lottery/{drawId}:
+    delete:
+      operationId: deleteLotteryDraw
+      summary: Delete a lucky draw round record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: drawId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted
+  /api/events/{id}/registrations/{regId}/approve:
+    post:
+      operationId: approveRegistration
+      summary: Approve a pending registration and issue electronic ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: regId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Approved registration
+  /api/events/{id}/registrations/{regId}/cancel:
+    post:
+      operationId: cancelRegistration
+      summary: Cancel a registration and automatically promote waitlisted attendees in the same ticket tier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: regId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cancelled registration and promoted records
+  /api/events/{id}/export.csv:
+    get:
+      operationId: exportEventCsv
+      summary: Export complete registration, ticket tier, sessions, group code, check-in, and feedback roster as UTF-8 BOM CSV
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: CSV file stream
+  /api/events/{id}/export.xls:
+    get:
+      operationId: exportEventXls
+      summary: Export Excel-compatible (.xls) workbook with Attendees and Lottery Winners worksheets
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Excel SpreadsheetML file stream
+  /api/my-registrations:
+    get:
+      operationId: listMyRegistrations
+      summary: List current user's event registrations and e-tickets
+      responses:
+        '200':
+          description: User registrations list
+  /api/public/events/{slug}:
+    get:
+      operationId: getPublicEvent
+      summary: Fetch login-free public event details, ticket tiers, and breakout sessions
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Public event payload
+  /api/public/events/{slug}/register:
+    post:
+      operationId: registerPublicEvent
+      summary: Login-free public registration supporting ticket tiers, sessions, and up to 4 companions
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Batch registration results with tickets and groupCode
+  /api/public/events/{slug}/lookup:
+    post:
+      operationId: lookupPublicTickets
+      summary: Self-service ticket lookup by phone or email (includes companion group tickets)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matched registrations
+  /api/public/events/{slug}/self-cancel:
+    post:
+      operationId: selfCancelPublicRegistration
+      summary: Self-service cancellation verified by phone or email, triggering per-tier waitlist promotion
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cancelled registration and promoted records
+  /api/public/events/{slug}/wall:
+    get:
+      operationId: getCheckinWall
+      summary: Incremental live check-in welcome wall feed (PII-free)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: since
+          in: query
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Live wall metrics and recent checked-in guests
+  /api/public/tickets/{code}/feedback:
+    post:
+      operationId: submitPublicFeedback
+      summary: Submit or update 1-5 star event satisfaction rating and comment
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Saved feedback and updated summary
+  /api/public/certificates/{code}:
+    get:
+      operationId: getPublicCertificate
+      summary: Retrieve electronic attendance certificate details for checked-in attendees
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Certificate payload
+        '403':
+          description: Attendee not checked in yet

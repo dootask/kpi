@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>测试用例与发版质检 · Test Hub</title>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var isEmbed = sp.get('embed') === '1';
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'th-embed');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (isEmbed) {
+            root.classList.add('th-embed');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      html:not(.th-embed) {
+        background-color: #f2f3f5;
+      }
+      html.dark:not(.th-embed) {
+        background-color: #0f0f11;
+      }
+      html.th-embed,
+      html.th-embed body {
+        background: transparent !important;
+      }
+      html.th-embed #th-boot-skeleton {
+        display: none;
+      }
+      #th-boot-skeleton {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: #f2f3f5;
+        font-family:
+          'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+      }
+      html.dark #th-boot-skeleton {
+        background: #0f0f11;
+      }
+      .th-bs-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        min-height: 54px;
+      }
+      .th-bs-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .th-bs-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #38b28b;
+        flex-shrink: 0;
+      }
+      html.dark .th-bs-ico {
+        background: #38b28b;
+      }
+      .th-bs-pill {
+        border-radius: 999px;
+        background: rgba(8, 20, 56, 0.07);
+        animation: th-bs-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .th-bs-pill {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .th-bs-body {
+        flex: 1;
+        padding: 4px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .th-bs-grid {
+        display: flex;
+        gap: 14px;
+        flex: 1;
+      }
+      .th-bs-side {
+        display: none;
+        width: 240px;
+        flex-shrink: 0;
+        border-radius: 16px;
+        background: #ffffff;
+        padding: 14px;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .th-bs-list {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .th-bs-card {
+        height: 56px;
+        border-radius: 16px;
+        background: #ffffff;
+        animation: th-bs-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .th-bs-side,
+      html.dark .th-bs-card {
+        background: #1c1c1e;
+      }
+      @media (min-width: 768px) {
+        .th-bs-hd {
+          padding: 12px 24px;
+        }
+        .th-bs-body {
+          padding: 16px 24px 20px;
+        }
+      }
+      @media (min-width: 1024px) {
+        .th-bs-side {
+          display: flex;
+        }
+      }
+      @keyframes th-bs-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .th-bs-pill,
+        .th-bs-card {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="th-boot-skeleton" aria-hidden="true">
+        <div class="th-bs-hd">
+          <div class="th-bs-brand">
+            <div class="th-bs-ico"></div>
+            <div class="th-bs-pill" style="width: 84px; height: 18px"></div>
+            <div class="th-bs-pill" style="width: 168px; height: 28px; border-radius: 10px"></div>
+          </div>
+          <div class="th-bs-pill" style="width: 82px; height: 30px"></div>
+        </div>
+        <div class="th-bs-body">
+          <div class="th-bs-pill" style="width: 220px; height: 32px"></div>
+          <div class="th-bs-grid">
+            <div class="th-bs-side">
+              <div class="th-bs-pill" style="width: 60%; height: 14px"></div>
+              <div class="th-bs-pill" style="width: 90%; height: 24px; border-radius: 8px"></div>
+              <div class="th-bs-pill" style="width: 78%; height: 24px; border-radius: 8px"></div>
+              <div class="th-bs-pill" style="width: 84%; height: 24px; border-radius: 8px"></div>
+            </div>
+            <div class="th-bs-list">
+              <div class="th-bs-card"></div>
+              <div class="th-bs-card"></div>
+              <div class="th-bs-card"></div>
+              <div class="th-bs-card"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

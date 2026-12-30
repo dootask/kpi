@@ -1,0 +1,61 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/task/add
+
+fields:
+  - name: WHITEBOARD_ADMIN_USER_IDS
+    label:
+      en: Whiteboard Administrators
+      zh: 白板管理员
+    placeholder:
+      en: Select users who can manage all spaces, boards, templates, and share settings
+      zh: 选择可管理全部空间、白板、模板与外部分享配置的成员
+    description:
+      en: Leave empty to let system administrators act as whiteboard admins. Restart the app after changing.
+      zh: 留空时默认系统管理员为白板管理员；修改后需重启应用生效
+    type: user_select
+  - name: WHITEBOARD_SKIP_SEED
+    label:
+      en: Sample Whiteboards
+      zh: 预置示范白板
+    description:
+      en: Only takes effect on first startup when no boards exist.
+      zh: 仅在首次启动且尚无任何白板数据时生效
+    type: select
+    options:
+      - label:
+          en: Create 2 demo whiteboards (System Architecture & Product Brainstorm)
+          zh: 创建 2 个精美示范白板（系统架构蓝图与产品需求头脑风暴）
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示范数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Whiteboard
+      zh: 无限白板
+    url: "apps/whiteboard/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: whiteboard
+  port: 3000
+
+knowledge_base: ./ai-kb

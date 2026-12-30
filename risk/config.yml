@@ -1,0 +1,22 @@
+name:
+  en: Risk Control
+  zh: 风险控制
+description:
+  en: Continuous enterprise risk management workspace covering risk registry and alias-preserving merge, versioned 5x5 likelihood/impact matrices with inherent and residual scoring, control catalogs with shared single-denominator execution cycles, KRI threshold monitoring with hysteresis and missing-data isolation, response tracking, authorized time-boxed risk acceptance, and inherent/residual dual heatmaps.
+  zh: 面向风险管理员、业务风险责任人、控制执行人、评估复核人与管理层的持续风控工作台，覆盖风险建册与去环合并（保留旧编号别名）、版本化 5×5 可能性/影响矩阵与固有/剩余分离评估、共享控制按控制周期单计分母的证据执行与独立测试、KRI 连续超限预警与缺数单列/恢复阈值防抖、应对措施跟踪、授权限时风险接受（不降分且到期自动过期待复评），以及固有/剩余双热图与跨矩阵口径追溯。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/risk
+tags:
+  - 风险控制
+  - 风险管理
+  - 风险矩阵
+  - 控制目录
+  - KRI预警
+  - risk
+  - risk-control
+  - kri
+  - governance
+categories:
+  - operations
+  - governance

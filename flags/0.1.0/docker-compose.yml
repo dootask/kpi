@@ -1,0 +1,22 @@
+services:
+  flags:
+    image: "dootask/flags:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - FLAGS_ADMIN_USER_IDS=${FLAGS_ADMIN_USER_IDS}
+      - FLAGS_PROD_REVIEWERS=${FLAGS_PROD_REVIEWERS}
+      - FLAGS_ROLLOUT_TICK_SEC=${FLAGS_ROLLOUT_TICK_SEC:-15}
+      - FLAGS_SKIP_SEED=${FLAGS_SKIP_SEED:-false}
+      - FLAGS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-flags}
+    volumes:
+      - flags-data:/app/data
+
+volumes:
+  flags-data:

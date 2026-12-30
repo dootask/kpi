@@ -1,0 +1,19 @@
+name:
+  en: Expenses & Budgets
+  zh: 费用报销与预算台账
+description:
+  en: Catch duplicate invoices, split tax, flag over-limit claims, offset advances, and run batch payouts.
+  zh: 报销填单自动查重发票，专票拆税、超标标红，冲抵借款后财务按批打款。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/expenses
+tags:
+  - 报销
+  - 费用
+  - 预算
+  - 财务
+  - 发票
+  - expenses
+  - budgets
+categories:
+  - finance

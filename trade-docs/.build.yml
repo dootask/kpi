@@ -1,0 +1,3 @@
+image: dootask/trade-docs
+context: src
+dockerfile: src/Dockerfile

@@ -1,0 +1,742 @@
+openapi: 3.1.0
+info:
+  title: Cashbook & Blind Count API
+  version: 0.1.0
+  description: >
+    Physical cash register shifts, blind denomination counting, dual-signer handoff,
+    independent reversal and variance review, conserved in-transit cash transfers,
+    and currency-segregated daily reporting.
+    All monetary values use exact signed minor-unit integers (no floating point).
+    Global host search protocol is intentionally omitted.
+servers:
+  - url: /apps/cashbook
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Application user token (`dta_...`)
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+        field_errors:
+          type: array
+          items:
+            type: object
+    CashLocation:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        site_id: { type: string }
+        site_name: { type: string }
+        location_type: { type: string, enum: [till, safe, treasury] }
+        currency: { type: string, example: CNY }
+        custodian_id: { type: integer }
+        custodian_name: { type: string }
+        status: { type: string, enum: [active, inactive] }
+        blind_hidden: { type: boolean }
+        balance_minor: { type: [integer, "null"] }
+        version: { type: integer }
+    CashShift:
+      type: object
+      properties:
+        id: { type: string }
+        location_id: { type: string }
+        currency: { type: string }
+        business_date: { type: string, format: date }
+        sequence: { type: integer }
+        shift_name: { type: string }
+        opening_minor: { type: integer }
+        opening_source: { type: string, enum: [prev_handoff, initial_float] }
+        status: { type: string, enum: [planned, open, counting, awaiting_review, closed, cancelled] }
+        blind_hidden: { type: boolean }
+        book_balance_minor: { type: [integer, "null"] }
+        version: { type: integer }
+    CashEntry:
+      type: object
+      properties:
+        id: { type: string }
+        shift_id: { type: string }
+        seq: { type: integer }
+        kind:
+          type: string
+          enum: [receipt, refund, cash_payout, float_in, safe_drop, transfer_out, transfer_in, reversal, adjustment, amendment]
+        amount_minor: { type: integer }
+        currency: { type: string }
+        source_system: { type: string }
+        source_key: { type: string }
+        reason: { type: string }
+        voucher_no: { type: string }
+        reverses_id: { type: string }
+        posted_at: { type: string, format: date-time }
+    CashCount:
+      type: object
+      properties:
+        id: { type: string }
+        shift_id: { type: string }
+        count_type: { type: string, enum: [closing, spot_check] }
+        round_no: { type: integer }
+        cutoff_seq: { type: integer }
+        bag_seal_no: { type: string }
+        status: { type: string, enum: [draft, submitted, recount, accepted] }
+        actual_minor: { type: integer }
+        expected_minor: { type: [integer, "null"] }
+        difference_minor: { type: [integer, "null"] }
+        version: { type: integer }
+    CashTransfer:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        source_location_id: { type: string }
+        dest_location_id: { type: string }
+        currency: { type: string }
+        bag_seal_no: { type: string }
+        sent_minor: { type: integer }
+        received_minor: { type: integer }
+        returned_minor: { type: integer }
+        loss_minor: { type: integer }
+        outstanding_minor: { type: integer }
+        status:
+          type: string
+          enum: [draft, sent, partially_received, received, returning, returned, disposition_pending, closed]
+        version: { type: integer }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: "[R] Get current authenticated actor and role capabilities"
+      responses:
+        "200": { description: Actor profile }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: "[R] Get currency-segregated cash dashboard metrics (masks blind locations)"
+      responses:
+        "200": { description: Dashboard summary }
+  /api/cash-metrics:
+    get:
+      operationId: getCashMetrics
+      summary: "[R] Get currency-segregated cash balances, in-transit totals, and open variances"
+      responses:
+        "200": { description: Currency-segregated metrics }
+  /api/cash-locations:
+    get:
+      operationId: listCashLocations
+      summary: "[R] List authorized cash locations; hides balances during blind count for cashier/AI"
+      parameters:
+        - name: currency
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, inactive] }
+      responses:
+        "200": { description: List of cash locations }
+    post:
+      operationId: createCashLocation
+      summary: "[H] Supervisor creates a single-currency cash location and optional denominations"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, currency]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                site_id: { type: string }
+                site_name: { type: string }
+                location_type: { type: string, enum: [till, safe, treasury] }
+                currency: { type: string }
+                custodian_id: { type: integer }
+                custodian_name: { type: string }
+                initial_balance_minor: { type: integer }
+      responses:
+        "201": { description: Created location }
+  /api/denominations:
+    get:
+      operationId: listDenominations
+      summary: "[R] List currency denomination templates filtered by effective date"
+      parameters:
+        - name: currency
+          in: query
+          schema: { type: string }
+        - name: business_date
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200": { description: Denominations list }
+  /api/shifts/open-preview:
+    post:
+      operationId: previewCashShiftOpening
+      summary: "[D] Preview shift opening handoff base from previous closed shift and unresolved items"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [location_id]
+              properties:
+                location_id: { type: string }
+      responses:
+        "200": { description: Opening preview }
+  /api/shifts:
+    get:
+      operationId: listCashShifts
+      summary: "[R] List shifts with blind-count masking for cashier/AI"
+      parameters:
+        - name: location_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: business_date
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Shifts list }
+    post:
+      operationId: openCashShift
+      summary: "[H] Open a new cash shift after confirming physical opening float (max 1 active shift per location)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [location_id, business_date, confirm_physical_received]
+              properties:
+                location_id: { type: string }
+                business_date: { type: string, format: date }
+                shift_name: { type: string }
+                opening_minor: { type: integer }
+                confirm_physical_received: { type: boolean }
+      responses:
+        "201": { description: Opened shift }
+        "409": { description: Active shift already exists }
+  /api/shifts/{id}:
+    get:
+      operationId: getCashShift
+      summary: "[R] Get shift detail and count rounds; omits book balance during cashier/AI blind count"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Shift detail }
+  /api/shifts/{id}/entries:
+    get:
+      operationId: listCashEntries
+      summary: "[H] List shift cash entries; blocked during blind count for non-supervisor actors"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Cash entries }
+        "403": { description: Blocked during blind count or AI caller }
+  /api/entries/preview:
+    post:
+      operationId: previewCashEntry
+      summary: "[D] Validate currency, payment method, sign, and source deduplication before posting"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shift_id, kind, amount_minor]
+              properties:
+                shift_id: { type: string }
+                kind: { type: string, enum: [receipt, refund, cash_payout, float_in, safe_drop] }
+                amount_minor: { type: integer }
+                currency: { type: string }
+                payment_method: { type: string }
+                source_system: { type: string }
+                source_key: { type: string }
+                reason: { type: string }
+      responses:
+        "200": { description: Validation result }
+        "422": { description: Non-cash payment rejected or invalid sign/currency }
+  /api/entries:
+    post:
+      operationId: postCashEntry
+      summary: "[H] Post an immutable physical cash entry with source deduplication"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shift_id, kind, amount_minor]
+              properties:
+                shift_id: { type: string }
+                kind: { type: string, enum: [receipt, refund, cash_payout, float_in, safe_drop] }
+                amount_minor: { type: integer }
+                currency: { type: string }
+                payment_method: { type: string }
+                source_system: { type: string }
+                source_key: { type: string }
+                reason: { type: string }
+                voucher_no: { type: string }
+      responses:
+        "201": { description: Posted cash entry }
+        "422": { description: Non-cash rejected or invalid entry }
+  /api/entries/{id}/reverse:
+    post:
+      operationId: requestCashEntryReversal
+      summary: "[H] Request a reversal for a posted entry without immediately posting (enforces cumulative cap)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                amount_minor: { type: integer }
+                reason: { type: string }
+      responses:
+        "201": { description: Reversal request created }
+        "422": { description: Cumulative reversal exceeds original entry }
+  /api/cash-reversals:
+    get:
+      operationId: listCashReversals
+      summary: "[R] List pending and reviewed entry reversal requests"
+      responses:
+        "200": { description: Reversal requests }
+  /api/cash-reversals/{id}/review:
+    post:
+      operationId: reviewCashEntryReversal
+      summary: "[H] Independent reviewer approves or rejects reversal; approval atomically posts reversal entry"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                note: { type: string }
+      responses:
+        "200": { description: Reviewed reversal }
+        "422": { description: Self-approval forbidden }
+  /api/shifts/{id}/counts:
+    post:
+      operationId: startCashCount
+      summary: "[H] Start a blind closing count or spot check with frozen cutoff sequence"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count_type: { type: string, enum: [closing, spot_check] }
+                bag_seal_no: { type: string }
+                cutoff_seq: { type: integer }
+      responses:
+        "201": { description: Draft count created }
+  /api/counts/{id}/lines:
+    put:
+      operationId: saveCashCountDraft
+      summary: "[H] Save unsealed denomination quantities (blocked once sealed)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                bag_seal_no: { type: string }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    required: [denomination_minor, quantity]
+                    properties:
+                      denomination_minor: { type: integer }
+                      quantity: { type: integer }
+      responses:
+        "200": { description: Draft saved }
+        "422": { description: Count already sealed }
+  /api/counts/{id}/seal:
+    post:
+      operationId: sealCashCount
+      summary: "[H] Seal blind count round, disclose expected balance and variance, open difference if non-zero"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Sealed count result }
+  /api/counts/{id}/recount:
+    post:
+      operationId: requestCashRecount
+      summary: "[H] Supervisor requests recount, preserving prior round and creating new draft round"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: New recount round created }
+  /api/counts/{id}/sign:
+    post:
+      operationId: signCashHandoff
+      summary: "[H] Sign handoff confirmation (handover and receiver must be distinct actors)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [handover, receiver] }
+                note: { type: string }
+      responses:
+        "200": { description: Signature recorded }
+        "422": { description: Same signer forbidden }
+  /api/differences:
+    get:
+      operationId: listCashDifferences
+      summary: "[R] List cash count differences (shortages and overages)"
+      responses:
+        "200": { description: Differences list }
+  /api/differences/{id}/adjustments:
+    post:
+      operationId: requestCashAdjustment
+      summary: "[H] Custodian submits overage/shortage adjustment request with reason"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                amount_minor: { type: integer }
+                reason: { type: string }
+      responses:
+        "201": { description: Adjustment request created }
+  /api/adjustments:
+    get:
+      operationId: listCashAdjustments
+      summary: "[R] List overage/shortage adjustment requests"
+      responses:
+        "200": { description: Adjustment requests }
+  /api/adjustments/{id}/review:
+    post:
+      operationId: reviewCashAdjustment
+      summary: "[H] Independent reviewer approves or rejects adjustment; approval atomically posts adjustment entry"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                note: { type: string }
+      responses:
+        "200": { description: Reviewed adjustment }
+        "422": { description: Self-approval forbidden }
+  /api/transfers:
+    get:
+      operationId: listCashTransfers
+      summary: "[R] List internal cash transfers and conservation breakdown"
+      responses:
+        "200": { description: Transfers list }
+    post:
+      operationId: createCashTransfer
+      summary: "[H] Create single-currency cash transfer draft between two locations"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_location_id, dest_location_id, sent_minor]
+              properties:
+                source_location_id: { type: string }
+                dest_location_id: { type: string }
+                sent_minor: { type: integer }
+                bag_seal_no: { type: string }
+                note: { type: string }
+      responses:
+        "201": { description: Transfer draft created }
+        "422": { description: Cross-currency transfer forbidden }
+  /api/transfers/{id}/send:
+    post:
+      operationId: sendCashTransfer
+      summary: "[H] Send cash transfer, deducting source balance and placing amount in transit"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Transfer sent }
+  /api/transfers/{id}/receive:
+    post:
+      operationId: receiveCashTransfer
+      summary: "[H] Receive full or partial in-transit cash with optimistic-lock concurrency check"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_minor]
+              properties:
+                amount_minor: { type: integer }
+                expected_version: { type: integer }
+                note: { type: string }
+                evidence_ref: { type: string }
+      responses:
+        "200": { description: Transfer received }
+        "409": { description: Concurrent double-receive conflict }
+  /api/transfers/{id}/return:
+    post:
+      operationId: returnCashTransfer
+      summary: "[H] Return remaining in-transit balance back to source location"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_minor: { type: integer }
+                expected_version: { type: integer }
+                note: { type: string }
+      responses:
+        "200": { description: In-transit balance returned }
+  /api/transfers/{id}/loss-review:
+    post:
+      operationId: reviewCashTransferLoss
+      summary: "[H] Independent review of in-transit cash loss disposition"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                amount_minor: { type: integer }
+                note: { type: string }
+      responses:
+        "200": { description: Loss disposition reviewed }
+  /api/shifts/{id}/close:
+    post:
+      operationId: closeCashShift
+      summary: "[H] Close shift after verifying sealed count, dual distinct signatures, resolved variances, and balance match"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Shift closed }
+  /api/shifts/{id}/amendments:
+    post:
+      operationId: amendClosedCashShift
+      summary: "[H] Post a late cash amendment into the current active shift referencing a closed shift"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_minor, reason]
+              properties:
+                amount_minor: { type: integer }
+                reason: { type: string }
+                voucher_no: { type: string }
+      responses:
+        "201": { description: Amendment posted to active shift }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: "[D] Preview CSV cash entries import with deduplication and electronic payment validation"
+      responses:
+        "200": { description: Import preview result }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: "[H] Commit validated CSV import rows into target active shift"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import committed }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: "[R] Get CSV import run status and per-row results"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import run detail }
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: "[H] Export currency-segregated cash report or shift entries CSV (blocked during blind count)"
+      responses:
+        "201": { description: Export generated }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: "[R] Get asynchronous job status"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Job detail }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: "[R] List append-only audit events"
+      responses:
+        "200": { description: Audit events }
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: "[R] Read store cashbook settings"
+      responses:
+        "200": { description: Settings }
+    put:
+      operationId: updateSettings
+      summary: "[H] Supervisor updates store cashbook settings"
+      responses:
+        "200": { description: Updated settings }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: "[R] List denomination count templates"
+      responses:
+        "200": { description: Templates list }
+    post:
+      operationId: createTemplate
+      summary: "[H] Supervisor creates a denomination count template"
+      responses:
+        "201": { description: Created template }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: "[H] Supervisor creates a new version for a denomination template"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Created template version }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: "[H] Delete an unreferenced draft (transfer or count only)"
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [transfer, count] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Draft deleted }

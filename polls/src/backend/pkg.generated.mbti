@@ -1,0 +1,341 @@
+// Generated file, DON'T EDIT IT
+package "dootask/polls_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.0"
+
+pub const MIN_ANON_DEPT_SAMPLE : Int32 = 2
+
+pub fn build_confirmed_slot_ics(PollRecord, PollOption, Int64, tz_offset_hours? : Int32) -> String raise @plugin_kit.ApiFail
+
+pub fn build_non_voter_reminder_md(PollRecord, String, String) -> String
+
+pub fn build_poll_csv(PollRecord, Array[PollOption], PollStats, Int64) -> Bytes
+
+pub fn build_poll_group_card_md(PollRecord, Array[PollOption], Int32, String, String) -> String
+
+pub fn build_poll_result_announcement_md(PollRecord, Array[PollOption], PollStats, String, String) -> String
+
+pub fn build_reuse_draft(PollRecord, Array[PollOption], Int64) -> PollCreateInput
+
+pub fn builtin_poll_templates(Int64) -> Array[PollTemplate]
+
+pub fn check_results_visibility(PollRecord, Int64, Bool, Bool) -> (Bool, String)
+
+pub fn compute_department_breakdown(PollRecord, Array[PollOption], Array[VoteRecord]) -> Array[DepartmentStatRow]
+
+pub fn compute_participation_summary(PollRecord, Array[VoteRecord]) -> ParticipationSummary
+
+pub fn compute_poll_stats(PollRecord, Array[PollOption], Array[VoteRecord], Int64, Bool, Bool) -> PollStats
+
+pub fn effective_poll_status(PollRecord, Int64) -> String
+
+pub fn is_poll_expired(PollRecord, Int64) -> Bool
+
+pub fn is_valid_poll_type(String) -> Bool
+
+pub fn is_valid_public_mode(String) -> Bool
+
+pub fn is_valid_result_visibility(String) -> Bool
+
+pub fn is_valid_schedule_choice(String) -> Bool
+
+pub fn parse_and_validate_vote(PollRecord, Array[PollOption], Map[String, @json.Json]) -> VoteInput raise @plugin_kit.ApiFail
+
+pub fn parse_create_poll_input(Map[String, @json.Json]) -> PollCreateInput raise @plugin_kit.ApiFail
+
+pub fn parse_hm(String) -> (Int32, Int32)?
+
+pub fn parse_ymd_to_ms(String) -> Int64?
+
+pub fn poll_detail_to_json(PollRecord, Array[PollOption], Array[VoteRecord], Int64, VoteRecord?, Bool, include_share_token? : Bool) -> @json.Json
+
+pub fn poll_summary_to_json(PollRecord, Array[PollOption], Array[VoteRecord], Int64, VoteRecord?, Bool) -> @json.Json
+
+pub fn reuse_draft_to_json(PollCreateInput) -> @json.Json
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  version : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  downloads : @plugin_kit.ShortLinkStore
+  user_dept_cache : Map[Int32, String]
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut group_push_hook : ((Int32, String) -> (Bool, String))?
+  mut remind_hook : ((Int32, String) -> Bool)?
+  mut dept_hook : ((Int32) -> String)?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_group_dialogs(Self, AuthUser) -> Array[DialogLite] raise @plugin_kit.ApiFail
+pub async fn AppState::push_poll_to_groups(Self, PollRecord, Array[PollOption], PollStats, Array[Int32], String, String, AuthUser) -> (Int32, Int32, Array[@json.Json]) raise @plugin_kit.ApiFail
+pub async fn AppState::remind_non_voters(Self, PollRecord, Array[Int32], String, AuthUser) -> (Int32, Int32, String) raise @plugin_kit.ApiFail
+pub async fn AppState::resolve_user_department(Self, AuthUser) -> String
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_dept_hook(Self, ((Int32) -> String)?) -> Unit
+pub fn AppState::set_group_push_hook(Self, ((Int32, String) -> (Bool, String))?) -> Unit
+pub fn AppState::set_remind_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+pub(all) struct DepartmentStatRow {
+  department : String
+  voter_count : Int32
+  suppressed : Bool
+  option_counts : Map[String, Int32]
+}
+pub fn DepartmentStatRow::to_json(Self) -> @json.Json
+
+pub(all) struct DialogLite {
+  id : Int32
+  name : String
+  dtype : String
+  people : Int32
+}
+pub fn DialogLite::to_json(Self) -> @json.Json
+
+pub(all) struct OptionInput {
+  id : String
+  label : String
+  description : String
+  slot_date : String
+  start_time : String
+  end_time : String
+}
+pub fn OptionInput::to_json(Self) -> @json.Json
+
+pub(all) struct OptionStat {
+  option_id : String
+  vote_count : Int32
+  percentage : Double
+  available_count : Int32
+  maybe_count : Int32
+  unavailable_count : Int32
+  schedule_score : Int32
+  is_recommended : Bool
+  borda_score : Int32
+  first_choice_count : Int32
+  rank_count : Int32
+  avg_rank : Double
+  rank_position : Int32
+  voters : Array[VoterDisplay]
+}
+pub fn OptionStat::to_json(Self) -> @json.Json
+
+pub(all) struct ParticipantRow {
+  voter_id : String
+  user_id : Int32
+  voter_type : String
+  name : String
+  avatar : String
+  department_name : String
+  selected_option_ids : Array[String]
+  ranked_option_ids : Array[String]
+  schedule_choices : Map[String, String]
+  note : String
+  updated_at : Int64
+}
+pub fn ParticipantRow::to_json(Self) -> @json.Json
+
+pub(all) struct ParticipationSummary {
+  target_count : Int32
+  voted_target_count : Int32
+  pending_target_count : Int32
+  completion_rate : Double
+  voted_target_user_ids : Array[Int32]
+  pending_target_user_ids : Array[Int32]
+}
+pub fn ParticipationSummary::to_json(Self) -> @json.Json
+
+pub(all) struct PollCreateInput {
+  title : String
+  description : String
+  poll_type : String
+  anonymous : Bool
+  result_visibility : String
+  allow_change_vote : Bool
+  allow_add_option : Bool
+  min_choices : Int32
+  max_choices : Int32
+  deadline_at : String
+  public_enabled : Bool
+  public_mode : String
+  target_user_ids : Array[Int32]
+  options : Array[OptionInput]
+}
+
+pub(all) struct PollOption {
+  id : String
+  poll_id : String
+  label : String
+  description : String
+  slot_date : String
+  start_time : String
+  end_time : String
+  sort_order : Int32
+  added_by : Int32
+  added_by_name : String
+}
+pub fn PollOption::to_json(Self) -> @json.Json
+
+pub(all) struct PollRecord {
+  id : String
+  title : String
+  description : String
+  poll_type : String
+  status : String
+  anonymous : Bool
+  result_visibility : String
+  allow_change_vote : Bool
+  allow_add_option : Bool
+  min_choices : Int32
+  max_choices : Int32
+  deadline_at : String
+  confirmed_option_id : String
+  confirmed_at : String
+  public_enabled : Bool
+  public_mode : String
+  share_token : String
+  target_user_ids : Array[Int32]
+  created_by : Int32
+  created_by_name : String
+  created_by_avatar : String
+  created_at : Int64
+  updated_at : Int64
+}
+
+pub(all) struct PollStats {
+  total_voters : Int32
+  results_visible : Bool
+  results_hidden_reason : String
+  recommended_option_ids : Array[String]
+  option_stats : Array[OptionStat]
+  participants : Array[ParticipantRow]
+  department_breakdown : Array[DepartmentStatRow]
+  participation : ParticipationSummary
+}
+pub fn PollStats::to_json(Self) -> @json.Json
+
+pub(all) struct PollTemplate {
+  id : String
+  name : String
+  description : String
+  poll_type : String
+  anonymous : Bool
+  result_visibility : String
+  allow_change_vote : Bool
+  allow_add_option : Bool
+  min_choices : Int32
+  max_choices : Int32
+  options : Array[OptionInput]
+  builtin : Bool
+  created_by : Int32
+  created_by_name : String
+  created_at : Int64
+}
+pub fn PollTemplate::to_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+}
+pub fn Store::add_poll_option(Self, String, String, String, Int32, String) -> PollOption raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::confirm_schedule_slot(Self, String, String) -> PollRecord raise @plugin_kit.ApiFail
+pub fn Store::create_custom_template(Self, String, String, String, Bool, String, Bool, Bool, Int32, Int32, Array[OptionInput], AuthUser) -> PollTemplate raise @plugin_kit.ApiFail
+pub fn Store::create_poll(Self, PollCreateInput, AuthUser) -> PollRecord raise @plugin_kit.ApiFail
+pub fn Store::delete_custom_template(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_poll(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_vote(Self, String, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::find_other_vote_by_fingerprint(Self, String, String, String) -> VoteRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_custom_template(Self, String) -> PollTemplate? raise @plugin_kit.ApiFail
+pub fn Store::get_meta(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_poll(Self, String) -> PollRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_poll_by_share_token(Self, String) -> PollRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_vote_by_key(Self, String, String) -> VoteRecord? raise @plugin_kit.ApiFail
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::list_custom_templates(Self) -> Array[PollTemplate] raise @plugin_kit.ApiFail
+pub fn Store::list_poll_options(Self, String) -> Array[PollOption] raise @plugin_kit.ApiFail
+pub fn Store::list_poll_votes(Self, String) -> Array[VoteRecord] raise @plugin_kit.ApiFail
+pub fn Store::list_polls(Self) -> Array[PollRecord] raise @plugin_kit.ApiFail
+pub fn Store::open(String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::random_hex_sync(Self, Int32) -> String raise @plugin_kit.ApiFail
+pub fn Store::record_push_log(Self, String, Int32, Int32, String, String, Bool) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_meta(Self, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_poll_status(Self, String, String, String?) -> PollRecord raise @plugin_kit.ApiFail
+pub fn Store::update_poll(Self, String, String, String, String, Bool, Bool, Int32, Int32, String, Array[Int32], Array[OptionInput]?) -> PollRecord raise @plugin_kit.ApiFail
+pub fn Store::update_share_settings(Self, String, Bool, String, Bool) -> PollRecord raise @plugin_kit.ApiFail
+pub fn Store::upsert_vote(Self, String, String, String, Int32, String, String, String, String, VoteInput) -> VoteRecord raise @plugin_kit.ApiFail
+
+pub(all) struct VoteInput {
+  selected_option_ids : Array[String]
+  ranked_option_ids : Array[String]
+  schedule_choices : Map[String, String]
+  note : String
+}
+
+pub(all) struct VoteRecord {
+  id : String
+  poll_id : String
+  voter_key : String
+  voter_type : String
+  user_id : Int32
+  voter_name : String
+  voter_avatar : String
+  department_name : String
+  client_fingerprint : String
+  selected_option_ids : Array[String]
+  ranked_option_ids : Array[String]
+  schedule_choices : Map[String, String]
+  note : String
+  created_at : Int64
+  updated_at : Int64
+}
+pub fn VoteRecord::to_my_vote_json(Self) -> @json.Json
+
+pub(all) struct VoterDisplay {
+  user_id : Int32
+  voter_type : String
+  name : String
+  avatar : String
+  choice : String
+  note : String
+  updated_at : Int64
+}
+pub fn VoterDisplay::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

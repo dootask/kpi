@@ -1,0 +1,808 @@
+openapi: 3.1.0
+info:
+  title: Access Review API
+  version: 0.1.0
+  description: >
+    Periodic access certification and revocation verification API covering system registry,
+    immutable permission snapshots (employees, external collaborators, service accounts, orphan accounts,
+    and multi-path group inheritance), two-stage review campaigns with strict self-review prohibition and
+    substitute routing, high-risk individual confirmation, conflict resolution queues, controlled IT
+    revocation execution lists, independent verification against complete snapshots, permission drift
+    supplemental reviews, and masked compliance reports.
+    Host global search (`search:`) is explicitly not registered. No passwords or credentials are stored,
+    and no endpoint mutates external IAM or third-party ACLs directly.
+servers:
+  - url: /apps/access-review
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: AppToken
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Client idempotency key. Same key + payload replays original response; different payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items: { type: object }
+        blockingItems:
+          type: array
+          items: { type: object }
+    ReviewSystem:
+      type: object
+      required: [id, code, name, domainId, status, version]
+      properties:
+        id: { type: string }
+        domainId: { type: string }
+        code: { type: string, example: "ERP-DEMO" }
+        name: { type: string, example: "远航贸易核心 ERP" }
+        description: { type: string }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+        sourcePolicy: { type: string, enum: [full_export_required, departmental_allowed] }
+        status: { type: string, enum: [draft, active, archived] }
+        latestSnapshotAt: { type: string }
+        snapshotCount: { type: integer }
+        principalCount: { type: integer }
+        version: { type: integer }
+    SnapshotGrantInput:
+      type: object
+      required: [externalAccountId, resourceKey, permissionKey, grantPath]
+      properties:
+        sourceKey: { type: string }
+        externalAccountId: { type: string, example: "yh-gufeng" }
+        displayName: { type: string, example: "顾峰（已离职）" }
+        principalType: { type: string, enum: [employee, external, service_account, orphan] }
+        hostUserId: { type: integer }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+        department: { type: string }
+        employmentStatus: { type: string, enum: [active, terminated, expiring, unknown] }
+        accountExpiresAt: { type: string }
+        resourceKey: { type: string, example: "erp.ledger_export" }
+        permissionKey: { type: string, example: "export_all" }
+        entitlementTitle: { type: string }
+        riskLevel: { type: string, enum: [low, medium, high, critical] }
+        grantPath: { type: string, example: "group:采购组" }
+        lastActiveAt: { type: string }
+        validUntil: { type: string }
+    SnapshotRequest:
+      type: object
+      required: [systemId]
+      properties:
+        systemId: { type: string }
+        externalKey: { type: string, example: "Q1-BASE" }
+        isComplete: { type: boolean, default: true }
+        coverageManifest: { type: string }
+        coveredDepartments:
+          type: array
+          items: { type: string }
+        csvText: { type: string }
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/SnapshotGrantInput'
+    CampaignDraftRequest:
+      type: object
+      required: [code, title, systemId, baselineSnapshotId, dueAt]
+      properties:
+        code: { type: string, example: "AR-2027-Q2" }
+        title: { type: string }
+        periodLabel: { type: string, example: "2027-Q2" }
+        systemId: { type: string }
+        baselineSnapshotId: { type: string }
+        twoStage: { type: boolean, default: true }
+        defaultManagerId: { type: integer }
+        defaultManagerName: { type: string }
+        defaultResourceOwnerId: { type: integer }
+        defaultResourceOwnerName: { type: string }
+        cutoffAt: { type: string }
+        dueAt: { type: string, format: date }
+    ReviewDecisionRequest:
+      type: object
+      required: [decision, reason]
+      properties:
+        decision: { type: string, enum: [retain, revoke, downgrade, exception] }
+        stage: { type: string, enum: [manager, resource_owner] }
+        reason: { type: string }
+        targetPermission: { type: string }
+        validUntil: { type: string, format: date }
+        expectedVersion: { type: integer }
+    BatchDecisionRequest:
+      type: object
+      required: [itemIds, decision, reason]
+      properties:
+        itemIds:
+          type: array
+          items: { type: string }
+        decision: { type: string, enum: [retain, revoke, downgrade, exception] }
+        reason: { type: string }
+        validUntil: { type: string }
+        targetPermission: { type: string }
+    DelegateRequest:
+      type: object
+      required: [toUserId, reason]
+      properties:
+        toUserId: { type: integer }
+        toUserName: { type: string }
+        reason: { type: string }
+    ConflictResolveRequest:
+      type: object
+      required: [finalDecision, reason]
+      properties:
+        finalDecision: { type: string, enum: [retain, revoke, downgrade, exception] }
+        reason: { type: string }
+        targetPermission: { type: string }
+        validUntil: { type: string }
+    RevocationDispatchRequest:
+      type: object
+      properties:
+        executorId: { type: integer }
+        executorName: { type: string }
+        externalTicket: { type: string, example: "ITSM-2027-0188" }
+    RevocationReportRequest:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [reported_done, partial, failed] }
+        removedPaths:
+          type: array
+          items: { type: string }
+        externalTicket: { type: string }
+        evidenceFileId: { type: string }
+        notes: { type: string }
+    RevocationVerifyRequest:
+      type: object
+      properties:
+        snapshotId: { type: string }
+        result: { type: string, enum: [verified, failed, unknown] }
+        evidenceFileId: { type: string }
+        reason: { type: string }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      x-ai-access: R
+      summary: Get current authenticated user profile, roles, and workspace metadata
+      responses:
+        '200': { description: Authenticated user profile }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      x-ai-access: R
+      summary: Get workspace access-review dashboard summary and key KPIs
+      responses:
+        '200': { description: Dashboard summary }
+  /api/systems:
+    get:
+      operationId: listReviewSystems
+      x-ai-access: R
+      summary: List authorized systems and snapshot freshness
+      responses:
+        '200': { description: Authorized review systems }
+    post:
+      operationId: createReviewSystem
+      x-ai-access: H
+      summary: Register a controlled system with owner and snapshot completeness policy (human only)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                description: { type: string }
+                ownerId: { type: integer }
+                ownerName: { type: string }
+                sourcePolicy: { type: string }
+      responses:
+        '201': { description: System created }
+        '403': { description: Forbidden }
+        '409': { description: System code already exists }
+  /api/snapshots/preview:
+    post:
+      operationId: previewPermissionSnapshot
+      x-ai-access: D
+      summary: Preview permission snapshot mapping, multi-path inheritances, anomalies, and missing fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotRequest'
+      responses:
+        '200': { description: Snapshot preview with anomaly summary }
+        '422': { description: Validation error or forbidden credential field detected }
+  /api/snapshots:
+    get:
+      operationId: listPermissionSnapshots
+      x-ai-access: R
+      summary: List committed permission snapshots
+      parameters:
+        - name: system_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Snapshots list }
+    post:
+      operationId: commitPermissionSnapshot
+      x-ai-access: H
+      summary: Commit and freeze an immutable permission snapshot (human only)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotRequest'
+      responses:
+        '201': { description: Snapshot frozen }
+        '409': { description: Snapshot external key already exists }
+        '422': { description: Bad rows or credential column forbidden }
+  /api/snapshots/{id}:
+    get:
+      operationId: getPermissionSnapshot
+      x-ai-access: R
+      summary: Get snapshot details and role-redacted grants with missing-field counts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Snapshot detail }
+        '404': { description: Not found or unauthorized domain }
+  /api/campaigns:
+    get:
+      operationId: listReviewCampaigns
+      x-ai-access: R
+      summary: List authorized review campaigns with coverage and revocation completion rates
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Campaigns list }
+    post:
+      operationId: createReviewCampaignDraft
+      x-ai-access: D
+      summary: Create a draft access review campaign
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignDraftRequest'
+      responses:
+        '201': { description: Draft campaign created }
+  /api/campaigns/{id}:
+    get:
+      operationId: getReviewCampaign
+      x-ai-access: R
+      summary: Get review campaign detail including snapshot version and separate coverage/revocation rates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Campaign detail }
+        '404': { description: Not found or unauthorized domain }
+  /api/campaigns/{id}/preview:
+    post:
+      operationId: previewReviewCampaign
+      x-ai-access: D
+      summary: Preview campaign routing item counts, self-review conflicts, and ownerless account anomalies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                substitutes: { type: object }
+      responses:
+        '200': { description: Campaign routing preview }
+  /api/campaigns/{id}/start:
+    post:
+      operationId: startReviewCampaign
+      x-ai-access: H
+      summary: Freeze snapshot and start campaign routing (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                substitutes: { type: object }
+                substituteNames: { type: object }
+                expectedVersion: { type: integer }
+      responses:
+        '200': { description: Campaign started }
+        '409': { description: Already started or version conflict }
+  /api/review-items:
+    get:
+      operationId: listMyReviewItems
+      x-ai-access: R
+      summary: List review items with effective grant paths, routing status, and stage progress
+      parameters:
+        - name: campaign_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: mine
+          in: query
+          schema: { type: boolean }
+        - name: conflict_only
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200': { description: Review items list }
+  /api/review-items/{id}/decision-preview:
+    post:
+      operationId: previewReviewDecision
+      x-ai-access: D
+      summary: Simulate decision impact including conflict queue detection and affected inheritance paths
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecisionRequest'
+      responses:
+        '200': { description: Decision preview }
+  /api/review-items/{id}/decide:
+    post:
+      operationId: decidePermissionReview
+      x-ai-access: H
+      summary: Submit individual review decision with mandatory reason (human only, forbids self-review)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecisionRequest'
+      responses:
+        '200': { description: Decision recorded }
+        '403': { description: Self-review or unauthorized role }
+        '422': { description: Missing substitute, missing owner, or invalid fields }
+  /api/review-items/batch-decide:
+    post:
+      operationId: batchDecidePermissionReviews
+      x-ai-access: H
+      summary: Batch decide low-risk review items; strictly blocks batch retaining high-risk items (human only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchDecisionRequest'
+      responses:
+        '200': { description: Batch execution summary }
+        '422': { description: High-risk batch retain forbidden }
+  /api/review-items/{id}/delegate:
+    post:
+      operationId: delegatePermissionReview
+      x-ai-access: H
+      summary: Delegate review item or assign substitute reviewer (human only, forbids self-review target)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegateRequest'
+      responses:
+        '200': { description: Delegated }
+        '403': { description: Cannot delegate to principal self }
+  /api/review-items/{id}/resolve-conflict:
+    post:
+      operationId: resolveReviewConflict
+      x-ai-access: H
+      summary: Independently resolve a two-stage decision conflict (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConflictResolveRequest'
+      responses:
+        '200': { description: Conflict resolved }
+  /api/review-items/{id}/reopen:
+    post:
+      operationId: reopenPermissionReview
+      x-ai-access: H
+      summary: Reopen a decided review item with audit trail (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: Review item reopened }
+  /api/campaigns/{id}/execution-lists:
+    post:
+      operationId: createRevocationExecutionList
+      x-ai-access: H
+      summary: Generate controlled IT revocation execution list for decided revocations (excludes unresolved conflicts; human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string }
+      responses:
+        '201': { description: Execution list created }
+  /api/revocations:
+    get:
+      operationId: listRevocationTasks
+      x-ai-access: R
+      summary: List authorized revocation and downgrade tasks with inheritance paths, attempts, and verification logs
+      parameters:
+        - name: campaign_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Revocation tasks list }
+  /api/revocations/{id}/dispatch:
+    post:
+      operationId: dispatchRevocationTask
+      x-ai-access: H
+      summary: Claim or dispatch revocation task with external ticket reference (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocationDispatchRequest'
+      responses:
+        '200': { description: Dispatched }
+  /api/revocations/{id}/report:
+    post:
+      operationId: reportRevocationExecution
+      x-ai-access: H
+      summary: Report IT revocation execution progress and removed paths (does not mark verified; human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocationReportRequest'
+      responses:
+        '200': { description: Execution attempt recorded }
+  /api/revocations/{id}/verify:
+    post:
+      operationId: verifyRevocationExecution
+      x-ai-access: H
+      summary: Independently verify revocation against complete snapshot or evidence (verifier != executor; human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocationVerifyRequest'
+      responses:
+        '200': { description: Verification result (verified, failed, or unknown) }
+        '403': { description: Verifier cannot be the IT executor }
+  /api/campaigns/{id}/drift-preview:
+    post:
+      operationId: previewPermissionDrift
+      x-ai-access: D
+      summary: Compare campaign baseline snapshot against a new snapshot to identify drifts and unknown missing records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newSnapshotId]
+              properties:
+                newSnapshotId: { type: string }
+      responses:
+        '200': { description: Drift preview }
+  /api/campaigns/{id}/supplement:
+    post:
+      operationId: createSupplementalReview
+      x-ai-access: H
+      summary: Launch supplemental review for detected permission drifts without mutating original campaign denominator (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newSnapshotId]
+              properties:
+                newSnapshotId: { type: string }
+      responses:
+        '201': { description: Supplemental review campaign created }
+  /api/campaigns/{id}/close:
+    post:
+      operationId: closeReviewCampaign
+      x-ai-access: H
+      summary: Close review campaign after verifying 100% decisions and 100% independent revocation verification (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Campaign closed }
+        '422': { description: Blocked by undecided items or unverified revocations }
+  /api/campaigns/{id}/abort:
+    post:
+      operationId: abortReviewCampaign
+      x-ai-access: H
+      summary: Formally abort an unfinished campaign preserving decided history and unfinished inventory (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: Campaign aborted }
+  /api/review-metrics:
+    get:
+      operationId: getPermissionReviewMetrics
+      x-ai-access: R
+      summary: Get separate denominators and rates for review coverage, revocation completion, drift, and anomalies
+      parameters:
+        - name: campaign_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Review metrics }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      x-ai-access: D
+      summary: Preview CSV/JSON batch import with per-row validation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotRequest'
+      responses:
+        '200': { description: Import preview run }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      x-ai-access: H
+      summary: Commit validated import batch (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Import committed }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      x-ai-access: R
+      summary: Get import batch status and row results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Import batch }
+  /api/exports:
+    post:
+      operationId: createExport
+      x-ai-access: H
+      summary: Generate PII-masked CSV export with formula-injection protection (human only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [reviews, revocations] }
+                campaignId: { type: string }
+      responses:
+        '201': { description: Export generated }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      x-ai-access: R
+      summary: Get async background job status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Job record }
+  /api/files:
+    post:
+      operationId: uploadFile
+      x-ai-access: H
+      summary: Upload private verification evidence attachment (max 20 MB; human only)
+      responses:
+        '201': { description: File uploaded }
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      x-ai-access: H
+      summary: Authorized download of evidence attachment (human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: File binary stream }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      x-ai-access: R
+      summary: List append-only audit trail events for authorized domains
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100 }
+      responses:
+        '200': { description: Audit events list }
+  /api/settings:
+    get:
+      operationId: getSettings
+      x-ai-access: R
+      summary: Read workspace access-review configuration and role bindings
+      responses:
+        '200': { description: Settings }
+    put:
+      operationId: updateSettings
+      x-ai-access: H
+      summary: Update workspace settings and role bindings (admin human only)
+      responses:
+        '200': { description: Updated settings }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      x-ai-access: R
+      summary: List versioned snapshot and review policy templates
+      responses:
+        '200': { description: Templates list }
+    post:
+      operationId: createTemplate
+      x-ai-access: H
+      summary: Create a versioned template (admin human only)
+      responses:
+        '201': { description: Template created }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      x-ai-access: H
+      summary: Publish a new template version (admin human only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: New version published }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      x-ai-access: H
+      summary: Delete an unreferenced draft (whitelisted campaign_draft or system_draft only; human only)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [campaign_draft, system_draft] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Draft deleted }

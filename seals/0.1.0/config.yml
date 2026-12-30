@@ -1,0 +1,85 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/add
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: SEALS_ADMIN_USER_IDS
+    label:
+      en: Seal & Compliance Administrators
+      zh: 印章管理员
+    placeholder:
+      en: Select users who can manage seal archives, execute stamping/checkout, and view full audit logs
+      zh: 选择可管理印章档案、执行确认盖章/外带验章归还、查看全量台账与告警设置的成员
+    description:
+      en: Leave empty to let DooTask system administrators act as seal admins. Changes take effect after app restart.
+      zh: 留空时默认 DooTask 系统管理员担任印章管理员；修改后需重启应用生效
+    type: user_select
+  - name: SEALS_ALERT_DIALOG_ID
+    label:
+      en: Default Legal & Admin Alert Group ID
+      zh: 默认法务行政群
+    placeholder:
+      en: Optional DooTask group dialog ID (can also be picked in Settings)
+      zh: 可选，填写法务行政告警群会话 ID（亦可在应用内直接选群配置）
+    description:
+      en: Default DooTask group dialog ID that receives overdue seal-outing return alerts.
+      zh: 外带印章超期未还告警默认推送的 DooTask 群组会话 ID（留空可在应用设置页直接选群）
+    type: text
+    default: ""
+  - name: SEALS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the seal archive is empty.
+      zh: 仅在首次启动且印章档案为空时生效
+    type: select
+    options:
+      - label:
+          en: Create 5 sample seals (1 overdue outing) and 5 full-lifecycle requests
+          zh: 创建 5 枚常用印章（含 1 枚外带超期）与 5 条全状态示例用印申请
+        value: "false"
+      - label:
+          en: Start with empty seal archive
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Seals
+      zh: 印章管理
+    url: "apps/seals/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: seals
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,106 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: SOP_ADMIN_USER_IDS
+    label:
+      en: SOP System Administrators
+      zh: 作业手册系统配置管理员
+    placeholder:
+      en: Select administrators who manage site roles, templates, and retention settings
+      zh: 选择负责岗位授权、模板配置与保留策略的系统管理员
+    description:
+      en: Optional. Changes take effect after restart.
+      zh: 可选；修改后需重启应用生效
+    type: user_select
+  - name: SOP_OWNER_USER_IDS
+    label:
+      en: Procedure Owners
+      zh: 流程负责人
+    placeholder:
+      en: Select procedure owners who author steps, schedules, and run assignments
+      zh: 选择负责编排作业步骤、制定周期计划与发起执行单的流程负责人
+    description:
+      en: Leave empty to bootstrap with workspace administrators. Takes effect after restart.
+      zh: 留空时默认由工作台管理员初始化；修改后需重启应用生效
+    type: user_select
+  - name: SOP_PUBLISHER_USER_IDS
+    label:
+      en: Version Publishers & Reviewers
+      zh: 版本审核发布人
+    placeholder:
+      en: Select independent publishers who review, publish, and withdraw SOP versions
+      zh: 选择负责独立审核、定时生效发布与紧急撤版的审核发布人
+    type: user_select
+  - name: SOP_REVIEWER_USER_IDS
+    label:
+      en: Observation Reviewers
+      zh: 观察复核人
+    placeholder:
+      en: Select reviewers who perform dual sign-offs, deviation reviews, and final completion verification
+      zh: 选择负责双人确认、偏离审批与整单最终复核的观察复核人
+    type: user_select
+  - name: SOP_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load demo workspace (Qinghe Bakery Hongqiao / SOP-KD-001 v1 & v2)
+          zh: 预置演示站点「青禾烘焙·虹桥店 / SOP-KD-001 开店食品操作 v1 & v2」完整数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: SOP Manual
+      zh: 标准作业手册
+    url: "apps/sop/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: sop
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: sop
+    name:
+      en: SOP Manual
+      zh: 标准作业手册
+    endpoint: apps/sop/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 75

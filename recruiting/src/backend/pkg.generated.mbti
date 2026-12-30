@@ -1,0 +1,453 @@
+// Generated file, DON'T EDIT IT
+package "dootask/recruiting_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.1"
+
+pub const DEFAULT_BOT_NAME : String = "招聘助手"
+
+pub const MAX_RESUME_BYTES : Int32 = 10485760
+
+pub fn array_contains_i32(Array[Int32], Int32) -> Bool
+
+pub fn build_candidates_csv(Array[Candidate]) -> String
+
+pub fn build_open_candidate_card(String, String, app_id? : String) -> String
+
+pub fn build_sample_pdf_bytes(String, String) -> Bytes
+
+pub fn can_access_candidate(AuthUser, Int32, Int32, Int32, Array[Int32], Array[Int32]) -> Bool
+
+pub fn can_manage_job(AuthUser, Job) -> Bool
+
+pub fn compute_analytics_data(Array[Job], Array[Candidate], Array[String], now_ms? : Int64) -> AnalyticsResponse
+
+pub fn compute_avg_score(Int32, Int32, Int32) -> Double
+
+pub fn empty_job_stats() -> JobStats
+
+pub fn empty_stage_counts() -> StageCountMap
+
+pub fn format_iso_offset_days(Int64, Int32, hour? : Int32, minute? : Int32) -> String
+
+pub fn format_local_datetime_offset_days(Int64, Int32, hour? : Int32, minute? : Int32) -> String
+
+pub fn is_date_in_current_week(String, now_ms? : Int64) -> Bool
+
+pub fn is_valid_email(String) -> Bool
+
+pub fn is_valid_employment_type(String) -> Bool
+
+pub fn is_valid_file_id(String) -> Bool
+
+pub fn is_valid_interview_status(String) -> Bool
+
+pub fn is_valid_job_status(String) -> Bool
+
+pub fn is_valid_recommendation(String) -> Bool
+
+pub fn is_valid_source(String) -> Bool
+
+pub fn is_valid_stage(String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_opt_bool(Map[String, @json.Json], String) -> Bool?
+
+pub fn json_opt_int(Map[String, @json.Json], String) -> Int32?
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn parse_int_array_json(String) -> Array[Int32]
+
+pub fn parse_user_lite_array_json(String) -> Array[UserLite]
+
+pub fn parse_user_lite_from_json(@json.Json) -> Array[UserLite]
+
+pub fn recommendation_label_zh(String) -> String
+
+pub fn resolve_canonical_resume_mime(String) -> String
+
+pub fn round1(Double) -> Double
+
+pub fn sanitize_slug(String) -> String
+
+pub fn slugify_title(String, String) -> String
+
+pub fn source_label_zh(String) -> String
+
+pub fn stage_label_zh(String) -> String
+
+pub fn summarize_markdown(String, max_len? : Int32) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AnalyticsKpi {
+  open_jobs : Int32
+  total_headcount : Int32
+  active_candidates : Int32
+  new_candidates : Int32
+  interviews_this_week : Int32
+  offer_count : Int32
+  hired_count : Int32
+  total_candidates : Int32
+  offer_conversion_rate : Double
+}
+pub fn AnalyticsKpi::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AnalyticsResponse {
+  kpi : AnalyticsKpi
+  funnel : Array[FunnelStep]
+  rejected_count : Int32
+  job_progress : Array[JobProgressRow]
+  source_distribution : Array[SourceDistributionItem]
+}
+pub fn AnalyticsResponse::to_json(Self) -> @json.Json
+
+pub(all) struct AppConfig {
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  service_tokens : @plugin_kit.ServiceTokenManager
+  downloads : @plugin_kit.ShortLinkStore
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut notify_hook : ((Int32, String) -> Bool)?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+  mut departments_hook : ((String) -> Array[DepartmentLite])?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::ensure_bot(Self, String?) -> BotConfig?
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub async fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_contacts_departments(Self, String) -> Array[DepartmentLite]
+pub async fn AppState::notify_user(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::refresh_recruiting_badges(Self, extra_user_ids? : Array[Int32]) -> Unit
+pub async fn AppState::resolve_users(Self, Array[Int32], String) -> Array[UserLite]
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_departments_hook(Self, ((String) -> Array[DepartmentLite])?) -> Unit
+pub fn AppState::set_notify_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub async fn AppState::sync_user_badge(Self, Int32, Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  userid : Int32?
+  token : String?
+  name : String
+}
+pub fn BotConfig::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Candidate {
+  id : String
+  application_code : String
+  job_id : String
+  job_title : String
+  job_department_name : String
+  name : String
+  phone : String
+  email : String
+  expected_salary : String
+  source : String
+  intro : String
+  stage : String
+  reject_reason : String
+  has_resume : Bool
+  resume_file_id : String?
+  resume_file_name : String
+  resume_file_size : Int32
+  resume_mime_type : String
+  owner_id : Int32
+  owner_name : String
+  owner_avatar : String
+  notes : String
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  interview_count : Int32
+  next_interview_at : String?
+  evaluation_count : Int32
+  avg_score : Double?
+  latest_recommendation : String?
+  interviews : Array[InterviewRecord]?
+  evaluations : Array[EvaluationRecord]?
+}
+pub fn Candidate::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CandidateDetailAccess {
+  candidate : Candidate
+  job_owner_id : Int32
+  job_interviewer_ids : Array[Int32]
+  interview_interviewer_ids : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DepartmentLite {
+  id : Int32
+  name : String
+  parent_id : Int32
+  level : Int32
+}
+pub fn DepartmentLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvaluationRecord {
+  id : String
+  interview_id : String?
+  candidate_id : String
+  reviewer_id : Int32
+  reviewer_name : String
+  reviewer_avatar : String
+  score_skill : Int32
+  score_communication : Int32
+  score_culture : Int32
+  avg_score : Double
+  recommendation : String
+  comment : String
+  created_at : String
+  updated_at : String
+}
+pub fn EvaluationRecord::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FunnelStep {
+  stage : String
+  count : Int32
+  reached_count : Int32
+  conversion_rate : Double
+}
+pub fn FunnelStep::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InterviewRecord {
+  id : String
+  candidate_id : String
+  job_id : String
+  round_name : String
+  scheduled_at : String
+  location_or_link : String
+  interviewer_ids : Array[Int32]
+  interviewers : Array[UserLite]
+  status : String
+  notes : String
+  created_by : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn InterviewRecord::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Job {
+  id : String
+  slug : String
+  title : String
+  department_id : Int32?
+  department_name : String
+  location : String
+  salary_range : String
+  employment_type : String
+  headcount : Int32
+  description_md : String
+  owner_id : Int32
+  owner_name : String
+  owner_avatar : String
+  interviewer_ids : Array[Int32]
+  interviewers : Array[UserLite]
+  status : String
+  public_enabled : Bool
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  stats : JobStats
+}
+pub fn Job::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobProgressRow {
+  job_id : String
+  slug : String
+  title : String
+  department_name : String
+  location : String
+  salary_range : String
+  status : String
+  headcount : Int32
+  total_candidates : Int32
+  new_count : Int32
+  screening_count : Int32
+  interview1_count : Int32
+  interview2_count : Int32
+  offer_count : Int32
+  hired_count : Int32
+  rejected_count : Int32
+  hc_completion_rate : Double
+  offer_conversion_rate : Double
+}
+pub fn JobProgressRow::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobStats {
+  total_candidates : Int32
+  new_count : Int32
+  active_count : Int32
+  offer_count : Int32
+  hired_count : Int32
+  rejected_count : Int32
+}
+pub fn JobStats::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublicJobDetail {
+  slug : String
+  title : String
+  department_name : String
+  location : String
+  salary_range : String
+  employment_type : String
+  headcount : Int32
+  summary : String
+  description_md : String
+  updated_at : String
+}
+pub fn PublicJobDetail::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublicJobSummary {
+  slug : String
+  title : String
+  department_name : String
+  location : String
+  salary_range : String
+  employment_type : String
+  headcount : Int32
+  summary : String
+  updated_at : String
+}
+pub fn PublicJobSummary::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SourceDistributionItem {
+  source : String
+  count : Int32
+  percentage : Double
+}
+pub fn SourceDistributionItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StageCountMap {
+  mut new_count : Int32
+  mut screening : Int32
+  mut interview_1 : Int32
+  mut interview_2 : Int32
+  mut offer : Int32
+  mut hired : Int32
+  mut rejected : Int32
+}
+pub fn StageCountMap::get_stage(Self, String) -> Int32
+pub fn StageCountMap::inc(Self, String) -> Unit
+pub fn StageCountMap::to_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+  uploads_dir : String
+}
+pub fn Store::close(Self) -> Unit
+pub fn Store::count_jobs(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::count_pending_new_for_user(Self, Int32, Bool) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::create_candidate(Self, String, String, phone? : String, email? : String, expected_salary? : String, source? : String, intro? : String, stage? : String, notes? : String, resume_file_id? : String?, resume_file_name? : String, resume_file_size? : Int32, resume_mime_type? : String, owner_id? : Int32, owner_name? : String, owner_avatar? : String, created_by? : Int32) -> Candidate raise @plugin_kit.ApiFail
+pub fn Store::create_evaluation(Self, String, String?, Int32, Int32, Int32, String, String, AuthUser) -> EvaluationRecord raise @plugin_kit.ApiFail
+pub fn Store::create_interview(Self, String, String, String, String, Array[UserLite], String, AuthUser) -> InterviewRecord raise @plugin_kit.ApiFail
+pub fn Store::create_job(Self, Map[String, @json.Json], AuthUser) -> Job raise @plugin_kit.ApiFail
+pub fn Store::delete_candidate(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_job(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub async fn Store::ensure_seed_resume_files(Self) -> Unit noraise
+pub fn Store::generate_application_code(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::get_analytics_for_user(Self, AuthUser, now_ms? : Int64) -> AnalyticsResponse raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_candidate_by_resume_file_id(Self, String) -> CandidateDetailAccess? raise @plugin_kit.ApiFail
+pub fn Store::get_candidate_detail(Self, String) -> CandidateDetailAccess? raise @plugin_kit.ApiFail
+pub fn Store::get_job_by_id(Self, String) -> Job? raise @plugin_kit.ApiFail
+pub fn Store::get_job_by_slug(Self, String) -> Job? raise @plugin_kit.ApiFail
+pub fn Store::get_known_recruiter_user_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_public_open_job_by_slug(Self, String) -> PublicJobDetail? raise @plugin_kit.ApiFail
+pub fn Store::get_uploaded_file_record(Self, String) -> UploadedFileRecord? raise @plugin_kit.ApiFail
+pub fn Store::insert_uploaded_file(Self, String, String?, String, String, String, Int32, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::list_candidates_for_user(Self, AuthUser, job_id? : String, stage? : String, source? : String, keyword? : String) -> (Array[Candidate], StageCountMap) raise @plugin_kit.ApiFail
+pub fn Store::list_jobs(Self, status? : String, department_name? : String, keyword? : String) -> Array[Job] raise @plugin_kit.ApiFail
+pub fn Store::list_public_open_jobs(Self, department? : String, employment_type? : String, keyword? : String) -> Array[PublicJobSummary] raise @plugin_kit.ApiFail
+pub fn Store::open(String, uploads_dir? : String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::random_hex_sync(Self, Int32) -> String raise @plugin_kit.ApiFail
+pub fn Store::resolve_upload_path(Self, UploadedFileRecord) -> String?
+pub async fn Store::save_resume_bytes(Self, String, String, Bytes, candidate_id? : String?) -> UploadedFileRecord raise @plugin_kit.ApiFail
+pub fn Store::seed_if_empty(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_bot_config(Self, BotConfig) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::update_candidate(Self, String, Map[String, @json.Json]) -> Candidate? raise @plugin_kit.ApiFail
+pub fn Store::update_candidate_resume(Self, String, String, String, Int32, String) -> Candidate? raise @plugin_kit.ApiFail
+pub fn Store::update_interview(Self, String, Map[String, @json.Json]) -> InterviewRecord? raise @plugin_kit.ApiFail
+pub fn Store::update_job(Self, String, Map[String, @json.Json]) -> Job? raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UploadedFileRecord {
+  id : String
+  candidate_id : String?
+  original_name : String
+  stored_name : String
+  mime_type : String
+  size : Int32
+  created_at : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

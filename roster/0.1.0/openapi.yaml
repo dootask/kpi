@@ -1,0 +1,556 @@
+openapi: 3.1.0
+info:
+  title: Roster HR Directory API
+  version: 0.1.0
+  description: >
+    REST API for enterprise employee roster management, organization directory sync,
+    Excel/CSV batch import with visual column mapping, employee self-service profile
+    change requests with HR diff review, reporting hierarchy & department org charts,
+    workforce structure analytics, probation regularization & credential expiry alerts,
+    custom extended field engine, labor contract expiry alerts, birthday and work
+    anniversary group wishes, personnel movement ledger, customizable A4 certificate
+    generation, and Excel/CSV exports.
+servers:
+  - url: /apps/roster
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+  /api/me:
+    get:
+      summary: Get current authenticated user context, admin role, and alert/review counters
+      responses:
+        '200':
+          description: Current user context
+  /api/dashboard:
+    get:
+      summary: Get roster KPI overview (headcount, probation/contract/credential expiry alerts, pending reviews, upcoming wishes, department/tenure/education/type breakdowns)
+      responses:
+        '200':
+          description: Dashboard KPI summary
+  /api/org/departments:
+    get:
+      summary: List organization departments from directory and existing profiles
+      responses:
+        '200':
+          description: Department list
+  /api/org/tree:
+    get:
+      summary: Get reporting hierarchy org tree, department org tree, and workforce structure analytics
+      parameters:
+        - name: includeResigned
+          in: query
+          schema:
+            type: string
+            enum: ["0", "1"]
+      responses:
+        '200':
+          description: Reporting tree, department tree, and workforce analytics
+  /api/org/sync:
+    post:
+      summary: Sync departments and members from workspace organization directory (HR/Admin only)
+      responses:
+        '200':
+          description: Sync summary (departments, fetchedUsers, created, updated, skipped)
+  /api/employees:
+    get:
+      summary: List employee profiles with optional filters (regular members see only their own masked profile)
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, probation, resigning, resigned]
+        - name: employmentType
+          in: query
+          schema:
+            type: string
+            enum: [full_time, probation, intern, part_time, outsource]
+        - name: contractAlert
+          in: query
+          schema:
+            type: string
+            enum: [all, expired, "15", "30", "60"]
+      responses:
+        '200':
+          description: Employee list
+    post:
+      summary: Create a new employee profile with optional reporting manager, probation end date, and custom fields (HR/Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                employeeNo:
+                  type: string
+                departmentName:
+                  type: string
+                position:
+                  type: string
+                jobLevel:
+                  type: string
+                managerId:
+                  type: string
+                managerName:
+                  type: string
+                employmentType:
+                  type: string
+                status:
+                  type: string
+                hireDate:
+                  type: string
+                probationEndDate:
+                  type: string
+                contractStartDate:
+                  type: string
+                contractEndDate:
+                  type: string
+                birthday:
+                  type: string
+                monthlySalary:
+                  type: number
+                customFields:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '201':
+          description: Employee created
+  /api/employees/import:
+    post:
+      summary: Batch import employees from mapped Excel/CSV rows with skip or overwrite conflict strategy (HR/Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                conflictStrategy:
+                  type: string
+                  enum: [skip, overwrite]
+                rows:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Batch import report (total, created, updated, skipped, failed, errors, results)
+  /api/employees/{id}:
+    get:
+      summary: Get employee profile detail including movements, attachments, credentials, change requests, custom field definitions, and issued certificates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Employee detail
+    put:
+      summary: Update employee profile including managerId, probationEndDate, and customFields (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Employee updated
+    delete:
+      summary: Delete employee profile and associated attachments/credentials (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Employee deleted
+  /api/employees/{id}/renew-contract:
+    post:
+      summary: Renew employee labor contract and automatically record a contract renewal movement (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contractStartDate:
+                  type: string
+                contractEndDate:
+                  type: string
+                contractType:
+                  type: string
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Contract renewed
+  /api/employees/{id}/regularize:
+    post:
+      summary: One-click probation regularization converting status to active and recording a regularization movement (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                regularDate:
+                  type: string
+                afterPosition:
+                  type: string
+                afterLevel:
+                  type: string
+                afterSalary:
+                  type: number
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Employee regularized and movement logged
+  /api/employees/{id}/credentials:
+    get:
+      summary: List employee credentials and qualifications with expiry countdown and alert tier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Employee credentials list
+    post:
+      summary: Add a credential or qualification record for an employee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                credentialType:
+                  type: string
+                  enum: [id_card, health_cert, special_op, qualification, passport, other]
+                credentialName:
+                  type: string
+                credentialNo:
+                  type: string
+                issuingAuthority:
+                  type: string
+                issueDate:
+                  type: string
+                expiryDate:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Credential created
+  /api/credentials/{id}:
+    put:
+      summary: Update an existing employee credential record (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Credential updated
+    delete:
+      summary: Delete an employee credential record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Credential deleted
+  /api/profile-change-requests:
+    get:
+      summary: List employee self-service profile change requests with before/after diff snapshots
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, approved, rejected]
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Profile change requests and pending count
+    post:
+      summary: Submit an employee self-service profile update request for HR review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changes]
+              properties:
+                employeeId:
+                  type: string
+                changes:
+                  type: object
+                  additionalProperties:
+                    type: string
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Change request created and HR notified
+  /api/profile-change-requests/{id}/review:
+    post:
+      summary: Approve (auto write-back to employee profile) or reject a pending profile change request (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [approve, reject]
+                reviewNote:
+                  type: string
+      responses:
+        '200':
+          description: Review result and updated employee profile if approved
+  /api/custom-fields:
+    get:
+      summary: List custom extended field definitions
+      responses:
+        '200':
+          description: Custom field definitions
+    post:
+      summary: Create a custom extended field definition (text, number, date, or select) (HR/Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties:
+                label:
+                  type: string
+                fieldKey:
+                  type: string
+                fieldType:
+                  type: string
+                  enum: [text, number, date, select]
+                options:
+                  type: array
+                  items:
+                    type: string
+                required:
+                  type: boolean
+                sortOrder:
+                  type: integer
+      responses:
+        '201':
+          description: Custom field created
+  /api/custom-fields/{id}:
+    put:
+      summary: Update a custom extended field definition (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Custom field updated
+    delete:
+      summary: Delete a custom extended field definition (HR/Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Custom field deleted
+  /api/movements:
+    get:
+      summary: List personnel movement ledger with optional filters
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [regularization, transfer, promotion, salary_adjust, contract_renew, resignation, rehire]
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Movement records
+    post:
+      summary: Record a personnel movement and automatically sync employee profile fields (HR/Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employeeId, movementType]
+              properties:
+                employeeId:
+                  type: string
+                movementType:
+                  type: string
+                effectiveDate:
+                  type: string
+                afterDepartment:
+                  type: string
+                afterPosition:
+                  type: string
+                afterLevel:
+                  type: string
+                afterStatus:
+                  type: string
+                afterSalary:
+                  type: number
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Movement recorded and profile updated
+  /api/certificates/templates:
+    get:
+      summary: List certificate templates (built-in and custom)
+      responses:
+        '200':
+          description: Template list
+    post:
+      summary: Create a custom certificate template (HR/Admin only)
+      responses:
+        '201':
+          description: Template created
+  /api/certificates/preview:
+    post:
+      summary: Render a live A4 certificate preview for a given template and employee
+      responses:
+        '200':
+          description: Rendered certificate content
+  /api/certificates/issue:
+    post:
+      summary: Issue and archive a certificate record for an employee
+      responses:
+        '201':
+          description: Certificate issued and archived
+  /api/certificates/records:
+    get:
+      summary: List archived certificate issuance records
+      responses:
+        '200':
+          description: Certificate records
+  /api/celebrations/config:
+    get:
+      summary: Get birthday/anniversary/contract/probation/credential alert config, 45-day forecast, probation alerts, expiring credentials, expiring contracts, and delivery logs
+      responses:
+        '200':
+          description: Celebrations and alert config payload
+    put:
+      summary: Update birthday/anniversary group greeting and contract alert settings (HR/Admin only)
+      responses:
+        '200':
+          description: Settings updated
+  /api/celebrations/test:
+    post:
+      summary: Preview and send a test birthday or work anniversary greeting (HR/Admin only)
+      responses:
+        '200':
+          description: Test push result and log entry
+  /api/alerts/scan:
+    post:
+      summary: Manually trigger contract, probation, and credential expiry warnings plus daily birthday/anniversary greeting scan (HR/Admin only)
+      responses:
+        '200':
+          description: Scan counters
+  /api/exports:
+    post:
+      summary: Generate short-link download for employees (including custom fields) or movements CSV/Excel export (HR/Admin only)
+      responses:
+        '200':
+          description: Short-link download URL

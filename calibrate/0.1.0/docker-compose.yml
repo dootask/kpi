@@ -1,0 +1,23 @@
+services:
+  calibrate:
+    image: "dootask/calibrate:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CALIBRATE_ADMIN_USER_IDS=${CALIBRATE_ADMIN_USER_IDS}
+      - CALIBRATE_QUALITY_USER_IDS=${CALIBRATE_QUALITY_USER_IDS}
+      - CALIBRATE_ENGINEER_USER_IDS=${CALIBRATE_ENGINEER_USER_IDS}
+      - CALIBRATE_OPERATOR_USER_IDS=${CALIBRATE_OPERATOR_USER_IDS}
+      - CALIBRATE_SKIP_SEED=${CALIBRATE_SKIP_SEED:-false}
+      - CALIBRATE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-calibrate}
+    volumes:
+      - calibrate-data:/app/data
+
+volumes:
+  calibrate-data:

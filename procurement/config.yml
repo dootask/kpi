@@ -1,0 +1,23 @@
+name:
+  en: Procurement
+  zh: 采购管理
+description:
+  en: End-to-end procurement workspace covering purchase requests, multi-supplier quote comparison with historical price benchmarks, purchase orders, goods receipt & QC with anomaly task escalation, supplier rating, and accounts payable.
+  zh: 覆盖请购审批、多供应商比价矩阵（高亮最低价并对比历史采购价）、采购订单生成与打印、到货签收质检（异常一键转任务）、供应商绩效评级与应付账款台账的企业采购全流程工作台。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/procurement
+tags:
+  - 采购
+  - 请购
+  - 比价
+  - 供应商
+  - 采购订单
+  - 应付账款
+  - 质检验收
+  - procurement
+  - purchasing
+  - suppliers
+categories:
+  - finance
+  - admin

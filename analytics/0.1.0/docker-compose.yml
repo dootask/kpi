@@ -1,0 +1,20 @@
+services:
+  analytics:
+    image: "dootask/analytics:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ANALYTICS_ADMIN_USER_IDS=${ANALYTICS_ADMIN_USER_IDS}
+      - ANALYTICS_SKIP_SEED=${ANALYTICS_SKIP_SEED:-false}
+      - ANALYTICS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-analytics}
+    volumes:
+      - analytics-data:/app/data
+
+volumes:
+  analytics-data:

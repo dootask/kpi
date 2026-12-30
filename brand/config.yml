@@ -1,0 +1,23 @@
+name:
+  en: Brand Asset Library DAM
+  zh: 品牌素材库 DAM
+description:
+  en: "Brand Digital Asset Management (DAM) workspace: unified management of brand logos, VI guidelines, product photography, posters, and font copyrights with immutable asset versions, independent brand & copyright review, multi-license path verification, named internal font seat quotas, local memory-bounded PNG/JPEG rendition presets, strict safe-SVG validation, curated campaign collections, and controlled external brand portals with expiry, password, and transactional download quota enforcement."
+  zh: "品牌素材库（DAM）工作台：统一管理品牌 Logo、VI 使用规范、产品主图、活动海报与字体版权，支持不可变版本审核与激活撤回、多许可授权路径核验、字体内部具名席位管控与禁止匿名外发、本地受像素与内存预算限制的 PNG/JPEG 衍生预设渲染、严格安全 SVG 校验、活动分发精选集，以及支持到期、口令与并发事务计次的受控外部品牌门户。"
+author: kuaifan
+website: https://workspace.local/
+github: https://github.com/dootask/plugins/tree/main/brand
+tags:
+  - 品牌素材库
+  - DAM
+  - VI规范
+  - 版权许可
+  - 字体席位
+  - 衍生图预设
+  - 外链分发
+  - brand
+  - dam
+  - digital-asset-management
+categories:
+  - productivity
+  - operations

@@ -1,0 +1,23 @@
+services:
+  cs:
+    image: "dootask/cs:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CS_ADMIN_USER_IDS=${CS_ADMIN_USER_IDS}
+      - CS_CSM_USER_IDS=${CS_CSM_USER_IDS}
+      - CS_REVIEWER_USER_IDS=${CS_REVIEWER_USER_IDS}
+      - CS_SENSITIVE_VIEWER_IDS=${CS_SENSITIVE_VIEWER_IDS}
+      - CS_SKIP_SEED=${CS_SKIP_SEED:-false}
+      - CS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-cs}
+    volumes:
+      - cs-data:/app/data
+
+volumes:
+  cs-data:

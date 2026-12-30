@@ -1,0 +1,12 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbit-community/sqlite3",
+  "dootask/plugin_kit",
+}
+
+supported_targets = "native"

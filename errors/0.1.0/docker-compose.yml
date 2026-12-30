@@ -1,0 +1,20 @@
+services:
+  errors:
+    image: "dootask/errors:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ERRORS_ADMIN_USER_IDS=${ERRORS_ADMIN_USER_IDS}
+      - ERRORS_SKIP_SEED=${ERRORS_SKIP_SEED:-false}
+      - ERRORS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-errors}
+    volumes:
+      - errors-data:/app/data
+
+volumes:
+  errors-data:

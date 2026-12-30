@@ -1,0 +1,361 @@
+openapi: 3.1.0
+info:
+  title: Creative Proofing API
+  version: "0.1.0"
+  description: >
+    Read-only inspection and draft creation API for Creative Proofing (`proof`).
+    All operations require the caller's platform Bearer application token and strictly enforce
+    project-level access scope. Destructive operations, external share issuance, locking, and
+    file deletions are intentionally excluded from AI tool access and must be confirmed in the UI.
+servers:
+  - url: /apps/proof
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Platform application token (dta_...) issued for the current authenticated member.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          examples: [unauthorized, forbidden, conflict, invalid_request]
+        message:
+          type: string
+    ReviewRound:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          examples: [RND-0001]
+        project_id:
+          type: string
+        project_name:
+          type: string
+        asset_id:
+          type: string
+        asset_name:
+          type: string
+        version_id:
+          type: string
+        version_num:
+          type: integer
+        name:
+          type: string
+        stage:
+          type: string
+          enum: [internal, external]
+        status:
+          type: string
+          enum: [draft, in_review, changes_requested, approved, locked, archived]
+        due_at:
+          type: string
+        open_count:
+          type: integer
+        blocking_count:
+          type: integer
+        required_total:
+          type: integer
+        required_approved:
+          type: integer
+        can_lock:
+          type: boolean
+    Annotation:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+        version_id:
+          type: string
+        visibility:
+          type: string
+          enum: [internal, external]
+        shape_type:
+          type: string
+          enum: [point, rect, arrow, freehand]
+        page_num:
+          type: integer
+        x:
+          type: number
+        y:
+          type: number
+        pdf_rotation:
+          type: integer
+          enum: [0, 90, 180, 270]
+        time_start_ms:
+          type: [integer, "null"]
+        time_end_ms:
+          type: [integer, "null"]
+        body:
+          type: string
+        status:
+          type: string
+          enum: [open, resolved]
+        is_blocking:
+          type: boolean
+        assignee_id:
+          type: integer
+        assignee_name:
+          type: string
+        needs_reposition:
+          type: boolean
+        reposition_reason:
+          type: string
+    DecisionLog:
+      type: object
+      properties:
+        id:
+          type: string
+        round_id:
+          type: string
+        version_id:
+          type: string
+        actor_id:
+          type: integer
+        actor_name:
+          type: string
+        action:
+          type: string
+          enum: [approved, changes_requested, revoked, locked]
+        note:
+          type: string
+        created_at:
+          type: string
+  responses:
+    Unauthorized:
+      description: Missing or invalid Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Caller lacks project access permission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: State or version conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unprocessable:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member identity and workspace storage status
+      responses:
+        "200":
+          description: Authenticated profile and storage metrics
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get proofing KPI metrics, pending review counts, turnaround stats, and quota status
+      responses:
+        "200":
+          description: Dashboard summary within caller scope
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/rounds:
+    get:
+      operationId: listReviewRounds
+      summary: List review rounds visible to the current user
+      parameters:
+        - name: project_id
+          in: query
+          schema:
+            type: string
+        - name: asset_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, in_review, changes_requested, approved, locked, archived]
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [all, internal, external]
+        - name: mine
+          in: query
+          description: Set to 1 to return only rounds currently awaiting the caller's decision
+          schema:
+            type: string
+            enum: ["0", "1"]
+      responses:
+        "200":
+          description: Review rounds list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rounds:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReviewRound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/versions/{id}/annotations:
+    get:
+      operationId: getOpenAnnotations
+      summary: Inspect annotations for a specific asset version (filterable to open items)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Version ID
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, resolved]
+            default: open
+        - name: visibility
+          in: query
+          schema:
+            type: string
+            enum: [internal, external]
+        - name: assignee_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Annotations for the requested version
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  annotations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Annotation"
+                  total:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/versions/{id}/decisions:
+    get:
+      operationId: getVersionDecisions
+      summary: Retrieve audited approval, change-request, revocation, and lock decisions for a version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Version ID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Version metadata, review rounds, and decision audit log
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  decisions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DecisionLog"
+                  rounds:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReviewRound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/rounds/draft:
+    post:
+      operationId: draftReviewRound
+      summary: Create a draft review round for human review before launching notifications or external links
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version_id, name, stage]
+              properties:
+                version_id:
+                  type: string
+                name:
+                  type: string
+                  examples: ["Internal Creative Check · v2"]
+                stage:
+                  type: string
+                  enum: [internal, external]
+                due_at:
+                  type: string
+                  format: date-time
+                external_summary:
+                  type: string
+                reviewers:
+                  type: array
+                  items:
+                    type: object
+                    required: [user_id, is_required]
+                    properties:
+                      user_id:
+                        type: integer
+                      nickname:
+                        type: string
+                      is_required:
+                        type: boolean
+      responses:
+        "201":
+          description: Draft review round created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  round:
+                    $ref: "#/components/schemas/ReviewRound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"

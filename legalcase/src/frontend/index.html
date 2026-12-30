@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>案件管理 · Legal Case</title>
+    <style>
+      html,body{height:100%;margin:0}
+      html{background:#F2F3F5}
+      html.dark{background:#0F0F11}
+      html.lc-embed{background:transparent !important}
+      .lc-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);height:100%;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .lc-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .lc-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .lc-sk-row{display:flex;align-items:center;gap:10px}
+      .lc-sk-bar{border-radius:8px;background:var(--sk-pill);animation:lc-sk-p 1.4s ease-in-out infinite}
+      .lc-sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .lc-sk-card{height:88px;border-radius:16px;background:var(--sk-card);padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+      .lc-sk-list{flex:1;min-height:220px;border-radius:16px;background:var(--sk-card);padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+      .lc-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .lc-boot-sk{padding:12px 24px 20px;gap:16px}
+        .lc-sk-tabbar{display:block;width:360px;height:32px;border-radius:12px;background:var(--sk-pill)}
+      }
+      @media(min-width:1024px){
+        .lc-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+      }
+      @keyframes lc-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.lc-sk-bar{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (sp.get('embed') === '1') {
+            root.classList.add('lc-embed');
+          }
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="lc-boot-sk" aria-hidden="true">
+        <div class="lc-sk-hd">
+          <div class="lc-sk-row">
+            <div class="lc-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="lc-sk-bar" style="width:88px;height:16px"></div>
+            <div class="lc-sk-tabbar"></div>
+          </div>
+          <div class="lc-sk-bar" style="width:92px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="lc-sk-grid">
+          <div class="lc-sk-card"><div class="lc-sk-bar" style="width:52%;height:12px"></div><div class="lc-sk-bar" style="width:74%;height:22px"></div><div class="lc-sk-bar" style="width:40%;height:10px"></div></div>
+          <div class="lc-sk-card"><div class="lc-sk-bar" style="width:48%;height:12px"></div><div class="lc-sk-bar" style="width:68%;height:22px"></div><div class="lc-sk-bar" style="width:44%;height:10px"></div></div>
+          <div class="lc-sk-card"><div class="lc-sk-bar" style="width:56%;height:12px"></div><div class="lc-sk-bar" style="width:62%;height:22px"></div><div class="lc-sk-bar" style="width:36%;height:10px"></div></div>
+          <div class="lc-sk-card"><div class="lc-sk-bar" style="width:50%;height:12px"></div><div class="lc-sk-bar" style="width:42%;height:22px"></div><div class="lc-sk-bar" style="width:48%;height:10px"></div></div>
+        </div>
+        <div class="lc-sk-list">
+          <div class="lc-sk-bar" style="width:100%;height:18px"></div>
+          <div class="lc-sk-bar" style="width:100%;height:44px;border-radius:10px"></div>
+          <div class="lc-sk-bar" style="width:100%;height:44px;border-radius:10px"></div>
+          <div class="lc-sk-bar" style="width:100%;height:44px;border-radius:10px"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

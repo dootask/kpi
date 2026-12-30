@@ -1,0 +1,23 @@
+services:
+  risk:
+    image: "dootask/risk:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - RISK_ADMIN_USER_IDS=${RISK_ADMIN_USER_IDS}
+      - RISK_OWNER_USER_IDS=${RISK_OWNER_USER_IDS}
+      - RISK_EXECUTOR_USER_IDS=${RISK_EXECUTOR_USER_IDS}
+      - RISK_REVIEWER_USER_IDS=${RISK_REVIEWER_USER_IDS}
+      - RISK_SKIP_SEED=${RISK_SKIP_SEED:-false}
+      - RISK_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-risk}
+    volumes:
+      - risk-data:/app/data
+
+volumes:
+  risk-data:

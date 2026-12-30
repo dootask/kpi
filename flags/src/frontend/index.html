@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>灰度开关 · Feature Flags</title>
+    <style>
+      html,body{min-height:100%;margin:0}
+      html:not(.ff-embed){background:#F2F3F5}
+      html.dark:not(.ff-embed){background:#0F0F11}
+      html.ff-embed,html.ff-embed body{background:transparent!important;background-color:transparent!important}
+      html.ff-embed .ff-boot-sk{display:none}
+      .ff-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);min-height:100vh;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .ff-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .ff-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .ff-sk-row{display:flex;align-items:center;gap:10px}
+      .ff-sk-bar{border-radius:8px;background:var(--sk-pill);animation:ff-sk-p 1.4s ease-in-out infinite}
+      .ff-sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      .ff-sk-kpi{height:76px;border-radius:16px;background:var(--sk-card);animation:ff-sk-p 1.4s ease-in-out infinite}
+      .ff-sk-list{flex:1;min-height:260px;border-radius:16px;background:var(--sk-card);padding:16px;display:flex;flex-direction:column;gap:12px}
+      .ff-sk-line{height:44px;border-radius:10px;background:var(--sk-pill);animation:ff-sk-p 1.4s ease-in-out infinite}
+      .ff-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .ff-boot-sk{padding:12px 24px 20px;gap:16px}
+        .ff-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+        .ff-sk-tabbar{display:block;width:280px;height:30px;border-radius:12px;background:var(--sk-pill)}
+      }
+      @keyframes ff-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.ff-sk-bar,.ff-sk-kpi,.ff-sk-line{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (sp.get('embed') === '1') {
+            root.classList.add('ff-embed');
+          }
+          var qp = sp.get('theme');
+          var mode = qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="ff-boot-sk" aria-hidden="true">
+        <div class="ff-sk-hd">
+          <div class="ff-sk-row">
+            <div class="ff-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="ff-sk-bar" style="width:96px;height:16px"></div>
+            <div class="ff-sk-tabbar"></div>
+          </div>
+          <div class="ff-sk-bar" style="width:92px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="ff-sk-grid">
+          <div class="ff-sk-kpi"></div><div class="ff-sk-kpi"></div><div class="ff-sk-kpi"></div><div class="ff-sk-kpi"></div>
+        </div>
+        <div class="ff-sk-list">
+          <div class="ff-sk-line"></div><div class="ff-sk-line"></div><div class="ff-sk-line"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

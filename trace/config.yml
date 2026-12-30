@@ -1,0 +1,20 @@
+name:
+  en: Batch Traceability
+  zh: 批次追溯
+description:
+  en: End-to-end lot and serial genealogy workbench covering incoming materials, subcontract conversions, multi-input assembly, rework-safe traversal, point-in-time snapshots, and recall impact drills.
+  zh: 全链路批次与序列谱系追溯工作台，覆盖来料批次、外协加工转换、多料合流装配、返工环安全遍历、截至时刻可重现快照、来源冲突队列与召回影响演练。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/trace
+tags:
+  - 批次追溯
+  - 序列号谱系
+  - 召回演练
+  - 质量追溯
+  - 制造质量
+  - trace
+  - traceability
+categories:
+  - manufacturing
+  - business

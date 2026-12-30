@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="32" fill="#2A74E8"/>
+  <g transform="translate(64 64) scale(0.85) translate(-64 -64)">
+    <!-- Clean client portal card frame -->
+    <rect x="24" y="26" width="80" height="76" rx="14" fill="#FFFFFF"/>
+    <!-- Portal header bar -->
+    <rect x="34" y="37" width="28" height="7" rx="3.5" fill="#2A74E8"/>
+    <circle cx="84" cy="40.5" r="3.5" fill="#2A74E8" fill-opacity="0.35"/>
+    <circle cx="94" cy="40.5" r="3.5" fill="#2A74E8" fill-opacity="0.35"/>
+    <!-- Milestone progress rows -->
+    <rect x="34" y="54" width="32" height="6.5" rx="3.25" fill="#2A74E8" fill-opacity="0.28"/>
+    <rect x="34" y="67" width="24" height="6.5" rx="3.25" fill="#2A74E8" fill-opacity="0.28"/>
+    <rect x="34" y="80" width="28" height="6.5" rx="3.25" fill="#2A74E8" fill-opacity="0.28"/>
+    <!-- Verified sign-off badge -->
+    <circle cx="83" cy="73" r="16" fill="#2A74E8"/>
+    <path d="M76.5 73.2L81 77.7L90 68.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,85 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+  - dialog/lists
+
+fields:
+  - name: UPTIME_ADMINS
+    label:
+      en: Monitoring Administrators
+      zh: 巡检与状态页管理员
+    placeholder:
+      en: Select users who can manage monitors, incidents, status pages and alert rules
+      zh: 选择可管理监控项、故障通告、公开状态页与告警策略的成员
+    description:
+      en: Leave empty to let DooTask system administrators act as uptime admins. Restart the app after changing.
+      zh: 留空时默认由 DooTask 系统管理员担任监控管理员；普通成员可查看监控总览与故障记录；修改后需重启应用生效
+    type: user_select
+  - name: UPTIME_ALLOW_PRIVATE_NET
+    label:
+      en: Allow Private Network Probing
+      zh: 允许探测企业内网地址
+    description:
+      en: Enabled by default for internal OA/database monitoring. Cloud metadata link-local ranges (169.254.0.0/16) are always blocked.
+      zh: 默认开启以支持探测企业内网服务与数据库；无论是否开启，始终严格屏蔽云元数据与链路本地段（169.254.0.0/16 等）
+    type: select
+    options:
+      - label:
+          en: Allow private intranet targets (Recommended)
+          zh: 允许探测内网服务（推荐）
+        value: "true"
+      - label:
+          en: Public internet targets only
+          zh: 仅允许探测公网地址
+        value: "false"
+    default: "true"
+  - name: UPTIME_SKIP_SEED
+    label:
+      en: Sample Monitors & Status Page
+      zh: 预置演示监控与状态页
+    description:
+      en: Only takes effect on first startup when no monitors exist.
+      zh: 仅在首次启动且尚无监控项时生效
+    type: select
+    options:
+      - label:
+          en: Create 4 sample monitors, 2 notices and default status page
+          zh: 创建 4 个演示监控项（含 30 天历史数据）、2 条通告与默认状态页
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Uptime
+      zh: 服务巡检
+    url: "apps/uptime/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: uptime
+  port: 3000
+
+knowledge_base: ./ai-kb

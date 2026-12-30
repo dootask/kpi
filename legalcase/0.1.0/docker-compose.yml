@@ -1,0 +1,23 @@
+services:
+  legalcase:
+    image: "dootask/legalcase:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - LEGALCASE_ADMIN_USER_IDS=${LEGALCASE_ADMIN_USER_IDS}
+      - LEGALCASE_HEAD_USER_IDS=${LEGALCASE_HEAD_USER_IDS}
+      - LEGALCASE_COMPLIANCE_USER_IDS=${LEGALCASE_COMPLIANCE_USER_IDS}
+      - LEGALCASE_AUDITOR_USER_IDS=${LEGALCASE_AUDITOR_USER_IDS}
+      - LEGALCASE_SKIP_SEED=${LEGALCASE_SKIP_SEED:-false}
+      - LEGALCASE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-legalcase}
+    volumes:
+      - legalcase-data:/app/data
+
+volumes:
+  legalcase-data:

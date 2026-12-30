@@ -1,0 +1,550 @@
+// Generated file, DON'T EDIT IT
+package "dootask/payslip_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const AMOUNT_MAX_CENTS : Int64 = 10_000_000_000
+
+pub const APP_VERSION : String = "0.3.0"
+
+pub const BACKUP_KEEP : Int32 = 7
+
+pub const MAX_DISPUTE_LEN : Int32 = 2000
+
+pub const MAX_NOTIFY_TEMPLATE_LEN : Int32 = 4000
+
+pub const MAX_SIGNATURE_BYTES : Int32 = 600_000
+
+pub const NOTIFY_TYPE_DISPUTE_RAISED : String = "disputeRaised"
+
+pub const NOTIFY_TYPE_DISPUTE_REPLIED : String = "disputeReplied"
+
+pub const NOTIFY_TYPE_ISSUED : String = "issued"
+
+pub const NOTIFY_TYPE_REMARK : String = "remark"
+
+pub const NOTIFY_TYPE_REMINDER : String = "reminder"
+
+pub const SCRYPT_KEYLEN : Int32 = 32
+
+pub const SCRYPT_MAXMEM : Int64 = 33_554_432
+
+pub const SCRYPT_N : Int64 = 16384
+
+pub const SCRYPT_P : Int64 = 1
+
+pub const SCRYPT_R : Int64 = 8
+
+pub const SCRYPT_SALT_LEN : Int32 = 16
+
+pub const SETTING_BOT_NAME : String = "bot_name"
+
+pub const SETTING_BOT_TOKEN : String = "bot_token"
+
+pub const SETTING_BOT_USER_ID : String = "bot_userid"
+
+pub const SETTING_COMPANY_NAME : String = "company_name"
+
+pub const SETTING_COST_PER_PERSON_LIMIT : String = "cost_perperson_limit_cents"
+
+pub const SETTING_COST_TOTAL_LIMIT : String = "cost_total_limit_cents"
+
+pub const SETTING_NOTIFY_TEMPLATE : String = "notify_template"
+
+pub const SETTING_VIEW_PASSWORD : String = "view_password_hash"
+
+pub const VIEW_PW_LOCKOUT_MS : Int64 = 900000
+
+pub const VIEW_PW_MAX_ATTEMPTS : Int32 = 5
+
+pub fn all_notify_types() -> Array[String]
+
+pub fn app_entry_footer(String) -> String
+
+pub fn build_payslip_vars(String, Int64, Int64, Int64, String?, String, String) -> Map[String, String]
+
+pub fn check_amount(Int64, String) -> String?
+
+pub fn evaluate_issue_breaches(Store, Array[IssueEntry]) -> Array[CostBreachResult] raise @plugin_kit.ApiFail
+
+pub fn format_breach_message(Array[CostBreachResult], String) -> String
+
+pub fn format_money_cents(Int64) -> String
+
+pub fn format_period_str(String, String) -> String
+
+pub fn format_yuan_plain(Int64) -> String
+
+pub fn get_notify_config(Store, String) -> (String, String?) raise @plugin_kit.ApiFail
+
+pub fn hash_view_password(String) -> String? raise @plugin_kit.ApiFail
+
+pub fn hash_view_password_with_salt(String, Bytes) -> String?
+
+pub fn is_valid_backup_name(String) -> Bool
+
+pub fn is_valid_notify_type(String) -> Bool
+
+pub fn is_valid_period(String) -> Bool
+
+pub fn list_notify_configs_json(Store, String) -> Array[@json.Json] raise @plugin_kit.ApiFail
+
+pub fn native_copy_and_fsync(String, String) -> Bool
+
+pub fn native_file_mtime_ms(String) -> Int64
+
+pub fn native_file_size(String) -> Int64
+
+pub fn native_local_hour() -> Int32
+
+pub fn native_local_ymd() -> String
+
+pub fn native_local_ymdhms() -> String
+
+pub fn native_unlink(String) -> Bool
+
+pub fn normalize_items_from_json(@json.Json?) -> Array[PayslipItem]
+
+pub fn notify_def(String) -> NotifyDef
+
+pub fn parse_batch_row(@json.Json, Int32, String, String) -> ParsedBatchRow
+
+pub fn parse_items_json(String?) -> Array[PayslipItem]
+
+pub fn parse_scheduled_at(String?, Int64, String) -> Result[String, String]
+
+pub fn parse_template_input(Map[String, @json.Json], String) -> Result[SalaryTemplateInput, String]
+
+pub fn redact_payslip(Payslip) -> Payslip
+
+pub fn render_template(String, Map[String, String]) -> String
+
+pub fn req_lang(Map[@http.CaseInsensitiveString, String]) -> String
+
+pub fn resolve_notify_template(Store, String) -> (String, String) raise @plugin_kit.ApiFail
+
+pub fn scrypt_derive(String, Bytes, keylen? : Int32) -> Bytes?
+
+pub fn scrypt_timing_safe_eq(Bytes, Bytes) -> Bool
+
+pub async fn serve_payslip_static(String, String, Bool, Map[@http.CaseInsensitiveString, String], @http.ServerConnection) -> Unit
+
+pub fn set_notify_config(Store, String, String, String?) -> Unit raise @plugin_kit.ApiFail
+
+pub fn st(String, String, String) -> String
+
+pub fn totals_of_items(Array[PayslipItem]) -> (Int64, Int64, Int64)
+
+pub fn verify_view_password_hash(String?, String?) -> Bool
+
+// Errors
+
+// Types and methods
+pub(all) struct AckArchiveMeta {
+  archive_id : Int32
+  payslip_id : Int32
+  user_id : Int32
+  period : String
+  net : Int64
+  acknowledged_at : String
+  had_signature : Bool
+  reason : String
+}
+pub fn AckArchiveMeta::to_json(Self, trigger? : String, batch_id? : Int32) -> @json.Json
+
+pub(all) struct AppConfig {
+  data_dir : String
+  db_path : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  version : String
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  user_cache : Map[Int32, UserLite]
+  mut last_daily_backup_date : String
+  mut auth_hook : ((String?) -> AuthUser?)?
+  mut notify_hook : ((Int32, String) -> Bool)?
+  mut resolve_user_hook : ((Int32) -> UserLite?)?
+  mut search_key_hook : ((String) -> ResolveKeyResult?)?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+  // private fields
+}
+pub fn AppState::check_view_password_lockout(Self, Int32) -> Int64?
+pub fn AppState::clear_all_view_password_failures(Self) -> Unit
+pub fn AppState::clear_view_password_failures_for_user(Self, Int32) -> Unit
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::create_backup(Self) -> BackupEntry raise @plugin_kit.ApiFail
+pub async fn AppState::create_download_link(Self, Bytes, String, String) -> String
+pub async fn AppState::delete_backup(Self, String) -> Bool noraise
+pub async fn AppState::ensure_bot(Self, String?) -> (Int32, String)?
+pub fn AppState::get_download_entry(Self, String) -> (Bytes, String, String)?
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_backups(Self) -> Array[BackupEntry] noraise
+pub async fn AppState::maybe_run_daily_backup(Self) -> Unit
+pub async fn AppState::nicknames_of(Self, Array[Int32], String?) -> Map[Int32, String]
+pub async fn AppState::notify_dispute_raised(Self, String, Int64, String, String, Array[Int32], String?) -> Bool
+pub async fn AppState::notify_dispute_replied(Self, Int32, String, String, String?, Bool, String?) -> Bool
+pub async fn AppState::notify_payslip_issued(Self, Payslip, String, String?) -> Bool
+pub async fn AppState::notify_payslip_remark(Self, Payslip, String, String, String?) -> Bool
+pub async fn AppState::notify_payslip_reminder(Self, Payslip, String, String?) -> Bool
+pub async fn AppState::notify_user(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::perform_backup(Self, Int32, String) -> BackupEntry raise @plugin_kit.ApiFail
+pub async fn AppState::prune_backups(Self, keep? : Int32) -> Array[String] noraise
+pub async fn AppState::push_admin_badges(Self, token_opt? : String?) -> Unit
+pub async fn AppState::push_user_badge(Self, Int32, token_opt? : String?) -> Unit
+pub fn AppState::record_view_password_failure(Self, Int32) -> Int64?
+pub async fn AppState::resolve_admin_user_ids(Self, String?) -> Array[Int32]
+pub async fn AppState::resolve_backup_path(Self, String) -> String? noraise
+pub async fn AppState::resolve_system_admin_ids(Self, String?) -> Array[Int32]
+pub async fn AppState::resolve_user(Self, Map[@http.CaseInsensitiveString, String]) -> AuthUser
+pub async fn AppState::resolve_user_id_by_key(Self, String, String?, Map[String, ResolveKeyResult], String) -> ResolveKeyResult
+pub async fn AppState::resolve_users(Self, Array[Int32], String?) -> Map[Int32, UserLite]
+pub async fn AppState::restore_backup(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub async fn AppState::run_scheduled_issue(Self) -> (Int32, Int32, Int32, Int32)
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String?) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_notify_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub fn AppState::set_resolve_user_hook(Self, ((Int32) -> UserLite?)?) -> Unit
+pub fn AppState::set_search_key_hook(Self, ((String) -> ResolveKeyResult?)?) -> Unit
+pub async fn AppState::verify_user_token(Self, String?) -> VerifiedUser?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuditLogEntry {
+  id : Int32
+  actor_user_id : Int32
+  mut actor_name : String?
+  action : String
+  target_type : String?
+  target_id : String?
+  detail : String?
+  created_at : String
+}
+pub fn AuditLogEntry::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  user_id : Int32
+  is_admin : Bool
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BackupEntry {
+  name : String
+  size : Int64
+  created_at : String
+}
+pub fn BackupEntry::to_json(Self) -> @json.Json
+
+pub(all) struct BatchAffectedRow {
+  id : Int32
+  user_id : Int32
+  period : String
+  net : Int64
+  from_status : String
+  archive_id : Int32?
+}
+
+pub(all) struct BatchCommitRow {
+  idx : Int32
+  user_id : Int32
+  ok : Bool
+  error : String?
+}
+pub fn BatchCommitRow::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BatchCounts {
+  draft : Int32
+  scheduled : Int32
+  issued : Int32
+  revoked : Int32
+}
+pub fn BatchCounts::to_json(Self) -> @json.Json
+
+pub(all) struct BatchValidatedRow {
+  idx : Int32
+  user_id : Int32?
+  mut employee_name : String?
+  period : String
+  gross : Int64
+  deduction : Int64
+  net : Int64
+  items : Array[PayslipItem]
+  remark : String?
+  errors : Array[String]
+}
+pub fn BatchValidatedRow::to_json(Self) -> @json.Json
+
+pub(all) struct BotConfig {
+  token : String?
+  userid : Int32?
+  name : String?
+}
+
+pub(all) struct CostBreachResult {
+  period : String
+  total_exceeded : Bool
+  projected_total_cents : Int64
+  limit_total_cents : Int64?
+  over_by_cents : Int64
+  per_person : Array[PerPersonBreach]
+}
+pub fn CostBreachResult::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CostConfig {
+  monthly_total_cents : Int64?
+  per_person_net_cents : Int64?
+  company_name : String?
+}
+pub fn CostConfig::to_json(Self) -> @json.Json
+
+pub(all) struct IssueEntry {
+  user_id : Int32
+  period : String
+  gross : Int64
+  net : Int64
+  name : String?
+}
+
+pub struct NotifyDef {
+  ntype : String
+  audience : String
+  label_zh : String
+  label_en : String
+  desc_zh : String
+  desc_en : String
+  builtin_zh : String
+  builtin_en : String
+  placeholders : Array[String]
+}
+
+pub(all) struct ParsedBatchRow {
+  idx : Int32
+  ok : Bool
+  error : String?
+  user_id : Int32
+  period : String
+  items : Array[PayslipItem]
+  gross : Int64
+  deduction : Int64
+  net : Int64
+  remark : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Payslip {
+  id : Int32
+  user_id : Int32
+  period : String
+  gross : Int64
+  deduction : Int64
+  net : Int64
+  items : Array[PayslipItem]
+  remark : String?
+  status : String
+  issued_at : String?
+  scheduled_at : String?
+  batch_id : Int32?
+  notify_status : String?
+  notified_at : String?
+  viewed_at : String?
+  acknowledged_at : String?
+  feedback : String?
+  has_signature : Bool
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  mut employee_name : String?
+  mut locked : Bool?
+}
+pub fn Payslip::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PayslipBatch {
+  id : Int32
+  period : String
+  intent_status : String
+  total : Int32
+  created_by : Int32
+  created_at : String
+  counts : BatchCounts
+}
+pub fn PayslipBatch::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PayslipDispute {
+  id : Int32
+  payslip_id : Int32
+  user_id : Int32
+  message : String
+  status : String
+  admin_reply : String?
+  created_at : String
+  resolved_at : String?
+  period : String?
+  net : Int64?
+  mut employee_name : String?
+}
+pub fn PayslipDispute::to_json(Self) -> @json.Json
+
+pub(all) struct PayslipInput {
+  user_id : Int32
+  period : String
+  gross : Int64
+  deduction : Int64
+  items : Array[PayslipItem]
+  remark : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PayslipItem {
+  label : String
+  amount : Int64
+  item_type : String
+}
+pub fn PayslipItem::to_json(Self) -> @json.Json
+
+pub(all) struct PayslipPage {
+  items : Array[Payslip]
+  total : Int32
+  page : Int32
+  page_size : Int32
+}
+pub fn PayslipPage::to_json(Self) -> @json.Json
+
+pub(all) struct PerPersonBreach {
+  user_id : Int32
+  name : String
+  net_cents : Int64
+  limit_cents : Int64
+  over_by_cents : Int64
+}
+pub fn PerPersonBreach::to_json(Self) -> @json.Json
+
+pub(all) enum ResolveKeyResult {
+  Found(Int32, String)
+  Failed(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SalaryTemplate {
+  id : Int32
+  name : String
+  items : Array[SalaryTemplateItem]
+  created_by : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn SalaryTemplate::to_json(Self) -> @json.Json
+
+pub(all) struct SalaryTemplateInput {
+  name : String
+  items : Array[SalaryTemplateItem]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SalaryTemplateItem {
+  label : String
+  item_type : String
+  default_amount : Int64?
+}
+pub fn SalaryTemplateItem::to_db_json(Self) -> @json.Json
+pub fn SalaryTemplateItem::to_json(Self) -> @json.Json
+
+pub struct Store {
+  db_path : String
+  seed_owner_id : Int32
+  skip_seed : Bool
+  mut conn : @sqlite3.Connection?
+}
+pub fn Store::acknowledge_payslip(Self, Int32, Int32, String?, String?) -> Payslip? raise @plugin_kit.ApiFail
+pub fn Store::archive_ack_by_id(Self, Int32, String, Int32) -> AckArchiveMeta? raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::count_failed_notify(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::count_open_disputes(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::count_unviewed_for_user(Self, Int32) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::create_batch(Self, String, String, Int32, Int32) -> PayslipBatch raise @plugin_kit.ApiFail
+pub fn Store::create_dispute(Self, Int32, Int32, String) -> PayslipDispute raise @plugin_kit.ApiFail
+pub fn Store::create_template(Self, SalaryTemplateInput, Int32) -> SalaryTemplate raise @plugin_kit.ApiFail
+pub fn Store::delete_draft_only_batch(Self, Int32) -> Int32? raise @plugin_kit.ApiFail
+pub fn Store::delete_payslip(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_template(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::distinct_payslip_user_ids(Self, period? : String, status? : String) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_batch(Self, Int32) -> PayslipBatch? raise @plugin_kit.ApiFail
+pub fn Store::get_batch_rows(Self, Int32) -> Array[Payslip] raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_cost_config(Self) -> CostConfig raise @plugin_kit.ApiFail
+pub fn Store::get_dispute(Self, Int32) -> PayslipDispute? raise @plugin_kit.ApiFail
+pub fn Store::get_payslip(Self, Int32) -> Payslip? raise @plugin_kit.ApiFail
+pub fn Store::get_payslip_by_user_period(Self, Int32, String) -> Payslip? raise @plugin_kit.ApiFail
+pub fn Store::get_payslip_signature(Self, Int32) -> (Int32, String?)? raise @plugin_kit.ApiFail
+pub fn Store::get_setting(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_settings(Self, Array[String]) -> Map[String, String] raise @plugin_kit.ApiFail
+pub fn Store::insert_audit_log(Self, Int32, String, target_type? : String?, target_id? : String?, detail? : @json.Json?) -> Unit
+pub fn Store::is_view_password_set(Self) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::issue_scheduled_payslip(Self, Int32) -> Payslip? raise @plugin_kit.ApiFail
+pub fn Store::list_all_disputes(Self, status? : String) -> Array[PayslipDispute] raise @plugin_kit.ApiFail
+pub fn Store::list_audit_logs(Self, target_type? : String, target_id? : String, action? : String, limit? : Int32, offset? : Int32) -> (Array[AuditLogEntry], Int32) raise @plugin_kit.ApiFail
+pub fn Store::list_batches(Self) -> Array[PayslipBatch] raise @plugin_kit.ApiFail
+pub fn Store::list_disputes_for_payslip(Self, Int32, Int32) -> Array[PayslipDispute] raise @plugin_kit.ApiFail
+pub fn Store::list_due_scheduled_payslips(Self) -> Array[Payslip] raise @plugin_kit.ApiFail
+pub fn Store::list_failed_notify_payslips(Self) -> Array[Payslip] raise @plugin_kit.ApiFail
+pub fn Store::list_issued_amounts_for_period(Self, String) -> Array[(Int32, Int64, Int64)] raise @plugin_kit.ApiFail
+pub fn Store::list_payslips(Self, user_id? : Int32, period? : String, status? : String, user_ids? : Array[Int32], search? : String, page? : Int32, page_size? : Int32) -> PayslipPage raise @plugin_kit.ApiFail
+pub fn Store::list_scheduled_payslips(Self) -> Array[Payslip] raise @plugin_kit.ApiFail
+pub fn Store::list_templates(Self) -> Array[SalaryTemplate] raise @plugin_kit.ApiFail
+pub fn Store::list_unviewed_payslips(Self) -> Array[Payslip] raise @plugin_kit.ApiFail
+pub fn Store::mark_notified(Self, Int32, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::mark_scheduled_blocked(Self, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::mark_viewed(Self, Int32, Int32) -> String?? raise @plugin_kit.ApiFail
+pub fn Store::open(String, seed_owner_id? : Int32, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::reopen(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::reply_dispute(Self, Int32, String?, Bool) -> PayslipDispute? raise @plugin_kit.ApiFail
+pub fn Store::set_batch_payslips_status(Self, Int32, String, Array[String], Int32) -> Array[BatchAffectedRow] raise @plugin_kit.ApiFail
+pub fn Store::set_batch_total(Self, Int32, Int32) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_cost_config(Self, Bool, Int64?, Bool, Int64?, Bool, String?) -> CostConfig raise @plugin_kit.ApiFail
+pub fn Store::set_payslip_status(Self, Int32, String) -> Payslip? raise @plugin_kit.ApiFail
+pub fn Store::set_setting(Self, String, String?) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_view_password(Self, String?) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::update_payslip_remark(Self, Int32, String?) -> Payslip? raise @plugin_kit.ApiFail
+pub fn Store::update_template(Self, Int32, SalaryTemplateInput) -> SalaryTemplate? raise @plugin_kit.ApiFail
+pub fn Store::upsert_payslip(Self, PayslipInput, Int32, status? : String, batch_id? : Int32?, scheduled_at? : String?) -> Payslip raise @plugin_kit.ApiFail
+pub fn Store::vacuum_into(Self, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::verify_view_password(Self, String?) -> Bool raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String?
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+pub struct VerifiedUser {
+  userid : Int32
+  identity : Array[String]
+}
+
+// Type aliases
+
+// Traits

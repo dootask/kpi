@@ -1,0 +1,103 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: AR_ADMIN_USER_IDS
+    label:
+      en: System & Campaign Administrators
+      zh: 权限复核系统管理员
+    placeholder:
+      en: Select administrators who manage systems, campaigns, conflict resolution, and settings
+      zh: 选择负责系统登记、复核活动、冲突裁定与角色绑定的系统管理员
+    description:
+      en: Optional. Changes take effect after restart.
+      zh: 可选；修改后需重启应用生效
+    type: user_select
+  - name: AR_REVIEWER_USER_IDS
+    label:
+      en: Managers & Resource Owners
+      zh: 部门经理与资源负责人
+    placeholder:
+      en: Select managers and resource owners who certify entitlements and approve exceptions
+      zh: 选择负责逐项复核、限期例外与替补复核的部门经理与资源负责人
+    description:
+      en: Leave empty to bootstrap with workspace administrators. Takes effect after restart.
+      zh: 留空时默认由工作台管理员初始化；修改后需重启应用生效
+    type: user_select
+  - name: AR_EXECUTOR_USER_IDS
+    label:
+      en: IT Revocation Executors
+      zh: IT 回收执行员
+    placeholder:
+      en: Select IT operators who dispatch and report revocation/downgrade execution
+      zh: 选择负责领办回收清单并登记撤权执行结果的 IT 执行员
+    type: user_select
+  - name: AR_VERIFIER_USER_IDS
+    label:
+      en: Independent Verifiers
+      zh: 独立复验人
+    placeholder:
+      en: Select independent verifiers who validate revocation results against complete snapshots
+      zh: 选择负责对照完整新快照执行独立复验的人员（不能与执行员同人）
+    type: user_select
+  - name: AR_AUDITOR_USER_IDS
+    label:
+      en: Audit Observers
+      zh: 审计观察员
+    placeholder:
+      en: Select read-only observers for authorized compliance summaries and audit trails
+      zh: 选择仅查看授权复核汇总与脱敏审计轨迹的审计观察员
+    type: user_select
+  - name: AR_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load demo workspace (Yuanhang Trade / 2027 Q1 Access Review / ERP-DEMO Q1-BASE)
+          zh: 预置演示组织「远航贸易 / 2027 Q1 权限复核 / ERP-DEMO Q1-BASE」完整数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Access Review
+      zh: 权限复核
+    url: "apps/access-review/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: access-review
+  port: 3000
+
+knowledge_base: ./ai-kb

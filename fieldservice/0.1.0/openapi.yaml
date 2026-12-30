@@ -1,0 +1,606 @@
+openapi: 3.1.0
+info:
+  title: Field Service (外勤服务)
+  version: "0.1.0"
+  description: >-
+    外勤服务工作台 OpenAPI 3.1 接口规范，覆盖服务工单创建与筛选、派工改派、出发到场签到、
+    检查清单与材料守恒记录、客户签字/拒签返工、不可变 PDF 服务报告、SLA 指标统计与离线队列同步。
+    不实现主程序全局 search: 协议，所有列表查询仅使用显式结构化过滤参数。
+    AI 助手仅限只读查询、检查清单草稿生成、报告摘要与改派建议，严禁替技师签到、代客户签字或代替审批放行。
+
+servers:
+  - url: /apps/fieldservice
+    description: 工作台插件统一入口
+
+tags:
+  - name: system
+    description: 当前用户上下文与仪表盘概览
+  - name: orders
+    description: 服务工单与派工改派
+  - name: execution
+    description: 现场签到、检查清单、材料消耗、签字完工与返工
+  - name: reports
+    description: 服务报告快照与修订版本
+  - name: sla
+    description: SLA 履约指标与升级监控
+  - name: offline
+    description: 弱网离线事件同步
+
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: 获取当前登录用户身份、调度权限与本人待办外勤计数
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户上下文与权限信息
+        "401":
+          description: 未授权
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: 获取外勤总览统计、状态分布、待审超额材料与逾期升级提醒
+      tags: [system]
+      responses:
+        "200":
+          description: 工作台概览数据
+        "401":
+          description: 未授权
+
+  /api/service-orders:
+    get:
+      operationId: listServiceOrders
+      summary: 按客户、站点、技能、状态、服务类型与时间范围显式筛选服务工单
+      tags: [orders]
+      parameters:
+        - name: customer
+          in: query
+          schema:
+            type: string
+          description: 客户名称精确/前缀过滤
+        - name: site
+          in: query
+          schema:
+            type: string
+          description: 站点名称过滤
+        - name: skill
+          in: query
+          schema:
+            type: string
+          description: 技能标签过滤（如 HVAC、电气、电梯）
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, assigned, en_route, on_site, working, pending_customer, completed, cancelled, revisit_required]
+            default: all
+        - name: serviceType
+          in: query
+          schema:
+            type: string
+            enum: [all, install, inspect, repair, followup]
+            default: all
+        - name: techId
+          in: query
+          schema:
+            type: integer
+          description: 主执行技师用户 ID
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: 创建时间起始（ISO-8601 UTC）
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: 创建时间截止（ISO-8601 UTC）
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: 分页服务工单列表
+        "401":
+          description: 未授权
+    post:
+      operationId: createServiceOrder
+      summary: 从模板或自定义参数创建外勤服务工单与初始任务草稿
+      tags: [orders]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, customerName, siteName, equipmentCode, serviceType]
+              properties:
+                title:
+                  type: string
+                templateCode:
+                  type: string
+                customerName:
+                  type: string
+                customerContact:
+                  type: string
+                customerPhone:
+                  type: string
+                siteName:
+                  type: string
+                siteAddress:
+                  type: string
+                equipmentCode:
+                  type: string
+                equipmentName:
+                  type: string
+                serviceType:
+                  type: string
+                  enum: [install, inspect, repair, followup]
+                priority:
+                  type: string
+                  enum: [low, normal, high, urgent]
+                slaHours:
+                  type: number
+                  minimum: 1
+                timezone:
+                  type: string
+                requiredSkills:
+                  type: array
+                  items:
+                    type: string
+                safetyPrereqs:
+                  type: array
+                  items:
+                    type: string
+                materials:
+                  type: array
+                  items:
+                    type: object
+                    required: [partCode, partName, unit, authorizedQty]
+                    properties:
+                      partCode:
+                        type: string
+                      partName:
+                        type: string
+                      unit:
+                        type: string
+                      authorizedQty:
+                        type: number
+      responses:
+        "201":
+          description: 工单创建成功
+        "409":
+          description: 幂等冲突或版本冲突
+        "422":
+          description: 参数校验失败
+
+  /api/service-orders/{id}/assign:
+    post:
+      operationId: assignServiceOrder
+      summary: 为工单任务分派或改派主执行技师（改派必填原因并结束旧指派）
+      tags: [orders]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [techId, techName]
+              properties:
+                taskId:
+                  type: string
+                techId:
+                  type: integer
+                techName:
+                  type: string
+                reassignReason:
+                  type: string
+                scheduledStartAt:
+                  type: string
+                  format: date-time
+                scheduledEndAt:
+                  type: string
+                  format: date-time
+                expectedVersion:
+                  type: integer
+      responses:
+        "200":
+          description: 分派成功
+        "409":
+          description: 版本或状态冲突
+        "422":
+          description: 改派缺少原因或参数无效
+
+  /api/tasks/{id}/depart:
+    post:
+      operationId: departTask
+      summary: 技师出发打卡（支持 GPS 坐标或带原因手工补录，禁止 AI 代签）
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                occurredAt:
+                  type: string
+                  format: date-time
+                lat:
+                  type: number
+                lng:
+                  type: number
+                accuracyM:
+                  type: number
+                isManual:
+                  type: boolean
+                manualReason:
+                  type: string
+                deviceId:
+                  type: string
+                deviceSeq:
+                  type: integer
+      responses:
+        "200":
+          description: 出发记录成功
+        "409":
+          description: 状态或时序冲突
+
+  /api/tasks/{id}/arrive:
+    post:
+      operationId: arriveTask
+      summary: 技师到场签到（幂等去重、校验到场时间不早于出发时间、无定位需兜底并标低可信）
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                occurredAt:
+                  type: string
+                  format: date-time
+                lat:
+                  type: number
+                lng:
+                  type: number
+                accuracyM:
+                  type: number
+                isManual:
+                  type: boolean
+                manualReason:
+                  type: string
+                fallbackMethod:
+                  type: string
+                  enum: [none, photo, customer_otp]
+                lowTrustReason:
+                  type: string
+                deviceId:
+                  type: string
+                deviceSeq:
+                  type: integer
+      responses:
+        "200":
+          description: 到场签到成功或幂等复用
+        "422":
+          description: 时间先后不合法或无定位未提供兜底理由
+
+  /api/tasks/{id}/checklist:
+    post:
+      operationId: submitTaskChecklist
+      summary: 提交检查清单读数、故障码、前后对比照片引用与追加工作建议
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                extraWorkSuggestion:
+                  type: string
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    required: [checklistId]
+                    properties:
+                      checklistId:
+                        type: string
+                      valueText:
+                        type: string
+                      readingValue:
+                        type: number
+                      faultCode:
+                        type: string
+                      passed:
+                        type: boolean
+                      beforeAttachmentId:
+                        type: string
+                      afterAttachmentId:
+                        type: string
+                      notes:
+                        type: string
+      responses:
+        "200":
+          description: 检查清单已保存
+
+  /api/tasks/{id}/materials:
+    post:
+      operationId: recordTaskMaterials
+      summary: 登记材料消耗与退回（严格校验材料守恒，超额部分自动转待审草稿）
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [partCode, usedQty]
+                    properties:
+                      materialId:
+                        type: string
+                      partCode:
+                        type: string
+                      partName:
+                        type: string
+                      unit:
+                        type: string
+                      usedQty:
+                        type: number
+                        minimum: 0
+                      returnedQty:
+                        type: number
+                        minimum: 0
+                      notes:
+                        type: string
+      responses:
+        "200":
+          description: 材料记录完成（超额项返回 pendingApproval 状态）
+
+  /api/tasks/{id}/signoff:
+    post:
+      operationId: signoffTask
+      summary: 客户现场签字/验证码确认或拒签（绑定报告版本，拒签自动生成返工任务；禁止 AI 代签）
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, signerName]
+              properties:
+                decision:
+                  type: string
+                  enum: [signed, rejected]
+                signerName:
+                  type: string
+                signerRole:
+                  type: string
+                signerContact:
+                  type: string
+                method:
+                  type: string
+                  enum: [signature_pad, otp]
+                signatureData:
+                  type: string
+                otpCode:
+                  type: string
+                rejectReason:
+                  type: string
+      responses:
+        "200":
+          description: 签字确认或拒签返工处理完成
+
+  /api/tasks/{id}/complete:
+    post:
+      operationId: completeTask
+      summary: 在线复核完工并签发不可变服务报告 PDF 快照
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                leaveAt:
+                  type: string
+                  format: date-time
+                isManual:
+                  type: boolean
+                manualReason:
+                  type: string
+                expectedVersion:
+                  type: integer
+      responses:
+        "200":
+          description: 任务已完工并生成服务报告快照
+        "409":
+          description: 未满足完工前置或版本冲突
+
+  /api/tasks/{id}/revisit:
+    post:
+      operationId: createRevisitTask
+      summary: 基于拒签或遗留问题创建关联返工/回访任务
+      tags: [execution]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                techId:
+                  type: integer
+                techName:
+                  type: string
+                scheduledStartAt:
+                  type: string
+                  format: date-time
+      responses:
+        "201":
+          description: 返工任务创建成功
+
+  /api/reports/{id}:
+    get:
+      operationId: getServiceReport
+      summary: 获取服务报告版本详情、签字主体快照与 SHA-256 摘要
+      tags: [reports]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 服务报告元数据与快照
+        "404":
+          description: 报告不存在
+
+  /api/sla-metrics:
+    get:
+      operationId: getSlaMetrics
+      summary: 查询首次响应、到场、修复时长、一次修复率、重复上门率及逾期升级列表
+      tags: [sla]
+      parameters:
+        - name: customer
+          in: query
+          schema:
+            type: string
+        - name: site
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: SLA 指标与逾期列表
+
+  /api/offline/sync:
+    post:
+      operationId: syncOfflineEvents
+      summary: 按设备流水号排序并幂等去重同步离线外勤事件（高风险签发动作强制在线复核）
+      tags: [offline]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, events]
+              properties:
+                deviceId:
+                  type: string
+                events:
+                  type: array
+                  items:
+                    type: object
+                    required: [deviceSeq, taskId, eventType, occurredAt]
+                    properties:
+                      deviceSeq:
+                        type: integer
+                        minimum: 1
+                      taskId:
+                        type: string
+                      eventType:
+                        type: string
+                        enum: [depart, arrive, checklist, material_draft, note]
+                      occurredAt:
+                        type: string
+                        format: date-time
+                      payload:
+                        type: object
+      responses:
+        "200":
+          description: 离线批量同步结果（逐条状态：applied / deduplicated / conflict）

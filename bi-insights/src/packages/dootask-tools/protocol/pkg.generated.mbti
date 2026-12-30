@@ -1,0 +1,316 @@
+// Generated file, DON'T EDIT IT
+package "dootask/tools/protocol"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const PROTOCOL_VERSION : Int32 = 2
+
+pub const SDK_VERSION : String = "0.1.0"
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror DooTaskError {
+  Unsupported(String)
+  Cancelled(String)
+  PermissionDenied(String, data~ : @json.Json?)
+  ApiError(String, data~ : @json.Json?)
+  InvalidArgs(String)
+  Timeout(String)
+  VersionMismatch(String)
+  AuthFailed(String)
+}
+pub fn DooTaskError::code(Self) -> String
+pub fn DooTaskError::data(Self) -> @json.Json?
+pub fn DooTaskError::from_code(String, message? : String, data? : @json.Json?) -> Self
+pub fn DooTaskError::from_json_payload(@json.Json) -> Self
+pub fn DooTaskError::message(Self) -> String
+pub impl @json.FromJson for DooTaskError
+pub impl @json.ToJson for DooTaskError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AddTaskParams {
+  project_id : Int32?
+  column_id : Int32?
+  name : String?
+  content : String?
+  times : (String, String)?
+  owner : Array[Int32]?
+}
+pub fn AddTaskParams::new(project_id? : Int32, column_id? : Int32, name? : String, content? : String, times? : (String, String), owner? : Array[Int32]) -> Self
+pub impl @json.ToJson for AddTaskParams
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BeforeCloseReply {
+  Allow
+  Block
+  Confirm(String)
+}
+pub impl @json.ToJson for BeforeCloseReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CapsuleRect {
+  top : Double
+  right : Double
+  width : Double
+  height : Double
+}
+pub impl @json.FromJson for CapsuleRect
+pub impl @json.ToJson for CapsuleRect
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardAction {
+  label : String
+  style : String?
+  action : CardActionTarget
+}
+pub impl @json.ToJson for CardAction
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CardActionTarget {
+  Open(String)
+  Call(String)
+}
+pub impl @json.ToJson for CardActionTarget
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardField {
+  label : String
+  value : String
+}
+pub impl @json.ToJson for CardField
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardHeader {
+  title : String
+  icon : String?
+  status : CardStatus?
+}
+pub impl @json.ToJson for CardHeader
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardStatus {
+  text : String
+  tone : CardTone
+}
+pub impl @json.ToJson for CardStatus
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CardTone {
+  Success
+  Danger
+  Warning
+  Info
+  Muted
+}
+pub impl @json.FromJson for CardTone
+pub impl @json.ToJson for CardTone
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Channel {
+  Frame
+  Inline
+  Electron
+  App
+  Bridge
+}
+pub impl @json.FromJson for Channel
+pub impl @json.ToJson for Channel
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DialogOkType {
+  Primary
+  Danger
+  Warning
+}
+pub impl @json.FromJson for DialogOkType
+pub impl @json.ToJson for DialogOkType
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DialogOptions {
+  title : String
+  content : String?
+  ok_text : String?
+  ok_type : DialogOkType?
+  cancel_text : String?
+  width : Int32?
+}
+pub fn DialogOptions::new(String, content? : String, ok_text? : String, ok_type? : DialogOkType, cancel_text? : String, width? : Int32) -> Self
+pub impl @json.ToJson for DialogOptions
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Env {
+  channel : Channel
+  platform : Platform
+  presentation : Presentation?
+  mobile : Bool
+  protocol : Int32
+}
+pub impl @json.FromJson for Env
+pub impl @json.ToJson for Env
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Envelope {
+  dootask : Int32
+  kind : EnvelopeKind
+  payload : Map[String, @json.Json]
+}
+pub fn Envelope::call(id~ : String, method_name~ : String, args? : Array[@json.Json]) -> Self
+pub fn Envelope::callback(fn_id~ : String, id~ : String, args? : Array[@json.Json]) -> Self
+pub fn Envelope::callback_err(id~ : String, error~ : DooTaskError) -> Self
+pub fn Envelope::callback_ok(id~ : String, value~ : @json.Json) -> Self
+pub fn Envelope::event(name~ : String, data? : @json.Json, id? : String) -> Self
+pub fn Envelope::from_json_string(StringView) -> Self raise
+pub fn Envelope::get_field(Self, String) -> @json.Json?
+pub fn Envelope::get_int(Self, String) -> Int32?
+pub fn Envelope::get_string(Self, String) -> String?
+pub fn Envelope::hello(sdk? : String) -> Self
+pub fn Envelope::reply(id~ : String, value~ : @json.Json) -> Self
+pub fn Envelope::result_err(id~ : String, error~ : DooTaskError) -> Self
+pub fn Envelope::result_ok(id~ : String, value~ : @json.Json) -> Self
+pub fn Envelope::to_json_string(Self) -> String
+pub fn Envelope::welcome(Env, protocol? : Int32, appid? : String, key? : String, token? : String, token_expired_at? : Int64, state? : Map[String, @json.Json], capabilities? : Array[String]) -> Self
+pub impl @json.FromJson for Envelope
+pub impl @json.ToJson for Envelope
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EnvelopeKind {
+  Hello
+  Welcome
+  Call
+  Result
+  Event
+  Reply
+  Callback
+  CallbackResult
+}
+pub impl @json.FromJson for EnvelopeKind
+pub impl @json.ToJson for EnvelopeKind
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MessageCard {
+  version : Int32
+  header : CardHeader
+  fields : Array[CardField]
+  text : String?
+  actions : Array[CardAction]
+}
+pub fn MessageCard::new(CardHeader, fields? : Array[CardField], text? : String, actions? : Array[CardAction], version? : Int32) -> Self
+pub impl @json.ToJson for MessageCard
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NativeBackSource {
+  Escape
+  Back
+}
+pub impl @json.FromJson for NativeBackSource
+pub impl @json.ToJson for NativeBackSource
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Platform {
+  Web
+  Electron
+  App
+}
+pub impl @json.FromJson for Platform
+pub impl @json.ToJson for Platform
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Presentation {
+  Page
+  Window
+}
+pub impl @json.FromJson for Presentation
+pub impl @json.ToJson for Presentation
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SafeArea {
+  top : Double
+  bottom : Double
+}
+pub impl @json.FromJson for SafeArea
+pub impl @json.ToJson for SafeArea
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SelectUsersOptions {
+  selected : Array[Int32]?
+  locked : Array[Int32]?
+  disabled : Array[Int32]?
+  max : Int32?
+  project_id : Int32?
+  dialog_id : Int32?
+  include_bots : Bool?
+  include_disabled : Bool?
+  include_groups : Bool?
+  only_groups : Bool?
+  title : String?
+  placeholder : String?
+}
+pub fn SelectUsersOptions::new(selected? : Array[Int32], locked? : Array[Int32], disabled? : Array[Int32], max? : Int32, project_id? : Int32, dialog_id? : Int32, include_bots? : Bool, include_disabled? : Bool, include_groups? : Bool, only_groups? : Bool, title? : String, placeholder? : String) -> Self
+pub impl @json.ToJson for SelectUsersOptions
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SelectedIds {
+  users : Array[Int32]
+  groups : Array[Int32]
+}
+pub impl @json.FromJson for SelectedIds
+pub impl @json.ToJson for SelectedIds
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SystemInfo {
+  version : String
+  title : String
+  base_url : String
+}
+pub impl @json.FromJson for SystemInfo
+pub impl @json.ToJson for SystemInfo
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Theme {
+  Light
+  Dark
+}
+pub impl @json.FromJson for Theme
+pub impl @json.ToJson for Theme
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserBasic {
+  userid : Int32
+  nickname : String
+  email : String
+  userimg : String
+  department : Array[Int32]
+  profession : String
+  bot : Bool
+  online : Bool
+  line_at : String
+  department_name : String
+}
+pub impl @json.FromJson for UserBasic
+pub impl @json.ToJson for UserBasic
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserInfo {
+  userid : Int32
+  nickname : String
+  email : String
+  userimg : String
+  identity : Array[String]
+  department : Array[Int32]
+  profession : String
+  tel : String
+  bot : Bool
+  created_at : String
+  department_name : String
+}
+pub impl @json.FromJson for UserInfo
+pub impl @json.ToJson for UserInfo
+
+// Type aliases
+
+// Traits

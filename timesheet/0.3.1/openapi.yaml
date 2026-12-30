@@ -1,0 +1,613 @@
+openapi: 3.0.3
+info:
+  title: 工时与资源负荷 Timesheet & Workload
+  version: "0.3.1"
+  description: >-
+    DooTask「工时与资源负荷（timesheet）」插件后端接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    鉴权说明：主程序会自动为当前用户签发应用令牌并注入 `Authorization: Bearer <token>` 请求头，
+    后端据此反查当前用户真实 userid 与管理员身份。
+
+servers:
+  - url: http://timesheet:3000
+    description: 容器内部服务地址（由 0.1.0/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 身份与系统健康状态
+  - name: timer
+    description: 实时计时器
+  - name: timesheet
+    description: 我的周工时填报与提交
+  - name: approvals
+    description: 管理员周报审批中心
+  - name: reports
+    description: 成员周负荷与跨项目人天报表
+  - name: budgets
+    description: 项目预算与费率管理
+  - name: settings
+    description: 定时漏填提醒配置
+
+paths:
+  /apps/timesheet/api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查
+      tags: [identity]
+      responses:
+        "200":
+          description: 服务正常
+
+  /apps/timesheet/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、周容量与待审批数
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户信息与配置
+
+  /apps/timesheet/api/projects:
+    get:
+      operationId: list-projects
+      summary: 获取当前用户可访问的 DooTask 项目列表
+      tags: [timesheet]
+      responses:
+        "200":
+          description: 项目列表
+
+  /apps/timesheet/api/projects/{projectId}/tasks:
+    get:
+      operationId: list-project-tasks
+      summary: 获取指定 DooTask 项目下的任务列表
+      tags: [timesheet]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 任务列表
+
+  /apps/timesheet/api/timer:
+    get:
+      operationId: get-timer
+      summary: 获取当前用户运行中的计时器
+      tags: [timer]
+      responses:
+        "200":
+          description: 运行中的计时器或 null
+
+  /apps/timesheet/api/timer/start:
+    post:
+      operationId: start-timer
+      summary: 启动实时计时器
+      tags: [timer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectName, taskName]
+              properties:
+                projectId:
+                  type: integer
+                projectName:
+                  type: string
+                taskId:
+                  type: integer
+                taskName:
+                  type: string
+                note:
+                  type: string
+                billable:
+                  type: boolean
+      responses:
+        "201":
+          description: 已启动计时器
+
+  /apps/timesheet/api/timer/stop:
+    post:
+      operationId: stop-timer
+      summary: 停止计时器并自动结算写入今日工时
+      tags: [timer]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                billable:
+                  type: boolean
+      responses:
+        "200":
+          description: 结算结果与写入的工时记录
+
+  /apps/timesheet/api/timer/cancel:
+    post:
+      operationId: cancel-timer
+      summary: 取消当前计时器（不记录工时）
+      tags: [timer]
+      responses:
+        "200":
+          description: 已取消
+
+  /apps/timesheet/api/timesheet:
+    get:
+      operationId: get-timesheet
+      summary: 查询当前用户指定自然周的工时网格
+      tags: [timesheet]
+      parameters:
+        - name: week
+          in: query
+          required: false
+          description: 周内任意日期 YYYY-MM-DD（默认本周）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 周工时网格与汇总
+
+  /apps/timesheet/api/timesheet/entries:
+    put:
+      operationId: upsert-entry
+      summary: 新增或更新某天某任务的工时记录
+      tags: [timesheet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectName, taskName, workDate, hours]
+              properties:
+                weekStart:
+                  type: string
+                projectId:
+                  type: integer
+                projectName:
+                  type: string
+                taskId:
+                  type: integer
+                taskName:
+                  type: string
+                workDate:
+                  type: string
+                hours:
+                  type: number
+                billable:
+                  type: boolean
+                note:
+                  type: string
+      responses:
+        "200":
+          description: 更新后的周工时
+
+  /apps/timesheet/api/timesheet/copy-previous:
+    post:
+      operationId: copy-previous-week
+      summary: 复制上一周的项目与任务排期行结构到目标周
+      tags: [timesheet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekStart]
+              properties:
+                weekStart:
+                  type: string
+      responses:
+        "200":
+          description: 复制行数与最新周工时
+
+  /apps/timesheet/api/timesheet/submit:
+    post:
+      operationId: submit-timesheet
+      summary: 提交本周工时周报等待管理员审批
+      tags: [timesheet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                weekStart:
+                  type: string
+      responses:
+        "200":
+          description: 提交成功
+
+  /apps/timesheet/api/timesheet/withdraw:
+    post:
+      operationId: withdraw-timesheet
+      summary: 撤回待审批的周报为草稿状态
+      tags: [timesheet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                weekStart:
+                  type: string
+      responses:
+        "200":
+          description: 撤回成功
+
+  /apps/timesheet/api/timesheet/suggested-tasks:
+    get:
+      operationId: suggested-tasks
+      summary: 获取本周推荐导入的 DooTask 任务列表
+      tags: [timesheet]
+      parameters:
+        - name: week
+          in: query
+          required: false
+          description: 周内任意日期 YYYY-MM-DD（默认本周）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 按相关性排序且标注已导入状态的推荐任务列表
+
+  /apps/timesheet/api/timesheet/import-tasks:
+    post:
+      operationId: import-tasks
+      summary: 批量从 DooTask 任务一键预填周工时行
+      tags: [timesheet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekStart, items]
+              properties:
+                weekStart:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [projectName, taskTitle]
+                    properties:
+                      projectId:
+                        type: integer
+                      projectName:
+                        type: string
+                      taskId:
+                        type: integer
+                      taskTitle:
+                        type: string
+                      billable:
+                        type: boolean
+                      defaultDay:
+                        type: string
+                      defaultHours:
+                        type: number
+      responses:
+        "200":
+          description: 导入结果与最新周工时
+
+  /apps/timesheet/api/budgets:
+    get:
+      operationId: list-budgets
+      summary: 查询项目预算工时与费率概览
+      tags: [budgets]
+      responses:
+        "200":
+          description: 项目预算列表
+
+  /apps/timesheet/api/budgets/{projectId}:
+    put:
+      operationId: save-budget
+      summary: 创建或更新项目预算与费率配置（仅管理员）
+      tags: [budgets]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectName, budgetHours]
+              properties:
+                projectName:
+                  type: string
+                budgetHours:
+                  type: number
+                costRate:
+                  type: number
+                billableRate:
+                  type: number
+                alertThresholdPct:
+                  type: integer
+                ownerUserId:
+                  type: integer
+                  nullable: true
+      responses:
+        "200":
+          description: 已保存项目预算
+    delete:
+      operationId: delete-budget
+      summary: 删除项目预算配置（仅管理员）
+      tags: [budgets]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已删除
+
+  /apps/timesheet/api/approvals:
+    get:
+      operationId: list-approvals
+      summary: 查询团队周报审批列表（管理员或部门负责人）
+      tags: [approvals]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [submitted, approved, rejected, all]
+        - name: week
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          description: 管理员筛选视角：all（全部）或 mine（待我直属审批）
+          schema:
+            type: string
+            enum: [all, mine]
+      responses:
+        "200":
+          description: 周报审批列表与待审批数量
+
+  /apps/timesheet/api/approvals/{id}/approve:
+    post:
+      operationId: approve-timesheet
+      summary: 审批通过指定周报（仅管理员）
+      tags: [approvals]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 审批通过
+
+  /apps/timesheet/api/approvals/{id}/reject:
+    post:
+      operationId: reject-timesheet
+      summary: 驳回指定周报并说明原因（仅管理员）
+      tags: [approvals]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: 已驳回
+
+  /apps/timesheet/api/approvals/{id}/unlock:
+    post:
+      operationId: unlock-timesheet
+      summary: 将周报解锁退回草稿状态（仅管理员）
+      tags: [approvals]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已解锁
+
+  /apps/timesheet/api/reports/workload:
+    get:
+      operationId: workload-report
+      summary: 查询成员周资源负荷看板
+      tags: [reports]
+      parameters:
+        - name: week
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成员周负荷数据与汇总
+
+  /apps/timesheet/api/reports/projects:
+    get:
+      operationId: projects-report
+      summary: 查询跨项目工时与人天统计报表
+      tags: [reports]
+      parameters:
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum: [week, month, 30d, custom]
+        - name: start
+          in: query
+          schema:
+            type: string
+        - name: end
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 跨项目统计报表
+
+  /apps/timesheet/api/downloads/sign:
+    post:
+      operationId: sign-export-download
+      summary: 签发 60 秒一次性报表导出短链（默认 .xlsx，兼容 format=csv）
+      description: >-
+        默认生成服务端原生 Excel（.xlsx）工作簿，包含「工时明细」与「项目与成员汇总」两个工作表并自动适配列宽；
+        传 format=csv（请求体或查询参数 ?format=csv）可兼容导出 UTF-8 BOM CSV。
+      tags: [reports]
+      parameters:
+        - name: format
+          in: query
+          required: false
+          description: 导出格式：xlsx（默认）或 csv
+          schema:
+            type: string
+            enum: [xlsx, csv]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [timesheet, workload, projects]
+                format:
+                  type: string
+                  enum: [xlsx, csv]
+                  default: xlsx
+                week:
+                  type: string
+                range:
+                  type: string
+                  enum: [week, month, 30d, custom]
+                start:
+                  type: string
+                end:
+                  type: string
+      responses:
+        "200":
+          description: 返回一次性短链 downloadUrl 与文件名（.xlsx 或 .csv）
+
+  /apps/timesheet/api/settings/reminder:
+    get:
+      operationId: get-reminder-settings
+      summary: 获取定时漏填提醒配置（仅管理员）
+      tags: [settings]
+      responses:
+        "200":
+          description: 提醒配置
+    put:
+      operationId: save-reminder-settings
+      summary: 更新定时漏填提醒配置（仅管理员）
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled, dayOfWeek, time, minHours]
+              properties:
+                enabled:
+                  type: boolean
+                dayOfWeek:
+                  type: integer
+                time:
+                  type: string
+                minHours:
+                  type: number
+      responses:
+        "200":
+          description: 已保存配置
+
+  /apps/timesheet/api/calendar:
+    get:
+      operationId: list-calendar
+      summary: 查询工作日历节假日与调休配置
+      tags: [settings]
+      parameters:
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 日历覆盖项列表
+    put:
+      operationId: save-calendar-override
+      summary: 新增或更新单日节假日/调休配置（仅管理员）
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, kind]
+              properties:
+                date:
+                  type: string
+                kind:
+                  type: string
+                  enum: [holiday, workday]
+                name:
+                  type: string
+                hours:
+                  type: number
+      responses:
+        "200":
+          description: 已保存日历配置
+
+  /apps/timesheet/api/calendar/{date}:
+    delete:
+      operationId: delete-calendar-override
+      summary: 删除单日节假日/调休配置（仅管理员）
+      tags: [settings]
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已删除
+
+  /apps/timesheet/api/calendar/preset:
+    post:
+      operationId: import-preset-calendar
+      summary: 幂等导入 2026 年常见法定节假日与调休示例（仅管理员）
+      tags: [settings]
+      responses:
+        "200":
+          description: 导入结果与 2026 日历列表

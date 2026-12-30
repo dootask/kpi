@@ -1,0 +1,175 @@
+package routes
+
+import (
+	"dootask-kpi-server/handlers"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+// 设置所有路由
+func SetupRoutes(r *gin.RouterGroup) {
+
+	// 健康检查（公开）
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "OK",
+			"message": "KPI系统后端服务正常运行",
+		})
+	})
+
+	// 文件下载（公开）
+	downloadRoutes := r.Group("/download")
+	{
+		downloadRoutes.GET("/exports/:randomKey", handlers.DownloadFile)
+		downloadRoutes.GET("/backups/:randomKey", handlers.DownloadBackup)
+	}
+
+	// SSE事件流（所有认证用户）
+	sseRoutes := r.Group("/events")
+	{
+		sseRoutes.GET("/stream", handlers.SSEHandler)                              // SSE事件流，应用令牌放在URL参数token里
+		sseRoutes.GET("/status", handlers.AuthMiddleware(), handlers.GetSSEStatus) // 获取连接状态，所有认证用户
+	}
+
+	// 需要认证的路由
+	protected := r.Group("/")
+	protected.Use(handlers.AuthMiddleware())
+	{
+		// 当前用户信息
+		protected.GET("/me", handlers.GetCurrentUser)
+
+		// 部门：转给前端用（人和部门都在 DooTask）
+		protected.GET("/departments", handlers.GetDepartments)
+		protected.GET("/departments/:id/members", handlers.GetDepartmentMembers)
+		protected.GET("/users", handlers.GetUsers)
+
+		// 老版本数据迁移（仅HR）
+		migrationRoutes := protected.Group("/migration", handlers.RoleMiddleware("hr"))
+		{
+			migrationRoutes.GET("", handlers.GetMigration)
+			migrationRoutes.PUT("/employees/:id", handlers.UpdateMigrationEmployee)
+			migrationRoutes.PUT("/departments/:id", handlers.UpdateMigrationDepartment)
+			migrationRoutes.POST("/run", handlers.RunMigration)
+		}
+
+		// KPI模板管理（HR和管理员）
+		templateRoutes := protected.Group("/templates")
+		{
+			templateRoutes.GET("", handlers.GetTemplates)
+			templateRoutes.POST("", handlers.RoleMiddleware("hr", "manager"), handlers.CreateTemplate)
+			templateRoutes.GET("/:id", handlers.GetTemplate)
+			templateRoutes.PUT("/:id", handlers.RoleMiddleware("hr", "manager"), handlers.UpdateTemplate)
+			templateRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteTemplate)
+			templateRoutes.GET("/:id/items", handlers.GetTemplateItems)
+		}
+
+		// 绩效规则管理（仅HR）
+		performanceRuleRoutes := protected.Group("/performance-rules")
+		{
+			performanceRuleRoutes.GET("", handlers.RoleMiddleware("hr"), handlers.GetPerformanceRule)
+			performanceRuleRoutes.PUT("", handlers.RoleMiddleware("hr"), handlers.UpdatePerformanceRule)
+		}
+
+		// KPI考核项目管理（HR和管理员）
+		itemRoutes := protected.Group("/items")
+		{
+			itemRoutes.POST("", handlers.RoleMiddleware("hr", "manager"), handlers.CreateItem)
+			itemRoutes.GET("/:id", handlers.GetItem)
+			itemRoutes.PUT("/:id", handlers.RoleMiddleware("hr", "manager"), handlers.UpdateItem)
+			itemRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteItem)
+		}
+
+		// KPI评估管理
+		evaluationRoutes := protected.Group("/evaluations")
+		{
+			evaluationRoutes.GET("", handlers.GetEvaluations)
+			evaluationRoutes.POST("", handlers.RoleMiddleware("hr", "manager"), handlers.CreateEvaluation)
+			evaluationRoutes.GET("/:id", handlers.GetEvaluation)
+			evaluationRoutes.PUT("/:id", handlers.UpdateEvaluation)
+			evaluationRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteEvaluation)
+			evaluationRoutes.PUT("/:id/evaluator", handlers.RoleMiddleware("hr"), handlers.UpdateEvaluationEvaluator)
+			evaluationRoutes.GET("/:id/evaluator-candidates", handlers.RoleMiddleware("hr"), handlers.GetEvaluatorCandidates)
+			evaluationRoutes.GET("/employee/:employeeId", handlers.GetEmployeeEvaluations)
+			evaluationRoutes.GET("/pending/:employeeId", handlers.GetPendingEvaluations)
+			evaluationRoutes.GET("/pending/count", handlers.GetPendingCountEvaluations)
+
+			// 评论管理（所有认证用户）
+			evaluationRoutes.GET("/:id/comments", handlers.GetEvaluationComments)
+			evaluationRoutes.POST("/:id/comments", handlers.CreateEvaluationComment)
+			evaluationRoutes.PUT("/:id/comments/:comment_id", handlers.UpdateEvaluationComment)
+			evaluationRoutes.DELETE("/:id/comments/:comment_id", handlers.DeleteEvaluationComment)
+
+			// 邀请评分管理（HR发起邀请）
+			evaluationRoutes.POST("/:id/invitations", handlers.RoleMiddleware("hr"), handlers.CreateInvitation)
+			// 获取邀请列表：HR可以查看所有，被评估员工和被邀请人可以查看相关邀请（权限检查在函数内部）
+			evaluationRoutes.GET("/:id/invitations", handlers.GetEvaluationInvitations)
+
+			// 异议处理
+			evaluationRoutes.POST("/:id/objection", handlers.SubmitObjection)                                      // 员工提交异议
+			evaluationRoutes.PUT("/:id/objection/handle", handlers.RoleMiddleware("hr"), handlers.HandleObjection) // HR处理异议
+		}
+
+		// 邀请评分管理
+		invitationRoutes := protected.Group("/invitations")
+		{
+			invitationRoutes.GET("/my", handlers.GetMyInvitations)                                            // 获取我的邀请列表
+			invitationRoutes.GET("/sent", handlers.GetMySentInvitations)                                      // 获取我发出的邀请列表
+			invitationRoutes.GET("/:id", handlers.GetInvitationDetails)                                       // 获取邀请详情
+			invitationRoutes.PUT("/:id/accept", handlers.AcceptInvitation)                                    // 接受邀请
+			invitationRoutes.PUT("/:id/decline", handlers.DeclineInvitation)                                  // 拒绝邀请
+			invitationRoutes.PUT("/:id/complete", handlers.CompleteInvitation)                                // 完成邀请评分
+			invitationRoutes.GET("/:id/scores", handlers.GetInvitationScores)                                 // 获取邀请评分
+			invitationRoutes.PUT("/:id/cancel", handlers.RoleMiddleware("hr"), handlers.CancelInvitation)     // 撤销邀请
+			invitationRoutes.PUT("/:id/reinvite", handlers.RoleMiddleware("hr"), handlers.ReinviteInvitation) // 重新邀请
+			invitationRoutes.DELETE("/:id", handlers.RoleMiddleware("hr"), handlers.DeleteInvitation)         // 删除邀请
+			invitationRoutes.GET("/pending/count", handlers.GetPendingCountInvitations)                       // 获取待确认邀请数量
+		}
+
+		// 邀请评分记录管理
+		invitedScoreRoutes := protected.Group("/invited-scores")
+		{
+			invitedScoreRoutes.PUT("/:id", handlers.UpdateInvitedScore) // 更新邀请评分
+		}
+
+		// KPI评分管理（所有认证用户）
+		scoreRoutes := protected.Group("/scores")
+		{
+			scoreRoutes.GET("/evaluation/:evaluationId", handlers.GetEvaluationScores)
+			scoreRoutes.PUT("/:id/self", handlers.UpdateSelfScore)
+			scoreRoutes.PUT("/:id/manager", handlers.UpdateManagerScore) // 只有这份考核的评分人能评，检查在函数内部
+			scoreRoutes.PUT("/:id/hr", handlers.RoleMiddleware("hr"), handlers.UpdateHRScore)
+			scoreRoutes.PUT("/:id/final", handlers.RoleMiddleware("hr"), handlers.UpdateFinalScore)
+		}
+
+		// 统计分析（所有认证用户）
+		statsRoutes := protected.Group("/statistics")
+		{
+			statsRoutes.GET("/dashboard", handlers.GetDashboardStats)
+			statsRoutes.GET("/department/:id", handlers.GetDepartmentStats)
+			statsRoutes.GET("/employee/:id", handlers.GetEmployeeStats)
+			statsRoutes.GET("/trends", handlers.GetTrends)
+			statsRoutes.GET("/data", handlers.GetStatisticsData)
+		}
+
+		// 导出功能（管理员和HR）
+		exportRoutes := protected.Group("/export")
+		exportRoutes.Use(handlers.RoleMiddleware("hr", "manager"))
+		{
+			exportRoutes.GET("/evaluation/:id", handlers.ExportEvaluationToExcel)
+			exportRoutes.GET("/department/:id", handlers.ExportDepartmentToExcel)
+			exportRoutes.GET("/period/:period", handlers.ExportPeriodToExcel)
+		}
+
+		// 备份管理（仅HR）
+		backupRoutes := protected.Group("/backup")
+		backupRoutes.Use(handlers.RoleMiddleware("hr"))
+		{
+			backupRoutes.POST("", handlers.CreateBackup)
+			backupRoutes.GET("", handlers.GetBackupHistory)
+			backupRoutes.GET("/download/:filename", handlers.GenerateBackupDownloadURL)
+			backupRoutes.POST("/restore/:filename", handlers.RestoreBackup)
+			backupRoutes.DELETE("/:filename", handlers.DeleteBackup)
+		}
+	}
+}

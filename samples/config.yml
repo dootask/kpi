@@ -1,0 +1,22 @@
+name:
+  en: Sample Management
+  zh: 样品管理
+description:
+  en: End-to-end sample lifecycle workbench connecting sampling requests, immutable technical spec revisions, build receipts with unique physical unit codes, exclusive custody claims, logistics-vs-confirmation separation, single-use public confirmation links, golden sample sealing with dual-approval unseal, internal loans, and room inventory conservation.
+  zh: 面向外贸业务员、电商选品、研发打样工程师、样品间保管人与审批人的全周期样品管理工作台，贯通打样需求、不可变技术修订版、制样收样与逐件唯一实物码、寄样与借样独占锁、物流妥投与客户技术确认分离、一次性加密客户确认外链、金样封存与双人解封审批及样品间守恒盘点。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/samples
+tags:
+  - 样品管理
+  - 打样跟单
+  - 寄样确认
+  - 封样金样
+  - 样品间借还
+  - sample-management
+  - golden-sample
+  - prototype-tracking
+  - custody-control
+categories:
+  - productivity
+  - operations

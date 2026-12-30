@@ -1,0 +1,100 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+fields:
+  - name: ESIGN_ORG_NAME
+    label:
+      en: Organization Name on Audit Certificates
+      zh: 审计证书组织名称
+    description:
+      en: Displayed on generated SHA-256 audit certificates and verification manifests.
+      zh: 显示于生成的 SHA-256 审计证书与防篡改清单中
+    type: text
+    default: "Workspace Organization"
+  - name: ESIGN_MAX_UPLOAD_MB
+    label:
+      en: Max PDF Upload Size (MB)
+      zh: 单份 PDF 上传大小上限 (MB)
+    description:
+      en: Maximum size per uploaded PDF template or contract document.
+      zh: 单份 PDF 模板或合同文档允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: 10 MB
+          zh: 10 MB
+        value: "10"
+      - label:
+          en: 20 MB (Recommended)
+          zh: 20 MB（推荐）
+        value: "20"
+      - label:
+          en: 50 MB
+          zh: 50 MB
+        value: "50"
+    default: "20"
+  - name: ESIGN_ADMIN_USER_IDS
+    label:
+      en: E-Sign Administrators
+      zh: 电子签约管理员
+    placeholder:
+      en: Select users who can manage organization signing keys, seals, and roles
+      zh: 选择可管理组织签名密钥、印章与角色的成员
+    description:
+      en: Leave empty to allow system administrators to manage E-Sign settings. Restart after changing.
+      zh: 留空时默认系统管理员可管理电子签约配置；修改后需重启应用生效
+    type: user_select
+  - name: ESIGN_KEY_ENABLED
+    label:
+      en: Organization Ed25519 Signing Key
+      zh: 组织 Ed25519 签名密钥
+    description:
+      en: Enable automatic organization Ed25519 key initialization for tamper-evident synthesis. If disabled, envelope completion will be rejected until a key is enabled.
+      zh: 启用后自动初始化组织 Ed25519 签名密钥用于完结合成；若关闭，完结合成将严格拒绝直至重新启用
+    type: select
+    options:
+      - label:
+          en: Enabled (Recommended)
+          zh: 启用（推荐）
+        value: "true"
+      - label:
+          en: Disabled (Require manual activation)
+          zh: 关闭（需手动启用）
+        value: "false"
+    default: "true"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: E-Sign
+      zh: 电子签约
+    url: "apps/esign/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: esign
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: esign
+    name:
+      en: E-Sign
+      zh: 电子签约
+    endpoint: apps/esign/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 60

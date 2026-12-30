@@ -1,0 +1,66 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/search
+  - users/department/lists
+  - dialog/lists
+  - dialog/search
+  - dialog/open/user
+  - dialog/msg/sendtext
+
+fields:
+  - name: POLLS_ADMIN_USER_IDS
+    label:
+      en: Poll Administrators
+      zh: 投票管理员
+    placeholder:
+      en: Select users who can manage all polls and schedules
+      zh: 选择可管理全部投票与约时活动的成员
+    description:
+      en: Leave empty to let system administrators manage all polls. Restart the app after changing.
+      zh: 留空时默认系统管理员具备全局管理权限；修改后需重启应用生效
+    type: user_select
+  - name: POLLS_SKIP_SEED
+    label:
+      en: Sample Polls Data
+      zh: 预置演示投票与约时数据
+    description:
+      en: Only takes effect on first startup when no polls exist.
+      zh: 仅在首次启动且尚无投票数据时生效
+    type: select
+    options:
+      - label:
+          en: Create 3 demo polls (Schedule matrix, Borda ranked poll, Anonymous multi-choice)
+          zh: 创建 3 个示范投票（多日期会议约时矩阵、Borda 排序投票、匿名多选投票）
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Polls
+      zh: 投票约时
+    url: "apps/polls/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: polls
+  port: 3000
+
+knowledge_base: ./ai-kb

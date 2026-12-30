@@ -1,0 +1,3 @@
+image: dootask/client-hub
+context: src
+dockerfile: src/Dockerfile

@@ -1,0 +1,86 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - dialog/open/user
+  - dialog/msg/sendtext
+
+fields:
+  - name: CASHBOOK_SUPERVISOR_USER_IDS
+    label:
+      en: Cash Supervisors & Admins
+      zh: 现金主管与管理员
+    placeholder:
+      en: Select supervisors who can configure locations, request recounts, view all shifts, and manage settings
+      zh: 选择具备钱箱配置、退回复点、查看全店班次及系统设置权限的现金主管
+    description:
+      en: Leave empty to allow system administrators supervisor access. Takes effect after app restart.
+      zh: 留空时默认系统管理员具备主管权限；修改后需重启应用生效
+    type: user_select
+  - name: CASHBOOK_CASHIER_USER_IDS
+    label:
+      en: Cashiers & Petty Cash Custodians
+      zh: 收银员与备用金保管人
+    placeholder:
+      en: Select cashiers who open shifts, post cash entries, perform blind counts, and hand off cash
+      zh: 选择负责开班、记录现金收付、执行券别盲盘与交接签收的收银员和保管人
+    description:
+      en: Cashiers cannot view book balances before sealing the first blind count round of an active shift.
+      zh: 收银角色在首轮盲盘封存前不可查看账面余额，确保实盘真实独立
+    type: user_select
+  - name: CASHBOOK_REVIEWER_USER_IDS
+    label:
+      en: Independent Reviewers
+      zh: 独立复核人
+    placeholder:
+      en: Select independent reviewers for reversal approval, variance adjustment approval, and transit loss review
+      zh: 选择负责错账反向审批、盘盈盘亏调整复核与在途损失批准的独立复核人
+    description:
+      en: Independent reviewers cannot approve requests they submitted themselves.
+      zh: 独立复核人不可自提自批，保障现金差异与错账冲正的职责分离
+    type: user_select
+  - name: CASHBOOK_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: "Create demo data (Shiguang Convenience Suzhou Store 1, Till SZ01-A, Shift 2027-02-01)"
+          zh: "创建演示数据（拾光便利·苏州一店，钱箱 SZ01-A，营业日 2027-02-01）"
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Cashbook
+      zh: 现金盘点
+    url: "apps/cashbook/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: cashbook
+  port: 3000
+
+knowledge_base: ./ai-kb

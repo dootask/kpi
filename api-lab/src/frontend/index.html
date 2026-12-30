@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>接口调试 · API Lab</title>
+    <style>
+      html,body{min-height:100%;margin:0}
+      html:not(.al-embed){background:#F2F3F5}
+      html.dark:not(.al-embed){background:#0F0F11}
+      html.al-embed,html.al-embed body{background:transparent!important;background-color:transparent!important}
+      html.al-embed .al-boot-sk{display:none}
+      .al-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);min-height:100vh;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .al-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .al-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .al-sk-row{display:flex;align-items:center;gap:10px}
+      .al-sk-bar{border-radius:8px;background:var(--sk-pill);animation:al-sk-p 1.4s ease-in-out infinite}
+      .al-sk-body{flex:1;display:grid;grid-template-columns:1fr;gap:12px}
+      .al-sk-card{min-height:240px;border-radius:16px;background:var(--sk-card);padding:16px;display:flex;flex-direction:column;gap:12px}
+      .al-sk-line{height:38px;border-radius:10px;background:var(--sk-pill);animation:al-sk-p 1.4s ease-in-out infinite}
+      .al-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .al-boot-sk{padding:12px 24px 20px;gap:16px}
+        .al-sk-body{grid-template-columns:280px 1fr}
+        .al-sk-tabbar{display:block;width:280px;height:30px;border-radius:12px;background:var(--sk-pill)}
+      }
+      @keyframes al-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.al-sk-bar,.al-sk-line{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (sp.get('embed') === '1') {
+            root.classList.add('al-embed');
+          }
+          var qp = sp.get('theme');
+          var mode = qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="al-boot-sk" aria-hidden="true">
+        <div class="al-sk-hd">
+          <div class="al-sk-row">
+            <div class="al-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="al-sk-bar" style="width:96px;height:16px"></div>
+            <div class="al-sk-tabbar"></div>
+          </div>
+          <div class="al-sk-bar" style="width:110px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="al-sk-body">
+          <div class="al-sk-card">
+            <div class="al-sk-line"></div>
+            <div class="al-sk-line"></div>
+            <div class="al-sk-line"></div>
+          </div>
+          <div class="al-sk-card">
+            <div class="al-sk-line"></div>
+            <div class="al-sk-line" style="height:120px"></div>
+            <div class="al-sk-line" style="height:120px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

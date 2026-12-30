@@ -1,0 +1,103 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: LEGALCASE_ADMIN_USER_IDS
+    label:
+      en: Legal Administrators
+      zh: 法务系统管理员
+    placeholder:
+      en: Select administrators who manage legal settings, privilege export, role bindings, and audit
+      zh: 选择具备系统配置、特权导出授权、角色管理与审计权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: LEGALCASE_HEAD_USER_IDS
+    label:
+      en: Legal Heads
+      zh: 法务负责人
+    placeholder:
+      en: Select legal heads who open matters, assign counsel, approve legal documents, and close cases
+      zh: 选择负责案件立项、分派负责人、批准法律文书及审批结案归档的法务负责人
+    type: user_select
+  - name: LEGALCASE_COMPLIANCE_USER_IDS
+    label:
+      en: Compliance Reviewers
+      zh: 合规审查官
+    placeholder:
+      en: Select compliance officers who clear, waive, or block conflict-of-interest holds
+      zh: 选择负责处理利益冲突命中、审查解冻或阻断立项的合规审查官
+    type: user_select
+  - name: LEGALCASE_AUDITOR_USER_IDS
+    label:
+      en: Read-Only Auditors
+      zh: 独立审计员
+    placeholder:
+      en: Select read-only auditors who inspect redacted audit timelines and case compliance metrics
+      zh: 选择具备脱敏审计流水与合规报表只读查阅权限的独立审计员
+    type: user_select
+  - name: LEGALCASE_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample cases (LC-2026-0088 labor dispute, conflict hold, pending close, closed archive)
+          zh: 预置典型演示案件（LC-2026-0088 华南劳动争议、利益冲突冻结、缺判决待结案与已归档案件）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Legal Case
+      zh: 案件管理
+    url: "apps/legalcase/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: legalcase
+    name:
+      en: Legal Case
+      zh: 案件管理
+    endpoint: apps/legalcase/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100
+
+openapi:
+  file: ./openapi.yaml
+  service: legalcase
+  port: 3000
+
+knowledge_base: ./ai-kb

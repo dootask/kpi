@@ -1,0 +1,20 @@
+name:
+  en: Quality Management (QMS)
+  zh: 质量闭环
+description:
+  en: End-to-end quality nonconformance, containment, 5-Why root cause analysis, CAPA dependency tracking, effectiveness verification, and SLA escalation workbench.
+  zh: 全流程质量问题闭环工作台，覆盖不合格登记、批次遏制隔离、5 Why/鱼骨根因证据、CAPA 前置依赖追踪、抽样效果验证、SLA 超期升级与审计包导出。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/qms
+tags:
+  - 质量闭环
+  - CAPA
+  - 不合格品
+  - 5Why根因
+  - 制造质量
+  - qms
+  - quality
+categories:
+  - manufacturing
+  - business

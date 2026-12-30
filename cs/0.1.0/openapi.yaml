@@ -1,0 +1,765 @@
+openapi: 3.1.0
+info:
+  title: Customer Success & Renewal Health API
+  version: 0.1.0
+  description: >
+    Post-sale customer success, adoption milestones, versioned health scorecards
+    with coverage and freshness transparency, deduplicated risk signal episodes,
+    recovery playbooks, renewal cycle workbench, multi-currency portfolio metrics,
+    CSV import preview/commit, and append-only audit logs. Explicit filter queries
+    only; does not implement workspace global search protocol.
+servers:
+  - url: /apps/cs/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+        field_errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        "200":
+          description: Service status and version
+  /me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user context and CS permissions
+      responses:
+        "200":
+          description: User roles, sensitive column visibility, and capabilities
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get CS portfolio overview dashboard
+      responses:
+        "200":
+          description: Portfolio health distribution, active risk signals, overdue milestones, upcoming renewals, and currency metrics
+  /customers:
+    get:
+      operationId: listCsCustomers
+      summary: List post-sale customers with CSM, segment, health band, and renewal filters
+      parameters:
+        - name: csm_id
+          in: query
+          schema: { type: integer }
+        - name: segment
+          in: query
+          schema: { type: string, enum: [enterprise, growth, smb] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, onboarding, adopting, live, at_risk, paused, churned, merged] }
+        - name: health_band
+          in: query
+          schema: { type: string, enum: [green, yellow, red, unknown] }
+        - name: renewal_before
+          in: query
+          schema: { type: string, format: date }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, maximum: 100 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated customer list with current health summary and renewal due date
+    post:
+      operationId: createCsCustomerDraft
+      summary: Create a post-sale customer draft with verified service source reference
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, source, external_key]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                source: { type: string }
+                external_key: { type: string }
+                segment: { type: string, enum: [enterprise, growth, smb], default: growth }
+                csm_id: { type: integer }
+                csm_name: { type: string }
+                backup_csm_id: { type: integer }
+                backup_csm_name: { type: string }
+                success_goal: { type: string }
+                product_key: { type: string }
+                start_on: { type: string, format: date }
+                end_on: { type: string, format: date }
+                contract_ref: { type: string }
+                currency: { type: string, default: CNY }
+                reference_amount_minor: { type: integer }
+      responses:
+        "201":
+          description: Created customer draft
+  /customers/{id}:
+    get:
+      operationId: getCsCustomer
+      summary: Get customer detail with column-level sensitive contact and reference amount masking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Customer detail, service instances, contacts, plans, touchpoints, signals, renewals, and health snapshots
+        "404":
+          description: Customer not found or unauthorized
+  /customers/{id}/activate:
+    post:
+      operationId: activateCsCustomer
+      summary: Activate a customer draft after validating CSM assignment and service instance completeness
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+                csm_id: { type: integer }
+                csm_name: { type: string }
+      responses:
+        "200":
+          description: Activated customer record
+  /customers/{id}/handoff:
+    post:
+      operationId: handoffCsCustomer
+      summary: Preview or execute CSM handoff with pending plans, actions, and renewals while preserving historical owner snapshots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_csm_id, to_csm_name]
+              properties:
+                to_csm_id: { type: integer }
+                to_csm_name: { type: string }
+                reason: { type: string }
+                preview: { type: boolean, default: false }
+                expected_version: { type: integer }
+      responses:
+        "200":
+          description: Handoff preview summary or completed handoff record
+  /customers/{id}/merge:
+    post:
+      operationId: mergeCsCustomers
+      summary: Merge source customer into target customer while preventing cycles and retaining aliases and service instances
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_customer_id]
+              properties:
+                target_customer_id: { type: string }
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        "200":
+          description: Merged target customer and alias record
+  /customers/{id}/contacts:
+    post:
+      operationId: createCsContact
+      summary: Add customer contact with visibility level
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, role]
+              properties:
+                name: { type: string }
+                role: { type: string }
+                phone: { type: string }
+                email: { type: string }
+                is_key: { type: boolean, default: false }
+                visibility: { type: string, enum: [restricted, team], default: restricted }
+      responses:
+        "201":
+          description: Created contact (masked if caller lacks sensitive visibility)
+  /customers/{id}/plans:
+    post:
+      operationId: createSuccessPlanDraft
+      summary: Create a success plan draft with milestones from template or custom items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [goal]
+              properties:
+                template_version: { type: string, default: onboarding-v1 }
+                goal: { type: string }
+                milestones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key: { type: string }
+                      title: { type: string }
+                      baseline: { type: string }
+                      target: { type: string }
+                      due_on: { type: string, format: date }
+                      internal_owner_id: { type: integer }
+                      internal_owner_name: { type: string }
+                      customer_owner_name: { type: string }
+      responses:
+        "201":
+          description: Created success plan draft with milestones
+  /success-plans:
+    get:
+      operationId: listSuccessPlans
+      summary: List success plans and milestones with status and customer filters
+      parameters:
+        - name: customer_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Success plans with nested milestones
+  /success-plans/{id}/activate:
+    post:
+      operationId: activateSuccessPlan
+      summary: Activate a draft success plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Activated success plan
+  /milestones/{id}/submit:
+    post:
+      operationId: submitSuccessMilestone
+      summary: Submit milestone outcome, verifiable evidence, and variance notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                evidence_ref: { type: string }
+                outcome_summary: { type: string }
+                variance_note: { type: string }
+                linked_task_id: { type: string }
+      responses:
+        "200":
+          description: Submitted milestone awaiting independent review
+  /milestones/{id}/verify:
+    post:
+      operationId: verifySuccessMilestone
+      summary: Independently verify or return a submitted milestone (submitter cannot self-verify; evidence required to approve)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, return] }
+                comment: { type: string }
+      responses:
+        "200":
+          description: Verified or returned milestone
+  /milestones/{id}/extensions:
+    post:
+      operationId: extendSuccessMilestone
+      summary: Extend a milestone due date while preserving the original due date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_due_on, reason]
+              properties:
+                new_due_on: { type: string, format: date }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Extended milestone with original_due_on preserved
+  /customers/{id}/touchpoints:
+    post:
+      operationId: recordCsTouchpoint
+      summary: Record customer touchpoint summary and optional follow-up action
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, summary]
+              properties:
+                kind: { type: string, enum: [meeting, call, qbr, escalation, note] }
+                occurred_at: { type: string }
+                summary: { type: string }
+                next_on: { type: string, format: date }
+                action_title: { type: string }
+                action_owner_id: { type: integer }
+                action_owner_name: { type: string }
+      responses:
+        "201":
+          description: Recorded touchpoint
+  /scorecards:
+    get:
+      operationId: listHealthScorecards
+      summary: List versioned health scorecards
+      responses:
+        "200":
+          description: Scorecard versions with weights, thresholds, freshness windows, and min coverage
+    post:
+      operationId: createHealthScorecardDraft
+      summary: Create a versioned health scorecard draft (weights must sum to 100%)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [segment, weights]
+              properties:
+                segment: { type: string }
+                title: { type: string }
+                weights:
+                  type: object
+                  properties:
+                    activity: { type: integer }
+                    adoption: { type: integer }
+                    support: { type: integer }
+                    feedback: { type: integer }
+                green_min: { type: integer, default: 80 }
+                yellow_min: { type: integer, default: 60 }
+                min_coverage_pct: { type: integer, default: 80 }
+                freshness_days:
+                  type: object
+                  properties:
+                    activity: { type: integer }
+                    adoption: { type: integer }
+                    support: { type: integer }
+                    feedback: { type: integer }
+      responses:
+        "201":
+          description: Created scorecard draft
+  /scorecards/{id}/publish:
+    post:
+      operationId: publishHealthScorecard
+      summary: Publish and freeze a scorecard version (does not retroactively overwrite historical snapshots)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Published scorecard version
+  /metric-observations:
+    post:
+      operationId: recordCsMetrics
+      summary: Record metric observation with source key, period, unit, revision number, and automatic signal evaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_id, metric_key, period, value_scaled, source_key]
+              properties:
+                service_id: { type: string }
+                metric_key: { type: string, enum: [activity, adoption, support, feedback] }
+                period: { type: string }
+                value_scaled: { type: number }
+                source_key: { type: string }
+                quality: { type: string, enum: [verified, manual, imported, stale], default: verified }
+                observed_at: { type: string }
+                note: { type: string }
+      responses:
+        "201":
+          description: Recorded metric observation revision and updated snapshot/signal evaluation
+  /service-instances/{id}/health-preview:
+    post:
+      operationId: previewCustomerHealth
+      summary: Calculate explainable health score preview with coverage, freshness expiry, estimation flag, and optional snapshot commit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                as_of: { type: string }
+                scorecard_version_id: { type: string }
+                commit_snapshot: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Health calculation breakdown including coverage, missing/stale metrics, estimated marker, and band
+  /customers/{id}/health-history:
+    get:
+      operationId: getCustomerHealthHistory
+      summary: Get immutable historical health snapshots for a customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Ordered list of historical health snapshots with scorecard version and coverage
+  /signals:
+    get:
+      operationId: listCsSignals
+      summary: List deduplicated risk signals (low activity, missing data, renewal blocker)
+      parameters:
+        - name: state
+          in: query
+          schema: { type: string, enum: [open, acknowledged, resolved] }
+        - name: customer_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Risk signal list with episode number, state, and linked playbooks
+  /signals/{id}/acknowledge:
+    post:
+      operationId: acknowledgeCsSignal
+      summary: Acknowledge an active risk signal with next action (acknowledging does not resolve the risk)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [next_action]
+              properties:
+                next_action: { type: string }
+                next_on: { type: string, format: date }
+      responses:
+        "200":
+          description: Acknowledged risk signal (still active risk)
+  /signals/{id}/playbooks:
+    post:
+      operationId: startCsRecoveryPlaybook
+      summary: Launch a human-confirmed recovery playbook for a risk signal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, reason, next_contact_on]
+              properties:
+                title: { type: string }
+                reason: { type: string }
+                owner_id: { type: integer }
+                owner_name: { type: string }
+                next_contact_on: { type: string, format: date }
+                escalation_path: { type: string }
+      responses:
+        "201":
+          description: Created recovery playbook
+  /renewals:
+    get:
+      operationId: listCsRenewals
+      summary: List renewal cycles with status, intent, due date, and reference amount
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [upcoming, engaging, pending_confirmation, renewed, churned, deferred] }
+        - name: customer_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Renewal cycles and follow-up history
+    post:
+      operationId: createCsRenewalCycle
+      summary: Create a unique renewal cycle for a service instance
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_id, cycle_key, due_on]
+              properties:
+                service_id: { type: string }
+                cycle_key: { type: string }
+                due_on: { type: string, format: date }
+                owner_id: { type: integer }
+                owner_name: { type: string }
+      responses:
+        "201":
+          description: Created renewal cycle
+  /renewals/{id}/followups:
+    post:
+      operationId: recordRenewalFollowup
+      summary: Record renewal intent, blocker, competitor/contraction reason, and next follow-up date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [intent, summary]
+              properties:
+                intent: { type: string, enum: [positive, neutral, at_risk, expansion, contraction, unknown] }
+                blocker: { type: string }
+                summary: { type: string }
+                next_on: { type: string, format: date }
+      responses:
+        "201":
+          description: Recorded renewal follow-up event
+  /renewals/{id}/outcome:
+    post:
+      operationId: confirmRenewalOutcome
+      summary: Confirm renewal outcome (renewed requires formal source ref or independent dual-person confirmation; deferred requires revisit_on)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome: { type: string, enum: [renewed, churned, deferred] }
+                source_ref: { type: string }
+                confirmation_mode: { type: string, enum: [formal_source, dual_person], default: formal_source }
+                secondary_confirmer_id: { type: integer }
+                secondary_confirmer_name: { type: string }
+                reason: { type: string }
+                revisit_on: { type: string, format: date }
+                next_cycle_due_on: { type: string, format: date }
+      responses:
+        "200":
+          description: Updated renewal cycle and generated next cycle (when renewed)
+  /cs-metrics:
+    get:
+      operationId: getCsPortfolioMetrics
+      summary: Get portfolio metrics strictly partitioned by currency and explicit renewal denominators
+      responses:
+        "200":
+          description: Currency-separated reference amounts, health band counts, renewal rates by cycle count and verified amount
+  /imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview CSV import for customers or metric observations with row-level validation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, csv_text]
+              properties:
+                kind: { type: string, enum: [customers, metrics] }
+                csv_text: { type: string }
+      responses:
+        "200":
+          description: Import run preview with valid count, error count, and row errors
+  /imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Commit a validated CSV import preview batch idempotently
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Committed import summary
+  /imports/{id}:
+    get:
+      operationId: getImport
+      summary: Get CSV import run status and row results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Import run record
+  /audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List append-only audit events (manager/admin only)
+      parameters:
+        - name: entity_type
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, maximum: 100 }
+      responses:
+        "200":
+          description: Append-only audit events
+  /settings:
+    get:
+      operationId: getSettings
+      summary: Get CS workspace configuration (admin/manager)
+      responses:
+        "200":
+          description: Current settings and reminder thresholds
+    put:
+      operationId: updateSettings
+      summary: Update CS workspace settings (admin/manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                renewal_reminder_days:
+                  type: array
+                  items: { type: integer }
+                low_activity_threshold: { type: integer }
+                low_activity_consecutive_periods: { type: integer }
+      responses:
+        "200":
+          description: Updated settings
+  /drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced draft record (whitelisted kinds only)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [customer, plan, scorecard] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Deleted draft confirmation

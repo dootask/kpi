@@ -1,0 +1,19 @@
+name:
+  en: Memos
+  zh: Memos 笔记
+description:
+  en: "Open-and-jot timeline notes with auto sign-in, #tag grouping, and per-note visibility controls."
+  zh: "点开即记的时间线笔记，敲 #标签 自动归类，每条都能单独设可见范围。"
+tags:
+  - Notes
+  - Productivity
+  - Knowledge
+author: DooTask
+website: https://www.usememos.com
+github: https://github.com/dootask/plugins/tree/main/memos
+document: https://www.usememos.com/docs
+
+# AI 助手知识库：随包发布，安装后并入产品内 AI 助手检索
+knowledge_base: ./ai-kb
+categories:
+  - document

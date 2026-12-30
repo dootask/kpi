@@ -1,0 +1,3 @@
+image: dootask/loyalty
+context: src
+dockerfile: src/Dockerfile

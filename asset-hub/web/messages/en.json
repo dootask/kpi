@@ -1,0 +1,16 @@
+{
+  "Nav": {
+    "dashboard": "Dashboard",
+    "approvals": "Approvals",
+    "assets": "Assets",
+    "consumables": "Consumables",
+    "system": "System",
+    "help": "Help Center"
+  },
+  "QuickActions": {
+    "assets": "Asset List",
+    "newAsset": "New Asset",
+    "system": "System Settings"
+  }
+}
+

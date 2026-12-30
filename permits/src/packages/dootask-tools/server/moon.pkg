@@ -1,0 +1,15 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/async",
+  "moonbitlang/async/http",
+  "dootask/tools/protocol",
+}
+
+import {
+  "moonbitlang/async/socket",
+} for "test"
+
+supported_targets = "native"

@@ -1,0 +1,19 @@
+name:
+  en: Tables
+  zh: 多维表格
+description:
+  en: Turn spreadsheets into live team tables—switch grid or kanban, run formulas, and sync to Excel.
+  zh: 导入 Excel 做在线台账，表格看板随时切，公式自动算、超标即标色。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/tables
+tags:
+  - 多维表格
+  - 台账
+  - 公式
+  - MoonBit
+  - tables
+  - bitable
+categories:
+  - collaboration
+  - data

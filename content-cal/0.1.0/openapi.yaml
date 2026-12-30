@@ -1,0 +1,564 @@
+openapi: 3.0.3
+info:
+  title: Content Cal API
+  version: 0.1.0
+  description: REST API for multi-channel content calendar, one-click multi-channel repurposing, content templates, compliance sensitive-word self-check, marketing campaigns, cross-month retrospective analytics, calendar rescheduling, overdue reminders, and read-only public schedule sharing.
+servers:
+  - url: /apps/content-cal
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user, global KPIs, channels, and tags
+      responses:
+        '200':
+          description: Workspace overview and current user context
+  /api/channels:
+    get:
+      operationId: listChannels
+      summary: List all publishing channels and content tags
+      responses:
+        '200':
+          description: Channels and tags list
+    post:
+      operationId: createChannel
+      summary: Create a custom publishing channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                platformType: { type: string }
+                color: { type: string }
+      responses:
+        '201':
+          description: Created channel
+  /api/channels/{id}:
+    put:
+      operationId: updateChannel
+      summary: Update a publishing channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated channel
+    delete:
+      operationId: deleteChannel
+      summary: Delete a publishing channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted channel
+  /api/contents:
+    get:
+      operationId: listContents
+      summary: List scheduled content items with optional filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, idea, drafting, review, scheduled, published, archived]
+        - name: channelId
+          in: query
+          schema: { type: string }
+        - name: campaignId
+          in: query
+          schema: { type: string }
+        - name: parentId
+          in: query
+          schema: { type: string }
+        - name: ownerUserid
+          in: query
+          schema: { type: integer }
+        - name: tag
+          in: query
+          schema: { type: string }
+        - name: month
+          in: query
+          schema: { type: string, description: "YYYY-MM month filter" }
+        - name: overdueOnly
+          in: query
+          schema: { type: boolean }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Filtered content schedule list and summary
+    post:
+      operationId: createContent
+      summary: Create a new content schedule item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                status: { type: string }
+                priority: { type: string }
+                channelIds:
+                  type: array
+                  items: { type: string }
+                tags:
+                  type: array
+                  items: { type: string }
+                plannedAt: { type: string }
+                summary: { type: string }
+                body: { type: string }
+                writerUserid: { type: integer }
+                writerName: { type: string }
+                reviewerUserid: { type: integer }
+                reviewerName: { type: string }
+                ownerUserid: { type: integer }
+                ownerName: { type: string }
+                campaignId: { type: string }
+                parentId: { type: string }
+                isMaster: { type: boolean }
+      responses:
+        '201':
+          description: Created content item
+  /api/contents/{id}:
+    get:
+      operationId: getContentDetail
+      summary: Get full content detail including attachments, review logs, and publish links
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Content detail
+    put:
+      operationId: updateContent
+      summary: Update a content schedule item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated content item
+    delete:
+      operationId: deleteContent
+      summary: Delete a content schedule item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted content item
+  /api/contents/{id}/derive:
+    post:
+      operationId: deriveMultiChannelContents
+      summary: Batch-derive channel-specific child schedules from a master topic in a single transaction, inheriting attachments, campaign, tags, and summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targets]
+              properties:
+                copyAttachments: { type: boolean, default: true }
+                targets:
+                  type: array
+                  items:
+                    type: object
+                    required: [channelId]
+                    properties:
+                      channelId: { type: string }
+                      titlePrefix: { type: string }
+                      title: { type: string }
+                      plannedAt: { type: string }
+                      ownerUserid: { type: integer }
+                      ownerName: { type: string }
+      responses:
+        '201':
+          description: Updated master content and newly created derived child schedules
+  /api/contents/{id}/reschedule:
+    patch:
+      operationId: rescheduleContent
+      summary: Quick-reschedule a content item by target date (preserving HH:mm time), explicit timestamp, or delta days
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plannedDate: { type: string, description: "YYYY-MM-DD target date preserving original HH:mm" }
+                plannedAt: { type: string }
+                deltaDays: { type: integer }
+      responses:
+        '200':
+          description: Rescheduled content item
+  /api/contents/{id}/transition:
+    post:
+      operationId: transitionContentStatus
+      summary: Submit for review, approve, request changes, publish, or move content stage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [submit_review, approve, reject, publish, archive, move, comment]
+                targetStatus: { type: string }
+                comment: { type: string }
+      responses:
+        '200':
+          description: Updated content and new review entry
+  /api/contents/{id}/publish-links:
+    post:
+      operationId: upsertPublishLink
+      summary: Add or update a published channel URL and performance snapshot, optionally marking content published
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channelId, url]
+              properties:
+                channelId: { type: string }
+                url: { type: string }
+                views: { type: integer }
+                likes: { type: integer }
+                comments: { type: integer }
+                shares: { type: integer }
+                markPublished: { type: boolean }
+      responses:
+        '200':
+          description: Saved publish link and updated content
+  /api/contents/{id}/remind:
+    post:
+      operationId: remindOverdueContent
+      summary: Send a manual reminder notification for an overdue or scheduled content item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Reminder dispatch result
+  /api/overdue/scan:
+    post:
+      operationId: scanOverdueContents
+      summary: Scan overdue un-published contents and dispatch deduplicated reminders
+      responses:
+        '200':
+          description: Overdue scan summary
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List built-in and custom editorial content templates
+      responses:
+        '200':
+          description: Content templates list
+    post:
+      operationId: createTemplate
+      summary: Create a custom content template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                category: { type: string }
+                description: { type: string }
+                defaultChannelIds:
+                  type: array
+                  items: { type: string }
+                defaultTags:
+                  type: array
+                  items: { type: string }
+                titlePattern: { type: string }
+                summaryTemplate: { type: string }
+                bodyTemplate: { type: string }
+      responses:
+        '201':
+          description: Created template
+  /api/templates/{id}:
+    put:
+      operationId: updateTemplate
+      summary: Update a content template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated template
+    delete:
+      operationId: deleteTemplate
+      summary: Delete a content template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted template
+  /api/sensitive-words:
+    get:
+      operationId: listSensitiveWords
+      summary: List built-in and custom sensitive/restricted compliance words
+      responses:
+        '200':
+          description: Sensitive words list
+    post:
+      operationId: createSensitiveWord
+      summary: Add a custom sensitive/restricted word with recommended replacement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [word]
+              properties:
+                word: { type: string }
+                severity: { type: string, enum: [high, medium] }
+                category: { type: string, enum: [advertising, platform, brand] }
+                suggestion: { type: string }
+      responses:
+        '201':
+          description: Created sensitive word
+  /api/sensitive-words/{id}:
+    put:
+      operationId: updateSensitiveWord
+      summary: Update a sensitive word entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated sensitive word
+    delete:
+      operationId: deleteSensitiveWord
+      summary: Delete a sensitive word entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted sensitive word
+  /api/compliance/check:
+    post:
+      operationId: checkCompliance
+      summary: Scan headline, summary, and copy against sensitive/restricted word glossary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                summary: { type: string }
+                body: { type: string }
+      responses:
+        '200':
+          description: Compliance scan result with matched words and recommended alternatives
+  /api/campaigns:
+    get:
+      operationId: listCampaigns
+      summary: List marketing campaigns
+      responses:
+        '200':
+          description: Campaigns list
+    post:
+      operationId: createCampaign
+      summary: Create a marketing campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                startDate: { type: string }
+                endDate: { type: string }
+                targetCount: { type: integer }
+                targetViews: { type: integer }
+                color: { type: string }
+                ownerUserid: { type: integer }
+                ownerName: { type: string }
+                status: { type: string, enum: [planning, active, completed] }
+      responses:
+        '201':
+          description: Created campaign
+  /api/campaigns/{id}:
+    put:
+      operationId: updateCampaign
+      summary: Update a marketing campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated campaign
+    delete:
+      operationId: deleteCampaign
+      summary: Delete a marketing campaign and unlink its contents
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted campaign
+  /api/analytics:
+    get:
+      operationId: getAnalytics
+      summary: Get cross-month retrospective analytics including campaign goal progress, monthly trend, channel output/share, and member leaderboard
+      parameters:
+        - name: range
+          in: query
+          schema: { type: string, enum: [30d, 90d, 180d, all], default: 180d }
+        - name: months
+          in: query
+          schema: { type: integer, default: 6 }
+        - name: month
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cross-month analytics and campaign retrospective summary
+  /api/analytics/export.csv:
+    get:
+      operationId: exportAnalyticsCsv
+      summary: Export UTF-8 BOM CSV containing marketing campaign retrospective summaries and content schedule details
+      parameters:
+        - name: range
+          in: query
+          schema: { type: string, enum: [30d, 90d, 180d, all], default: all }
+        - name: month
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: UTF-8 BOM CSV download
+  /api/shares:
+    get:
+      operationId: listShares
+      summary: List read-only public schedule share links
+      responses:
+        '200':
+          description: Share links list
+    post:
+      operationId: createShare
+      summary: Create a read-only public schedule share link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                enabled: { type: boolean }
+                passcode: { type: string }
+                channelIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201':
+          description: Created share link

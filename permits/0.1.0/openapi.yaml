@@ -1,0 +1,384 @@
+openapi: 3.1.0
+info:
+  title: Permit to Work API
+  version: 0.1.0
+  description: >
+    High-risk work permit lifecycle API covering permit templates, risk review,
+    LOTO isolation tracking, gas tests, multi-role sign-off, issuance, activation,
+    suspension/reconfirmation, versioned extensions and handovers, closure with
+    residual risk handling, revocation, QR verification, audit packs, and offline
+    draft sync. Queries use explicit filter parameters only (no global search protocol).
+servers:
+  - url: /apps/permits/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Service status and version
+  /me:
+    get:
+      summary: Get current authenticated user and permit roles
+      responses:
+        "200":
+          description: Current user context and permissions
+  /dashboard:
+    get:
+      summary: Get Permit to Work operational dashboard metrics
+      parameters:
+        - name: project
+          in: query
+          schema: { type: string }
+        - name: area
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Dashboard summary including expiring soon, overdue unclosed, conflict areas, and high-risk active permits
+  /permit-types:
+    get:
+      summary: List high-risk permit type templates
+      responses:
+        "200":
+          description: Permit templates with max duration, required roles, default hazards and controls
+  /projects:
+    get:
+      summary: List authorized projects and areas for filtering and permit creation
+      responses:
+        "200":
+          description: Projects and area catalog
+  /permits:
+    get:
+      summary: List permits with explicit filters (project, area, type, status, time window)
+      parameters:
+        - name: project
+          in: query
+          schema: { type: string }
+        - name: area
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string }
+        - name: to
+          in: query
+          schema: { type: string }
+        - name: includeHistory
+          in: query
+          schema: { type: boolean }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Paginated permit list
+    post:
+      summary: Create a new work permit draft (checks same-area time window conflict and qualification validity)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, areaId, permitTypeCode, title, plannedStartAt, plannedEndAt]
+              properties:
+                projectId: { type: string }
+                areaId: { type: string }
+                permitTypeCode: { type: string }
+                title: { type: string }
+                description: { type: string }
+                equipmentName: { type: string }
+                workTeam: { type: string }
+                applicantId: { type: integer }
+                applicantName: { type: string }
+                guardianId: { type: integer }
+                guardianName: { type: string }
+                siteLeadId: { type: integer }
+                siteLeadName: { type: string }
+                safetyOfficerId: { type: integer }
+                safetyOfficerName: { type: string }
+                emergencyContact: { type: string }
+                emergencyPhone: { type: string }
+                qualificationNo: { type: string }
+                qualificationValidUntil: { type: string }
+                plannedStartAt: { type: string }
+                plannedEndAt: { type: string }
+                conflictWaived: { type: boolean }
+                conflictWaiverReason: { type: string }
+                idempotencyKey: { type: string }
+      responses:
+        "201":
+          description: Permit created
+        "409":
+          description: Same-area exclusive time window conflict
+  /permits/{id}:
+    get:
+      summary: Get full permit detail including hazards, controls, isolations, gas tests, signatures, extensions, handovers, attachments, and audit events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit detail
+    patch:
+      summary: Update draft or risk-review permit fields with optimistic lock check
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated permit
+        "409":
+          description: Read-only historical version or optimistic lock conflict
+  /permits/{id}/submit:
+    post:
+      summary: Submit a draft permit for risk review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit moved to submitted status
+  /permits/{id}/risk-review:
+    post:
+      summary: Record or update hazards and control measures during risk review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated permit with risk review items
+  /permits/{id}/isolations:
+    post:
+      summary: Add or update an energy isolation point (LOTO)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated isolation point and conservation summary
+  /permits/{id}/gas-tests:
+    post:
+      summary: Record gas test readings (enforces valid_until >= planned_start_at)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Gas test recorded
+        "400":
+          description: Gas test validity before start time or invalid reading
+  /permits/{id}/sign:
+    post:
+      summary: Submit role-based sign-off decision (applicant, guardian, site_lead, safety_officer)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Signature recorded
+  /permits/{id}/issue:
+    post:
+      summary: Officially issue permit after verifying all required roles, controls, isolations, gas tests, and conflict clearance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit issued
+        "400":
+          description: Missing required signatures, incomplete controls, unverified isolations, or invalid gas test
+        "409":
+          description: Area-time conflict or duplicate/stale version
+  /permits/{id}/activate:
+    post:
+      summary: Activate an issued permit after pre-start PPE, weather, isolation, and expiry checks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit activated
+        "400":
+          description: Permit expired or pre-start checks incomplete
+  /permits/{id}/suspend:
+    post:
+      summary: Suspend an issued or active permit with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit suspended
+  /permits/{id}/resume:
+    post:
+      summary: Resume a suspended permit (requires reconfirmation if suspended beyond threshold)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit resumed to active
+        "400":
+          description: Reconfirmation required after suspension threshold exceeded
+  /permits/{id}/extend:
+    post:
+      summary: Extend permit validity window (capped at max duration; generates new version and locks old version read-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: New permit version created for extension
+        "400":
+          description: Extension exceeds maximum permitted duration
+  /permits/{id}/handover:
+    post:
+      summary: Record shift handover or personnel replacement (personnel replacement generates new read-only version chain)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Handover logged or new version created
+  /permits/{id}/close:
+    post:
+      summary: Close permit after clearing personnel/tools and removing isolations or logging residual risks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit closed
+        "400":
+          description: Unremoved isolations require residual risk record
+  /permits/{id}/revoke:
+    post:
+      summary: Revoke permit immediately with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit revoked
+  /permits/{id}/attachments:
+    post:
+      summary: Upload permit attachment (isolation tag photo, certificate, site plan) with magic-number and size validation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Attachment stored
+  /attachments/{id}/download:
+    get:
+      summary: Download attachment with secondary authorization verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Attachment binary stream
+  /verify/{code}:
+    get:
+      summary: Verify permit QR code or permit number (returns desensitized validity status)
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Permit verification summary
+  /permits/export:
+    get:
+      summary: Export filtered permits as UTF-8 BOM CSV with formula-injection sanitization
+      responses:
+        "200":
+          description: CSV file download
+  /permits/{id}/audit-pack:
+    get:
+      summary: Export complete permit audit pack JSON for archival
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Complete permit audit pack
+  /permits/import-csv:
+    post:
+      summary: Preview or import permit drafts from UTF-8 CSV with source_key deduplication
+      responses:
+        "200":
+          description: Preview or import result summary
+  /offline/sync:
+    post:
+      summary: Sync offline-safe queued draft actions (rejects high-risk online-only actions)
+      responses:
+        "200":
+          description: Sync results per queued device item

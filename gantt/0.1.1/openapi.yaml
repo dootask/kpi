@@ -1,0 +1,310 @@
+openapi: 3.1.0
+info:
+  title: DooTask Project Gantt & Resource Scheduling API
+  version: 0.1.0
+  description: |
+    MoonBit 1.0 Native backend API for DooTask Project Gantt & Resource Scheduling plugin.
+    Connects to DooTask live projects and tasks, manages local PM metadata (dependencies, milestones,
+    baseline snapshots, read-only share links) in SQLite WAL, and batch writes schedule changes back to DooTask.
+servers:
+  - url: /apps/gantt
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service healthy
+  /api/bootstrap:
+    get:
+      summary: Bootstrap user context, default scale, selected project IDs, and accessible projects
+      operationId: getBootstrap
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Bootstrap payload
+        "401":
+          description: Unauthorized
+  /api/projects:
+    get:
+      summary: List and refresh accessible DooTask projects
+      operationId: listProjects
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Project list
+  /api/preferences/projects:
+    put:
+      summary: Save user's selected project IDs and default view preferences
+      operationId: saveProjectPreferences
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Preferences saved
+  /api/gantt/data:
+    get:
+      summary: Load unified Gantt schedule data (projects, columns, tasks, unscheduled pool, member swimlanes & conflicts, dependencies, CPM, milestones, baselines)
+      operationId: getGanttData
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: project_ids
+          in: query
+          schema:
+            type: string
+        - name: baseline_id
+          in: query
+          schema:
+            type: string
+        - name: refresh
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Gantt schedule payload
+  /api/gantt/tasks/batch-schedule:
+    post:
+      summary: Batch write task schedule start/end dates back to DooTask via api/project/task/update
+      operationId: batchScheduleTasks
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Batch update result
+  /api/dependencies:
+    get:
+      summary: List task dependencies for selected projects
+      operationId: listDependencies
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dependency list
+    post:
+      summary: Create a task dependency (FS/SS/FF) with directed cycle detection
+      operationId: createDependency
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Dependency created
+        "409":
+          description: Circular dependency detected (CYCLE_DETECTED)
+  /api/dependencies/{id}:
+    delete:
+      summary: Delete a task dependency
+      operationId: deleteDependency
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+  /api/dependencies/cascade:
+    post:
+      summary: Compute cascade date shifts for downstream dependent tasks
+      operationId: computeCascadeShift
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Calculated downstream task schedule shifts
+  /api/milestones:
+    get:
+      summary: List project milestones
+      operationId: listMilestones
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Milestone list
+    post:
+      summary: Create a project milestone
+      operationId: createMilestone
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Milestone created
+  /api/milestones/{id}:
+    put:
+      summary: Update a project milestone
+      operationId: updateMilestone
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Milestone updated
+    delete:
+      summary: Delete a project milestone
+      operationId: deleteMilestone
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Milestone deleted
+  /api/baselines:
+    get:
+      summary: List baseline snapshots
+      operationId: listBaselines
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Baseline list
+    post:
+      summary: Capture a new baseline snapshot for selected projects
+      operationId: createBaseline
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Baseline created
+  /api/baselines/{id}:
+    get:
+      summary: Get baseline snapshot details and items
+      operationId: getBaseline
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Baseline details
+    delete:
+      summary: Delete a baseline snapshot
+      operationId: deleteBaseline
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Baseline deleted
+  /api/shares:
+    get:
+      summary: List read-only share links
+      operationId: listShares
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Share link list
+    post:
+      summary: Create a read-only client progress share link
+      operationId: createShare
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Share link created
+  /api/shares/{id}:
+    delete:
+      summary: Revoke and delete a read-only share link
+      operationId: deleteShare
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Share link revoked
+  /api/public/shares/{token}:
+    get:
+      summary: View a sanitized read-only shared Gantt schedule
+      operationId: getPublicShare
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public schedule payload
+        "401":
+          description: Password required
+        "403":
+          description: Invalid password
+        "404":
+          description: Share link not found
+        "410":
+          description: Share link expired
+  /api/public/shares/{token}/unlock:
+    post:
+      summary: Unlock a password-protected read-only share link
+      operationId: unlockPublicShare
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unlocked public schedule payload
+        "403":
+          description: Invalid password
+  /api/exports:
+    post:
+      summary: Create a 60-second one-time download link for exported Excel workbook
+      operationId: createExportLink
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Short link created
+  /api/downloads/{token}:
+    get:
+      summary: Consume a 60-second one-time download link
+      operationId: consumeDownloadLink
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Binary file stream
+        "404":
+          description: Link expired or already consumed
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

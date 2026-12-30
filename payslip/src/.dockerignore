@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+_build
+**/_build
+.mooncakes
+**/.mooncakes
+dist
+**/dist
+dist-ssr
+data
+.output
+.nitro
+.tanstack
+*.local
+.env
+.git
+.DS_Store

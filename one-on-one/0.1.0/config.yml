@@ -1,0 +1,56 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: ONE_ON_ONE_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: When enabled, each user automatically receives two sample 1-on-1 pairs on their first visit so they can explore sessions, rolled-over action items, pulse trends, and private notes immediately.
+      zh: 开启后，每位成员首次进入且名下尚无配对时自动初始化 2 组示例谈话空间（1 组主管视角、1 组下属视角），便于开箱体验且互不干扰。
+    type: select
+    options:
+      - label:
+          en: Initialize 2 personal sample 1-on-1 pairs on first visit
+          zh: 首次进入自动初始化 2 组个人示例谈话空间
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建演示数据（空白起步）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: One-on-One
+      zh: 一对一谈话
+    url: "apps/one-on-one/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: one-on-one
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,3 @@
+image: dootask/returns
+context: src
+dockerfile: src/Dockerfile

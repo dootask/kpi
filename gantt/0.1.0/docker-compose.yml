@@ -1,0 +1,20 @@
+services:
+  gantt:
+    image: "dootask/gantt:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-gantt}
+      - APP_SECRET=${APP_SECRET}
+      - GANTT_ADMIN_USER_IDS=${GANTT_ADMIN_USER_IDS}
+      - GANTT_DEFAULT_SCALE=${GANTT_DEFAULT_SCALE:-week}
+      - GANTT_VERSION=${APP_VERSION}
+    volumes:
+      - gantt-data:/app/data
+
+volumes:
+  gantt-data:

@@ -1,0 +1,78 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: BOOKINGS_ADMIN_USER_IDS
+    label:
+      en: Bookings Administrator
+      zh: 预约排期管理员
+    placeholder:
+      en: Select users who can manage all bookings and team event types
+      zh: 选择可查看管理全部预约记录与团队预约类型的成员
+    description:
+      en: Leave empty to let system administrators act as admins. Restart the app after changing.
+      zh: 留空时由系统管理员担任管理员；普通成员可管理个人预约类型与自己负责的预约；修改后需重启应用生效
+    type: user_select
+  - name: BOOKINGS_DEFAULT_TIMEZONE
+    label:
+      en: Default Timezone
+      zh: 默认时区
+    placeholder:
+      en: Asia/Shanghai
+      zh: Asia/Shanghai
+    description:
+      en: Default IANA timezone used for new event types and availability schedules.
+      zh: 新建预约类型与可用时段默认使用的 IANA 时区（默认 Asia/Shanghai）
+    type: text
+    default: Asia/Shanghai
+  - name: BOOKINGS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置示例数据
+    description:
+      en: Only takes effect on first startup when no event types exist.
+      zh: 仅在首次启动且尚无预约类型时生效
+    type: select
+    options:
+      - label:
+          en: Create 3 sample event types, working hours and 4 bookings
+          zh: 创建 3 个演示预约类型、默认工作时段与 4 条示例预约
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Bookings
+      zh: 预约排期
+    url: "apps/bookings/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: bookings
+  port: 3000
+
+knowledge_base: ./ai-kb

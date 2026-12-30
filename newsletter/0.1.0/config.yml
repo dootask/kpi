@@ -1,0 +1,108 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: NEWSLETTER_ADMIN_USER_IDS
+    label:
+      en: Newsletter Administrators
+      zh: 订阅与通道管理员
+    placeholder:
+      en: Select members who can review campaigns, import verified lists, manage suppressions, and configure SMTP relays
+      zh: 选择可独立复核活动、导入合规名单、管理抑制清单及配置发信通道的成员
+    description:
+      en: Leave empty to let system administrators manage newsletter governance. Restart the app after changing.
+      zh: 留空时默认系统管理员拥有全部管理与复核权限；修改后需重启应用生效
+    type: user_select
+  - name: NEWSLETTER_TIMEZONE
+    label:
+      en: Default Site Timezone
+      zh: 默认站点时区
+    description:
+      en: IANA timezone used when scheduling campaigns and reporting local delivery windows.
+      zh: 定时发送活动与报表统计使用的默认 IANA 时区
+    type: select
+    options:
+      - label:
+          en: "Asia/Shanghai (UTC+8)"
+          zh: "Asia/Shanghai（东八区）"
+        value: "Asia/Shanghai"
+      - label:
+          en: "UTC"
+        value: "UTC"
+      - label:
+          en: "America/New_York"
+        value: "America/New_York"
+      - label:
+          en: "Europe/London"
+        value: "Europe/London"
+    default: "Asia/Shanghai"
+  - name: NEWSLETTER_PUBLIC_BASE_URL
+    label:
+      en: Public HTTPS Base URL (Optional)
+      zh: 公开退订与确认基址（可选）
+    placeholder:
+      en: "https://your-domain.example/apps/newsletter"
+      zh: "https://your-domain.example/apps/newsletter"
+    description:
+      en: Used to generate List-Unsubscribe and double opt-in confirmation links. Leave empty to derive from current HTTPS host.
+      zh: 用于生成 List-Unsubscribe 与双重确认链接；留空时按当前 HTTPS 访问域名自动拼接
+    type: text
+    default: ""
+  - name: NEWSLETTER_SKIP_SEED
+    label:
+      en: Demo Publication Workspace
+      zh: 预置示范周刊与演练数据
+    description:
+      en: Only takes effect on first startup when no subscribers exist. Uses safe .invalid addresses and local simulated relay.
+      zh: 仅在首次启动且无订户数据时生效；全部示例邮箱使用安全的 .invalid 域名并仅投递到本地模拟中继
+    type: select
+    options:
+      - label:
+          en: Create sample publication, .invalid subscribers, campaign NL-2027-001, and simulated inbox records
+          zh: 创建“青杉设计周刊”示范数据、5 位 .invalid 订户、活动 NL-2027-001 与本地模拟收件箱样例
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Newsletter
+      zh: 邮件订阅
+    url: "apps/newsletter/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: newsletter
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: newsletter
+    name:
+      en: Newsletter
+      zh: 邮件订阅
+    endpoint: apps/newsletter/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100

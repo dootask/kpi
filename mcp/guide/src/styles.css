@@ -1,0 +1,1497 @@
+/*
+ * 旗舰工作台视觉系统（浅 / 深双模式全 Token 化，无边框色块分层，清爽全宽垂直阅读流）
+ */
+:root {
+  --font-sans:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  --font-mono:
+    'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas,
+    'Liberation Mono', monospace;
+
+  font-family: var(--font-sans);
+  color-scheme: light;
+  line-height: 1.5;
+
+  /* 胶囊与安全区变量：由 hostLayout.ts 实时同步，严禁使用 CSS env() */
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --safe-area-top: 0px;
+  --safe-area-bottom: 0px;
+  --overlay-top: 0px;
+  --capsule-top: 12px;
+  --capsule-right: 16px;
+  --capsule-width: 0px;
+  --capsule-height: 30px;
+
+  /* 画布与无边框分层表面 */
+  --canvas: #f2f3f5;
+  --block: #ffffff;
+  --block-2: #f7f8fa;
+  --block-hover: #f7f8fa;
+  --segment: #ffffff;
+  --surface: #ffffff;
+  --overlay: #ffffff;
+
+  /* 半透明填充与极淡分隔线 */
+  --fill: rgba(8, 20, 56, 0.06);
+  --fill-hover: rgba(8, 20, 56, 0.085);
+  --fill-subtle: rgba(8, 20, 56, 0.03);
+  --fill-pressed: rgba(8, 20, 56, 0.12);
+  --fill-button: rgba(8, 20, 56, 0.09);
+  --fill-button-hover: rgba(8, 20, 56, 0.13);
+  --separator: rgba(8, 20, 56, 0.06);
+
+  /* 文字色阶 */
+  --text: #1f2329;
+  --text-2: #646a73;
+  --text-3: #8f959e;
+  --text-4: #bbbfc4;
+
+  /* 品牌主色与语义色 */
+  --brand: #84c56a;
+  --brand-hover: #96ce80;
+  --brand-pressed: #79b461;
+  --primary-text: #347d1a;
+  --primary-soft: rgba(132, 197, 106, 0.14);
+  --primary-soft-hover: rgba(132, 197, 106, 0.22);
+
+  --warning: #f5a524;
+  --warning-text: #a05e00;
+  --warning-soft: rgba(245, 165, 36, 0.14);
+
+  --danger: #f04a4a;
+  --danger-hover: #f26565;
+  --danger-text: #d12c32;
+  --danger-soft: rgba(240, 74, 74, 0.1);
+
+  --info: #2f7ae5;
+  --info-text: #1c6bd5;
+  --info-soft: rgba(47, 122, 229, 0.1);
+
+  /* 应用图标盒专属科技紫蓝 */
+  --app-accent: #6366f1;
+  --app-accent-soft: rgba(99, 102, 241, 0.12);
+  --app-accent-text: #4f46e5;
+
+  /* 输入与分段器 */
+  --input-border-hover: rgba(132, 197, 106, 0.75);
+  --input-border-focus: #84c56a;
+  --segment-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+
+  /* 代码块专属微层 */
+  --code-bg: #f5f6f8;
+  --code-header: rgba(8, 20, 56, 0.035);
+}
+
+:root.dark,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #0f0f11;
+  --block: #1c1c1e;
+  --block-2: #242426;
+  --block-hover: #28282b;
+  --segment: #3a3a3c;
+  --surface: #1c1c1e;
+  --overlay: #2c2c2e;
+
+  --fill: rgba(255, 255, 255, 0.08);
+  --fill-hover: rgba(255, 255, 255, 0.12);
+  --fill-subtle: rgba(255, 255, 255, 0.04);
+  --fill-pressed: rgba(255, 255, 255, 0.16);
+  --fill-button: rgba(255, 255, 255, 0.12);
+  --fill-button-hover: rgba(255, 255, 255, 0.16);
+  --separator: rgba(255, 255, 255, 0.08);
+
+  --text: #f2f2f2;
+  --text-2: #aeaeb2;
+  --text-3: #98989d;
+  --text-4: #5c5c60;
+
+  --brand: #5e9e48;
+  --brand-hover: #6baa54;
+  --brand-pressed: #558f41;
+  --primary-text: #9ad682;
+  --primary-soft: rgba(132, 197, 106, 0.16);
+  --primary-soft-hover: rgba(132, 197, 106, 0.24);
+
+  --warning: #c98419;
+  --warning-text: #ffb340;
+  --warning-soft: rgba(255, 179, 64, 0.14);
+
+  --danger: #d9473f;
+  --danger-hover: #e5534b;
+  --danger-text: #ff7a72;
+  --danger-soft: rgba(255, 105, 97, 0.16);
+
+  --info: #3478db;
+  --info-text: #6aa6f5;
+  --info-soft: rgba(91, 156, 240, 0.16);
+
+  --app-accent: #6366f1;
+  --app-accent-soft: rgba(99, 102, 241, 0.2);
+  --app-accent-text: #a5b4fc;
+
+  --input-border-hover: rgba(132, 197, 106, 0.6);
+  --input-border-focus: #84c56a;
+  --segment-shadow: none;
+
+  --code-bg: #131417;
+  --code-header: rgba(255, 255, 255, 0.04);
+}
+
+html.mcp-embed {
+  --canvas: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+body {
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+/* 修正圆形与胶囊数字角标在 macOS 等平台字体度量下垂直偏下问题：
+ * text-box-trim 不可继承且仅对块容器生效；外层为 inline-flex 时必须作用于内层 span 子项，
+ * 使 flex align-items: center 对齐真实字形墨水盒（cap ~ alphabetic）。
+ */
+.rounded-full.leading-none.tabular-nums {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.rounded-full.leading-none.tabular-nums > span {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}
+
+/* ==========================================================================
+   App Shell & Transparent Borderless Header
+   ========================================================================== */
+
+.mcp-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.mcp-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: none;
+  background: transparent;
+  border-bottom: none;
+  padding-top: var(--capsule-top, 12px);
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: var(--capsule-inset, 16px);
+  min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+}
+
+.mcp-header__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mcp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcp-app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: var(--app-accent);
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(99, 102, 241, 0.25);
+}
+
+.mcp-app-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcp-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 语言切换紧凑胶囊 */
+.mcp-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--capsule-height, 30px);
+  min-width: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-lang-btn:hover {
+    background: var(--fill-hover);
+    color: var(--text);
+  }
+}
+
+.mcp-lang-btn:active {
+  background: var(--fill-pressed);
+}
+
+/* 角标与状态微标 */
+.mcp-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.mcp-badge--primary {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-badge--muted {
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+.mcp-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mcp-pill-tag--primary {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-pill-tag--muted {
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+/* ==========================================================================
+   Copy & Action Buttons (Zero Hover Height Jitter)
+   ========================================================================== */
+
+.mcp-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.mcp-copy-btn__icon {
+  flex-shrink: 0;
+}
+
+.mcp-copy-btn--cta {
+  height: var(--capsule-height, 30px);
+  padding: 0 13px;
+}
+
+.mcp-copy-btn--md {
+  height: 32px;
+  padding: 0 13px;
+}
+
+.mcp-copy-btn--sm {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.mcp-copy-btn--primary {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+@media (hover: hover) {
+  .mcp-copy-btn--primary:hover {
+    background: var(--brand-hover);
+  }
+}
+
+.mcp-copy-btn--primary:active {
+  background: var(--brand-pressed);
+}
+
+.mcp-copy-btn--soft {
+  background: var(--fill-button);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .mcp-copy-btn--soft:hover {
+    background: var(--fill-button-hover);
+  }
+}
+
+.mcp-copy-btn--soft.is-copied {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-copy-btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+
+@media (hover: hover) {
+  .mcp-copy-btn--ghost:hover {
+    background: var(--fill-hover);
+    color: var(--text);
+  }
+}
+
+.mcp-copy-btn--ghost.is-copied {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-label-full {
+  display: none;
+}
+
+.mcp-label-short {
+  display: inline;
+}
+
+@media (min-width: 640px) {
+  .mcp-label-full {
+    display: inline;
+  }
+  .mcp-label-short {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Main Full-Width Vertical Reading Flow
+   ========================================================================== */
+
+.mcp-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 0 16px calc(20px + var(--safe-area-bottom));
+}
+
+.mcp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+/* Row 1: Step 1 & Step 2 1:1 轻双栏（桌面 >=1024px 并排，移动单列） */
+.mcp-top-steps-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 通用无边框 rounded-2xl 卡片 */
+.mcp-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--block);
+  border-radius: 16px;
+  padding: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mcp-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.mcp-card__title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mcp-card__meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mcp-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mcp-card__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.mcp-card__desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.mcp-card__footer-push {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* ==========================================================================
+   Step 1: Token Input (Soft Filled Borderless Control)
+   ========================================================================== */
+
+.mcp-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.mcp-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.mcp-input-icon-left {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mcp-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 70px 0 36px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.mcp-input::placeholder {
+  color: var(--text-4);
+}
+
+@media (hover: hover) {
+  .mcp-input:hover:not(:focus) {
+    border-color: var(--input-border-hover);
+  }
+}
+
+.mcp-input:focus {
+  border-color: var(--input-border-focus);
+  background: var(--block);
+}
+
+.mcp-input.is-error {
+  border-color: var(--danger);
+}
+
+.mcp-input-actions {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mcp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-icon-btn:hover {
+    background: var(--fill-hover);
+    color: var(--text);
+  }
+}
+
+.mcp-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.mcp-status-banner__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.mcp-status-banner--success {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-status-banner--danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.mcp-status-banner--neutral {
+  background: var(--fill-subtle);
+  color: var(--text-3);
+}
+
+/* ==========================================================================
+   Step 2: Module Filter Pills & Endpoint Box
+   ========================================================================== */
+
+.mcp-module-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mcp-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-chip:hover:not(.is-active) {
+    background: var(--fill-hover);
+    color: var(--text);
+  }
+}
+
+.mcp-chip.is-active {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+@media (hover: hover) {
+  .mcp-chip.is-active:hover {
+    background: var(--brand-hover);
+  }
+}
+
+.mcp-chip--surface {
+  background: var(--block);
+}
+
+@media (hover: hover) {
+  .mcp-chip--surface:hover:not(.is-active) {
+    background: var(--fill-hover);
+    color: var(--text);
+  }
+}
+
+.mcp-chip__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  background: var(--fill-hover);
+  color: var(--text-3);
+}
+
+.mcp-chip.is-active .mcp-chip__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.mcp-module-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.mcp-link-btn {
+  border: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-link-btn:hover {
+    background: var(--primary-soft-hover);
+  }
+}
+
+.mcp-url-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+  background: var(--code-bg);
+}
+
+.mcp-url-box__code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.mcp-url-box__code::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   Step 3: Full-Width Client Segmented Switcher & Auto-Height Code Block
+   ========================================================================== */
+
+.mcp-client-track-wrap {
+  margin-bottom: 14px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  border-radius: 12px;
+}
+
+.mcp-client-track-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+/* 同心圆角分段胶囊轨：外 12px、padding 2px、内激活项 10px */
+.mcp-client-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: max-content;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.mcp-client-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-client-tab:hover:not(.is-active) {
+    color: var(--text);
+  }
+}
+
+.mcp-client-tab.is-active {
+  background: var(--segment);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--segment-shadow);
+}
+
+.mcp-config-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mcp-config-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.mcp-inline-code {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.mcp-config-paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mcp-path-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* 高度严格自适应内容的等宽代码块（绝不拉出大片空白灰框） */
+.mcp-code-block {
+  width: 100%;
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.mcp-code-block__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--code-header);
+  border-bottom: 1px solid var(--separator);
+}
+
+.mcp-code-block__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcp-code-lang {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.mcp-code-filename {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcp-code-pre {
+  margin: 0;
+  padding: 14px 16px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+  tab-size: 2;
+}
+
+.mcp-code-pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
+}
+
+/* ==========================================================================
+   Section B: Usage Examples (Calm Header + Light Filter Strip + Airy Grid)
+   ========================================================================== */
+
+.mcp-examples-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.mcp-section-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mcp-section-bar__top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mcp-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcp-section-heading__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.mcp-section-heading__sub {
+  font-size: 12.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcp-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.mcp-search-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 34px 0 34px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--block);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.mcp-search-input::placeholder {
+  color: var(--text-3);
+}
+
+@media (hover: hover) {
+  .mcp-search-input:hover:not(:focus) {
+    border-color: var(--input-border-hover);
+  }
+}
+
+.mcp-search-input:focus {
+  border-color: var(--input-border-focus);
+}
+
+.mcp-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.mcp-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 2 列（768px–1279px，包括 1200px 宿主宽）→ 3 列（>=1280px 宽屏），留白舒适不拥挤 */
+.mcp-examples-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mcp-example-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--block);
+  border-radius: 16px;
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.mcp-example-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mcp-example-card__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mcp-cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.mcp-cat-icon--primary {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-cat-icon--info {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+
+.mcp-cat-icon--warning {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.mcp-cat-icon--accent {
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
+}
+
+.mcp-example-card__title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcp-prompt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-prompt-btn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: left;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-prompt-btn:hover {
+    background: var(--fill);
+    color: var(--text);
+  }
+}
+
+.mcp-prompt-btn.is-copied {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.mcp-prompt-btn__dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--text-4);
+  flex-shrink: 0;
+  margin-top: 8px;
+  transition: background-color 150ms ease;
+}
+
+.mcp-prompt-btn.is-copied .mcp-prompt-btn__dot {
+  background: var(--brand);
+}
+
+.mcp-prompt-btn__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-prompt-btn__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-3);
+  opacity: 0.45;
+  transition: opacity 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .mcp-prompt-btn:hover .mcp-prompt-btn__icon {
+    opacity: 1;
+    color: var(--text-2);
+  }
+}
+
+.mcp-prompt-btn.is-copied .mcp-prompt-btn__icon {
+  opacity: 1;
+  color: var(--primary-text);
+}
+
+.mcp-empty-card {
+  background: var(--block);
+  border-radius: 16px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.mcp-empty-card__title {
+  margin: 10px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mcp-empty-card__desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+/* ==========================================================================
+   Section C: FAQ & Connection Reference (Dual-Column Bottom Grid)
+   ========================================================================== */
+
+.mcp-faq-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.mcp-faq-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--block);
+  border-radius: 16px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+}
+
+.mcp-panel-head {
+  padding: 18px 20px 12px;
+}
+
+.mcp-faq-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--separator);
+}
+
+.mcp-faq-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mcp-faq-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.mcp-faq-q {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mcp-faq-a {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+
+/* 无边框圆角数据表 */
+.mcp-table-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--block);
+  border-radius: 16px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+}
+
+.mcp-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mcp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mcp-table th {
+  padding: 10px 20px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+  border-top: 1px solid var(--separator);
+  border-bottom: 1px solid var(--separator);
+}
+
+.mcp-table td {
+  padding: 12px 20px;
+  color: var(--text);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--separator);
+}
+
+.mcp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mcp-table__key {
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.mcp-table__val {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (768px Tablet, 1024px Desktop, 1280px+ Wide)
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  .mcp-header {
+    gap: 12px;
+    padding-top: var(--capsule-top, 12px);
+    padding-bottom: 12px;
+    padding-left: 24px;
+    padding-right: var(--capsule-inset, 24px);
+  }
+
+  .mcp-header__left {
+    gap: 12px;
+  }
+
+  .mcp-lang-btn {
+    height: 32px;
+  }
+
+  .mcp-copy-btn--cta {
+    height: 32px;
+    padding: 0 14px;
+  }
+
+  /* 对齐 25 款应用标准：md:pt-4 md:px-6 */
+  .mcp-main {
+    padding: 16px 24px calc(24px + var(--safe-area-bottom));
+  }
+
+  .mcp-card {
+    padding: 20px;
+  }
+
+  .mcp-input {
+    height: 34px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .mcp-section-bar__top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mcp-search-wrap {
+    width: 240px;
+    flex-shrink: 0;
+  }
+
+  .mcp-search-input {
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .mcp-examples-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mcp-top-steps-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .mcp-faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mcp-page,
+  .mcp-examples-grid {
+    gap: 16px;
+  }
+
+  .mcp-search-wrap {
+    width: 260px;
+  }
+
+  .mcp-examples-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 触屏设备控件尺寸与 16px 输入字号（防 iOS 聚焦自动放大，对齐主程序 tokens.css） */
+@media (pointer: coarse) {
+  .mcp-input,
+  .mcp-search-input {
+    height: 40px;
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,23 @@
+services:
+  trade-docs:
+    image: "dootask/trade-docs:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - TRADE_DOCS_ADMIN_USER_IDS=${TRADE_DOCS_ADMIN_USER_IDS}
+      - TRADE_DOCS_SUPERVISOR_USER_IDS=${TRADE_DOCS_SUPERVISOR_USER_IDS}
+      - TRADE_DOCS_MERCHANDISER_USER_IDS=${TRADE_DOCS_MERCHANDISER_USER_IDS}
+      - TRADE_DOCS_SALES_USER_IDS=${TRADE_DOCS_SALES_USER_IDS}
+      - TRADE_DOCS_SKIP_SEED=${TRADE_DOCS_SKIP_SEED:-false}
+      - TRADE_DOCS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-trade-docs}
+    volumes:
+      - trade-docs-data:/app/data
+
+volumes:
+  trade-docs-data:

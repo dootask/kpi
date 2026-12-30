@@ -1,0 +1,21 @@
+name:
+  en: Newsletter
+  zh: 邮件订阅
+description:
+  en: "Compliant newsletter & email subscription workspace: double opt-in with consent generations, quarantined CSV imports, workspace-level unsubscribe & suppression, versioned segments, dual-format HTML/Text editor with variable fallbacks, independent review, frozen scheduled queues with runtime re-checks, RFC 8058 one-click unsubscribe, DSN bounce handling, local simulated inbox & EML export with zero mandatory external SMTP dependencies."
+  zh: "合规邮件订阅与营销发送工作台：覆盖双确认与同意代次证明、隔离队列 CSV 导入、工作区级最高优先退订与抑制、版本化分群预览、HTML+纯文本双格式编辑与变量白名单回退、独立复核、冻结收件人定时队列与提交前实时复核、RFC 8058 一键退订、DSN 硬退信处理，以及未配置 SMTP 时开箱即用的本地模拟收件箱与 EML 导出。"
+author: kuaifan
+website: https://workspace.local/
+github: https://github.com/dootask/plugins/tree/main/newsletter
+tags:
+  - 邮件订阅
+  - 电子周刊
+  - 同意证明
+  - 退订抑制
+  - SMTP
+  - newsletter
+  - email-marketing
+  - double-opt-in
+categories:
+  - marketing
+  - operations

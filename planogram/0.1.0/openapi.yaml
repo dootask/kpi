@@ -1,0 +1,1080 @@
+openapi: 3.1.0
+info:
+  title: Planogram & Store Audit API
+  version: 0.1.0
+  description: >
+    Retail merchandising planogram, store fixture modeling, store visit evidence,
+    remediation verification, and regional compliance analytics API.
+    All endpoints require Bearer token authentication and enforce workspace,
+    domain, region, and role permissions server-side.
+servers:
+  - url: /apps/planogram
+security:
+  - bearerAuth: []
+tags:
+  - name: Common
+    description: Identity, dashboard, files, imports, exports, jobs, templates, settings, audit
+  - name: Stores
+    description: Store, fixture, shelf, and slot millimeter modeling
+  - name: Plans
+    description: Planogram versions, placements, validation, review, publish, withdraw, assignments
+  - name: Visits
+    description: Store visit schedules, execution, photo evidence, review, reassignment
+  - name: Remediation
+    description: Display exemptions, issues, fixes, and independent verification
+  - name: Metrics
+    description: Regional compliance metrics (raw vs. post-fix)
+
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      tags: [Common]
+      summary: Get current authenticated user profile, roles, and region scope
+      x-ai-access: R
+      responses:
+        '200':
+          description: Current user context
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      tags: [Common]
+      summary: Get overview KPI counts and recent activity within caller region scope
+      x-ai-access: R
+      responses:
+        '200':
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/settings:
+    get:
+      operationId: getSettings
+      tags: [Common]
+      summary: Read workspace planogram settings and role bindings (admin only)
+      x-ai-access: H
+      responses:
+        '200':
+          description: Settings object
+    put:
+      operationId: updateSettings
+      tags: [Common]
+      summary: Update workspace settings and role bindings (admin only)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated settings
+
+  /api/templates:
+    get:
+      operationId: listTemplates
+      tags: [Common]
+      summary: List CSV import and planogram templates
+      x-ai-access: R
+      responses:
+        '200':
+          description: Template list
+    post:
+      operationId: createTemplate
+      tags: [Common]
+      summary: Create a new business template (admin only)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created template
+
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      tags: [Common]
+      summary: Create a new version for an existing template (admin only)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created template version
+
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      tags: [Common]
+      summary: Preview and validate CSV import rows for stores/fixtures/items
+      x-ai-access: D
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, csv_text]
+              properties:
+                kind:
+                  type: string
+                  enum: [stores, fixtures, items]
+                filename:
+                  type: string
+                csv_text:
+                  type: string
+      responses:
+        '200':
+          description: Preview validation result
+
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      tags: [Common]
+      summary: Commit a previously previewed import batch
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Commit result
+
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      tags: [Common]
+      summary: Get import run details and row diagnostics
+      x-ai-access: R
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Import run details
+
+  /api/exports:
+    post:
+      operationId: createExport
+      tags: [Common]
+      summary: Create an async export package (planogram book, visit report CSV/ZIP, issue list) with EXIF-stripped thumbnails
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [planogram_book, visit_report_zip, issue_list_csv]
+                plan_version_id:
+                  type: string
+                visit_id:
+                  type: string
+                region_id:
+                  type: string
+      responses:
+        '202':
+          description: Async export queued
+
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [Common]
+      summary: Get async job execution status and result file reference
+      x-ai-access: R
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Job status
+
+  /api/files:
+    post:
+      operationId: uploadFile
+      tags: [Common]
+      summary: Upload evidence photo or schematic image (private storage, magic-byte validated, EXIF-stripped derivative generated)
+      x-ai-access: H
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                store_id:
+                  type: string
+                region_id:
+                  type: string
+                kind:
+                  type: string
+                  enum: [overview, detail, fix, schematic]
+                captured_at:
+                  type: string
+                captured_source:
+                  type: string
+                  enum: [camera_exif, device_clock, manual_reported, unknown]
+      responses:
+        '201':
+          description: File metadata with thumbnail reference and EXIF policy
+
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      tags: [Common]
+      summary: Download original or EXIF-stripped derivative file after region and workspace permission checks
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: variant
+          in: query
+          schema:
+            type: string
+            enum: [derivative, original]
+            default: derivative
+      responses:
+        '200':
+          description: Binary file stream
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      tags: [Common]
+      summary: List append-only audit events within authorized scope
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated audit events
+
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      tags: [Common]
+      summary: Delete an unreferenced draft object from the allowed whitelist
+      x-ai-access: H
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [plan_version, visit_schedule]
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Draft deleted
+
+  /api/stores:
+    get:
+      operationId: listDisplayStores
+      tags: [Stores]
+      summary: List stores, fixtures, shelves, and slots within authorized region scope
+      x-ai-access: R
+      parameters:
+        - name: region_id
+          in: query
+          schema: { type: string }
+        - name: store_type
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Store list with nested fixture counts
+    post:
+      operationId: createDisplayStore
+      tags: [Stores]
+      summary: Create a store (headquarters admin only)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStoreRequest'
+      responses:
+        '201':
+          description: Created store
+
+  /api/stores/{id}/fixtures:
+    put:
+      operationId: configureStoreFixtures
+      tags: [Stores]
+      summary: Configure fixtures, shelves, and non-overlapping slots for a store transactionally
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigureFixturesRequest'
+      responses:
+        '200':
+          description: Updated store fixture hierarchy
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/plans:
+    get:
+      operationId: listPlanograms
+      tags: [Plans]
+      summary: List planogram versions
+      x-ai-access: R
+      parameters:
+        - name: store_type
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, in_review, approved, active, superseded, withdrawn]
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated planogram versions
+    post:
+      operationId: createPlanogramDraft
+      tags: [Plans]
+      summary: Create a planogram draft version (optionally cloned from a base version)
+      x-ai-access: D
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlanDraftRequest'
+      responses:
+        '201':
+          description: Created planogram draft
+
+  /api/plan-versions/{id}:
+    get:
+      operationId: getPlanogramVersion
+      tags: [Plans]
+      summary: Get planogram version layout, placements, fixture geometry, and dimension verification status
+      x-ai-access: R
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Planogram version details
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/plan-versions/{id}/placements:
+    put:
+      operationId: savePlanogramPlacements
+      tags: [Plans]
+      summary: Save complete placement layout draft and adjacency rules for a draft planogram version
+      x-ai-access: D
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavePlacementsRequest'
+      responses:
+        '200':
+          description: Saved placements with validation summary
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/plan-versions/{id}/validate:
+    post:
+      operationId: validatePlanogram
+      tags: [Plans]
+      summary: Validate shelf facing width capacity, slot width, height/depth fit, required items, adjacency, and missing dimensions
+      x-ai-access: D
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Validation report
+
+  /api/plan-versions/{id}/submit:
+    post:
+      operationId: submitPlanogram
+      tags: [Plans]
+      summary: Submit a validated draft planogram for independent review
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionedActionRequest'
+      responses:
+        '200':
+          description: Submitted planogram version
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/plan-versions/{id}/review:
+    post:
+      operationId: reviewPlanogram
+      tags: [Plans]
+      summary: Independently approve or return an in-review planogram
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, expected_version]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, return]
+                note:
+                  type: string
+                expected_version:
+                  type: integer
+      responses:
+        '200':
+          description: Reviewed planogram version
+
+  /api/plan-versions/{id}/publish:
+    post:
+      operationId: publishPlanogram
+      tags: [Plans]
+      summary: Freeze and activate an approved planogram version (does not mutate running visits)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionedActionRequest'
+      responses:
+        '200':
+          description: Published active planogram version
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/plan-versions/{id}/withdraw:
+    post:
+      operationId: withdrawPlanogram
+      tags: [Plans]
+      summary: Emergency withdraw an active planogram and pause affected running visits while preserving drafts
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, expected_version]
+              properties:
+                reason:
+                  type: string
+                expected_version:
+                  type: integer
+      responses:
+        '200':
+          description: Withdrawn planogram and paused visit count
+
+  /api/plan-assignments/preview:
+    post:
+      operationId: previewPlanogramAssignments
+      tags: [Plans]
+      summary: Preview store-fixture assignments for window overlap and store-type conflicts
+      x-ai-access: D
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignStoresRequest'
+      responses:
+        '200':
+          description: Conflict preview report
+
+  /api/plan-assignments:
+    post:
+      operationId: assignPlanogramStores
+      tags: [Plans]
+      summary: Atomically assign an active planogram to store fixtures and optionally spawn store visits
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignStoresRequest'
+      responses:
+        '201':
+          description: Created assignments and visits
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/visit-schedules:
+    post:
+      operationId: configureDisplayVisitSchedule
+      tags: [Visits]
+      summary: Configure recurring store visit schedule with timezone
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, recurrence, timezone, next_at]
+              properties:
+                store_id: { type: string }
+                recurrence: { type: string, enum: [daily, weekly, biweekly, monthly] }
+                timezone: { type: string }
+                next_at: { type: string }
+                executor_id: { type: integer }
+                reviewer_id: { type: integer }
+      responses:
+        '201':
+          description: Created schedule
+
+  /api/visits:
+    get:
+      operationId: listDisplayVisits
+      tags: [Visits]
+      summary: List store visits within authorized personal or region scope
+      x-ai-access: R
+      parameters:
+        - name: region_id
+          in: query
+          schema: { type: string }
+        - name: store_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [assigned, in_progress, submitted, reviewing, completed, paused, cancelled, reassigned]
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated store visits
+
+  /api/visits/{id}:
+    get:
+      operationId: getDisplayVisit
+      tags: [Visits]
+      summary: Get store visit details including frozen planogram version, slot checks, photos, exemptions, and issues
+      x-ai-access: R
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Visit details
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/visits/{id}/start:
+    post:
+      operationId: startDisplayVisit
+      tags: [Visits]
+      summary: Start an assigned visit as store executor
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionedActionRequest'
+      responses:
+        '200':
+          description: Visit started
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/visits/{id}/checks:
+    put:
+      operationId: saveDisplayChecks
+      tags: [Visits]
+      summary: Save slot-level check drafts, actual facings, photo evidence refs, and normalized annotations (returns 409 if plan withdrawn or visit paused)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveChecksRequest'
+      responses:
+        '200':
+          description: Updated visit checks
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/visits/{id}/submit:
+    post:
+      operationId: submitDisplayVisit
+      tags: [Visits]
+      summary: Submit store visit after server-side evidence and plan-version checks (returns 409 if withdrawn/paused)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionedActionRequest'
+      responses:
+        '200':
+          description: Submitted visit with raw compliance snapshot
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/visits/{id}/review:
+    post:
+      operationId: reviewDisplayVisit
+      tags: [Visits]
+      summary: Supervisor review of a submitted visit (approve creates display issues for non-compliant checks; return sends back to in_progress)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, expected_version]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, return]
+                note:
+                  type: string
+                issue_due_at:
+                  type: string
+                expected_version:
+                  type: integer
+      responses:
+        '200':
+          description: Reviewed visit and generated issues
+
+  /api/visit-checks/{id}/exemptions:
+    post:
+      operationId: requestDisplayExemption
+      tags: [Remediation]
+      summary: Request a non-applicable slot exemption (must be approved by headquarters, never self-approved)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+                evidence_file_id: { type: string }
+      responses:
+        '201':
+          description: Pending exemption request
+
+  /api/display-exemptions/{id}/review:
+    post:
+      operationId: reviewDisplayExemption
+      tags: [Remediation]
+      summary: Headquarters review (approve/reject) of a slot exemption; preserves pre-approval compliance baseline
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                note: { type: string }
+      responses:
+        '200':
+          description: Reviewed exemption
+
+  /api/display-issues/{id}/submit-fix:
+    post:
+      operationId: submitDisplayFix
+      tags: [Remediation]
+      summary: Store staff submits remediation photo and note for a display issue
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [evidence_file_id, expected_version]
+              properties:
+                evidence_file_id: { type: string }
+                note: { type: string }
+                replenishment_ref: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200':
+          description: Issue moved to pending_verify
+
+  /api/display-issues/{id}/verify:
+    post:
+      operationId: verifyDisplayFix
+      tags: [Remediation]
+      summary: Independent supervisor verifies fix (strictly rejects verifier == fix_submitter; preserves raw visit compliance)
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, expected_version]
+              properties:
+                result: { type: string, enum: [pass, reject] }
+                note: { type: string }
+                evidence_file_id: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200':
+          description: Verified or rejected issue
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/visits/{id}/reassign:
+    post:
+      operationId: reassignDisplayVisit
+      tags: [Visits]
+      summary: Explicitly close a paused visit with termination reason and create a fresh visit under a target active plan version
+      x-ai-access: H
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, target_plan_version_id, expected_version]
+              properties:
+                reason: { type: string }
+                target_plan_version_id: { type: string }
+                due_at: { type: string }
+                executor_id: { type: integer }
+                expected_version: { type: integer }
+      responses:
+        '201':
+          description: Terminated old visit and newly created replacement visit
+
+  /api/planogram-metrics:
+    get:
+      operationId: getPlanogramMetrics
+      tags: [Metrics]
+      summary: Regional and store compliance metrics with raw vs. post-fix rates, missing must-have items, unverified slots, and incomplete visits separated
+      x-ai-access: R
+      parameters:
+        - name: region_id
+          in: query
+          schema: { type: string }
+        - name: store_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Dual-metric compliance breakdown
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+  responses:
+    ErrorResponse:
+      description: Structured error payload
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [request_id, code, message]
+            properties:
+              request_id: { type: string }
+              code: { type: string }
+              message: { type: string }
+              field_errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    field: { type: string }
+                    message: { type: string }
+  schemas:
+    MeResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        nickname: { type: string }
+        roles:
+          type: array
+          items: { type: string }
+        region_ids:
+          type: array
+          items: { type: string }
+        is_admin: { type: boolean }
+    VersionedActionRequest:
+      type: object
+      required: [expected_version]
+      properties:
+        expected_version: { type: integer }
+        note: { type: string }
+    CreateStoreRequest:
+      type: object
+      required: [code, name, store_type, region_id, timezone]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        store_type: { type: string }
+        region_id: { type: string }
+        region_name: { type: string }
+        timezone: { type: string }
+        manager_id: { type: integer }
+        manager_name: { type: string }
+    ConfigureFixturesRequest:
+      type: object
+      required: [fixtures]
+      properties:
+        fixtures:
+          type: array
+          items:
+            type: object
+            required: [code, name, width_mm, height_mm, depth_mm, shelves]
+            properties:
+              id: { type: string }
+              code: { type: string }
+              name: { type: string }
+              width_mm: { type: integer }
+              height_mm: { type: integer }
+              depth_mm: { type: integer }
+              schematic_file_id: { type: string }
+              shelves:
+                type: array
+                items:
+                  type: object
+                  required: [level, usable_width_mm, clear_height_mm, slots]
+                  properties:
+                    id: { type: string }
+                    level: { type: integer }
+                    usable_width_mm: { type: integer }
+                    clear_height_mm: { type: integer }
+                    slots:
+                      type: array
+                      items:
+                        type: object
+                        required: [slot_key, x_mm, width_mm, height_mm]
+                        properties:
+                          id: { type: string }
+                          slot_key: { type: string }
+                          x_mm: { type: integer }
+                          width_mm: { type: integer }
+                          height_mm: { type: integer }
+    CreatePlanDraftRequest:
+      type: object
+      required: [code, name, store_type, fixture_template_id]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        store_type: { type: string }
+        fixture_template_id: { type: string }
+        base_version_id: { type: string }
+        effective_from: { type: string }
+        effective_to: { type: string }
+    SavePlacementsRequest:
+      type: object
+      required: [expected_version, placements]
+      properties:
+        expected_version: { type: integer }
+        placements:
+          type: array
+          items:
+            type: object
+            required: [slot_key, item_id, orientation, facings, target_quantity]
+            properties:
+              slot_key: { type: string }
+              item_id: { type: string }
+              orientation: { type: string, enum: [front, side, rotated] }
+              facings: { type: integer, minimum: 1 }
+              gap_mm: { type: integer, minimum: 0 }
+              target_quantity: { type: integer, minimum: 1 }
+              required: { type: boolean }
+              forbidden_adjacent_tags:
+                type: array
+                items: { type: string }
+    AssignStoresRequest:
+      type: object
+      required: [plan_version_id, targets, from_at, to_at]
+      properties:
+        plan_version_id: { type: string }
+        from_at: { type: string }
+        to_at: { type: string }
+        create_visits: { type: boolean }
+        due_at: { type: string }
+        targets:
+          type: array
+          items:
+            type: object
+            required: [store_id, fixture_id]
+            properties:
+              store_id: { type: string }
+              fixture_id: { type: string }
+              exception_ref: { type: string }
+              executor_id: { type: integer }
+              reviewer_id: { type: integer }
+    SaveChecksRequest:
+      type: object
+      required: [expected_version, checks]
+      properties:
+        expected_version: { type: integer }
+        plan_version_id: { type: string }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [slot_key, result, actual_facings]
+            properties:
+              slot_key: { type: string }
+              result: { type: string, enum: [pass, fail, not_applicable, unverified] }
+              actual_facings: { type: integer, minimum: 0 }
+              reason: { type: string }
+              photos:
+                type: array
+                items:
+                  type: object
+                  required: [file_id, kind]
+                  properties:
+                    file_id: { type: string }
+                    kind: { type: string, enum: [overview, detail, fix] }
+                    captured_at: { type: string }
+                    captured_source: { type: string }
+                    annotations:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          x: { type: number }
+                          y: { type: number }
+                          w: { type: number }
+                          h: { type: number }
+                          label: { type: string }

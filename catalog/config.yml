@@ -1,0 +1,22 @@
+name:
+  en: Product Catalog PIM
+  zh: 商品资料 PIM
+description:
+  en: "Product Information Management (PIM) workspace: structured SPU/SKU catalog with attribute schemas, variant matrix generation, leading-zero barcode validation, multi-locale drafts with honest fallback, media & license verification, versioned channel completeness rules, independent review & frozen publish revisions, streaming CSV/JSON/ZIP channel exports with platform receipts, and controlled public product projection sharing."
+  zh: "商品资料管理（PIM）工作台：统一管理类目与属性模板、SPU/SKU 规格矩阵生成与前导零条码校验、中英多语言草稿与诚实回退、媒体引用与版权许可校验、版本化渠道必填与精确完整度分母、作者与审核人分离的冻结发布版、流式 CSV/JSON/图片 ZIP 导出与平台回执登记，以及仅展示已发布投影的受控公开商品页。"
+author: kuaifan
+website: https://workspace.local/
+github: https://github.com/dootask/plugins/tree/main/catalog
+tags:
+  - 商品资料
+  - PIM
+  - SPU
+  - SKU
+  - 多语言
+  - 渠道分发
+  - catalog
+  - pim
+  - product-info
+categories:
+  - productivity
+  - operations

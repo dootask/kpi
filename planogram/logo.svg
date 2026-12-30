@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="32" fill="#0F766E"/>
+  <g transform="translate(64 64) scale(0.85) translate(-64 -64)">
+    <!-- Outer shelf frame -->
+    <rect x="24" y="22" width="80" height="84" rx="10" stroke="#FFFFFF" stroke-width="6.5"/>
+    <!-- Middle shelf bar -->
+    <line x1="27" y1="62" x2="101" y2="62" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+    <!-- Top shelf items (3 facings) -->
+    <rect x="34" y="34" width="14" height="20" rx="3.5" fill="#FFFFFF"/>
+    <rect x="53" y="34" width="14" height="20" rx="3.5" fill="#FFFFFF"/>
+    <rect x="72" y="39" width="22" height="15" rx="3.5" fill="#FFFFFF" fill-opacity="0.82"/>
+    <!-- Bottom shelf items + check badge -->
+    <rect x="34" y="72" width="18" height="24" rx="3.5" fill="#FFFFFF" fill-opacity="0.85"/>
+    <rect x="57" y="77" width="14" height="19" rx="3.5" fill="#FFFFFF"/>
+    <path d="M77 84.5L83.5 91L95 77.5" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

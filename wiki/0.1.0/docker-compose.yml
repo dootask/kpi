@@ -1,0 +1,20 @@
+services:
+  wiki:
+    image: "dootask/wiki:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - WIKI_ADMIN_USER_IDS=${WIKI_ADMIN_USER_IDS}
+      - WIKI_SKIP_SEED=${WIKI_SKIP_SEED:-false}
+      - WIKI_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-wiki}
+    volumes:
+      - wiki-data:/app/data
+
+volumes:
+  wiki-data:

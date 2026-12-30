@@ -1,0 +1,862 @@
+openapi: 3.0.3
+info:
+  title: One-on-One Workspace API
+  version: 0.1.0
+  description: Private manager-member 1-on-1 workspace API with strict two-party privacy isolation, recurring pairs, collaborative agendas, pre-meeting async check-ins, automatic action-item rollover, author-only private notes, mood & workload pulse tracking, manager direct-report team health overview, cross-session full-text search, annual/stage growth review reports, single-session Markdown export, and agenda templates.
+servers:
+  - url: /apps/one-on-one
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Current authenticated user context and summary badge counts
+      responses:
+        '200':
+          description: Current user context
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Overview KPIs for the current user's 1-on-1 pairs, open actions, rolled-over actions, and recent check-ins
+      responses:
+        '200':
+          description: Personal dashboard summary
+  /api/search:
+    get:
+      operationId: searchWorkspace
+      summary: Cross-session full-text search strictly scoped to the current user's accessible pairs and author-only private notes
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [all, agenda, action, growth, private]
+      responses:
+        '200':
+          description: Highlightable search hits grouped with per-scope counts
+  /api/team-health:
+    get:
+      operationId: getTeamHealth
+      summary: Manager direct-report team health overview (strictly aggregates active pairs where manager_id == current user; never exposes other teams or private notes)
+      responses:
+        '200':
+          description: Direct-report team health risk KPIs and member status cards
+  /api/pairs:
+    get:
+      operationId: listPairs
+      summary: List 1-on-1 pairs where the current user is manager or member
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, paused, archived]
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [all, manager, member]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Accessible 1-on-1 pairs list
+    post:
+      operationId: createPair
+      summary: Create a new 1-on-1 pair with another organization member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [partnerId, myRole]
+              properties:
+                partnerId:
+                  type: integer
+                partnerName:
+                  type: string
+                myRole:
+                  type: string
+                  enum: [manager, member]
+                cadence:
+                  type: string
+                  enum: [weekly, biweekly, monthly]
+                preferredWeekday:
+                  type: integer
+                  minimum: 1
+                  maximum: 7
+                preferredTime:
+                  type: string
+                defaultTemplateId:
+                  type: string
+                nextSessionDate:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Created 1-on-1 pair
+  /api/pairs/{pairId}:
+    get:
+      operationId: getPairDetail
+      summary: Get pair details, sessions list, pulse trend, and growth records (participants only; third parties receive 403)
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pair workspace detail
+        '403':
+          description: Forbidden for non-participants
+    patch:
+      operationId: updatePair
+      summary: Update cadence, status (active/paused/archived), template, or schedule for a pair
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cadence:
+                  type: string
+                  enum: [weekly, biweekly, monthly]
+                preferredWeekday:
+                  type: integer
+                preferredTime:
+                  type: string
+                defaultTemplateId:
+                  type: string
+                nextSessionDate:
+                  type: string
+                status:
+                  type: string
+                  enum: [active, paused, archived]
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Updated pair
+        '403':
+          description: Forbidden for non-participants
+    delete:
+      operationId: deletePair
+      summary: Permanently delete a 1-on-1 pair and all associated sessions
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pair deleted
+        '403':
+          description: Forbidden for non-participants
+  /api/pairs/{pairId}/review-report:
+    get:
+      operationId: getPairReviewReport
+      summary: Generate annual or custom-stage growth review report with metrics, categorized growth timeline, session summaries, and Markdown export (strictly excludes private notes; participants only)
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Growth review report payload and Markdown
+        '403':
+          description: Forbidden for non-participants
+  /api/pairs/{pairId}/care-remind:
+    post:
+      operationId: sendCareReminder
+      summary: Send a care and check-in reminder message from a manager to an active direct report
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Care reminder dispatch result
+        '403':
+          description: Forbidden for non-managers or non-participants
+  /api/pairs/{pairId}/sessions:
+    get:
+      operationId: listPairSessions
+      summary: List all sessions belonging to a 1-on-1 pair
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sessions list
+        '403':
+          description: Forbidden for non-participants
+    post:
+      operationId: createSession
+      summary: Create a new 1-on-1 session (automatically applies template agendas and rolls over open action items from the previous session)
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionDate:
+                  type: string
+                title:
+                  type: string
+                templateId:
+                  type: string
+                status:
+                  type: string
+                  enum: [scheduled, in_progress, completed]
+      responses:
+        '201':
+          description: Created session with rolled-over action items
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}:
+    get:
+      operationId: getSessionDetail
+      summary: Get session detail including agendas, action items, pulse check-ins, and ONLY the current user's private note
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Session detail
+        '403':
+          description: Forbidden for non-participants
+    patch:
+      operationId: updateSession
+      summary: Update session title, date, status, or shared summary
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionDate:
+                  type: string
+                title:
+                  type: string
+                status:
+                  type: string
+                  enum: [scheduled, in_progress, completed]
+                summary:
+                  type: string
+      responses:
+        '200':
+          description: Updated session
+        '403':
+          description: Forbidden for non-participants
+    delete:
+      operationId: deleteSession
+      summary: Delete a 1-on-1 session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted session
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/export-markdown:
+    get:
+      operationId: exportSessionMarkdown
+      summary: Export structured single-session Markdown minutes (strictly excludes all private notes; participants only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Clean Markdown minutes
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/checkin/questions:
+    put:
+      operationId: updateSessionCheckinQuestions
+      summary: Customize the 3 pre-meeting async check-in questions for a session (manager only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questions]
+              properties:
+                questions:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Updated pre-meeting check-in questions
+        '403':
+          description: Forbidden for non-managers or non-participants
+  /api/sessions/{sessionId}/checkin:
+    post:
+      operationId: submitSessionCheckin
+      summary: Submit pre-meeting async check-in answers and idempotently sync non-empty responses into collaborative agendas and session summary
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers:
+                  type: array
+                  items:
+                    type: string
+                questions:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Saved check-in with synced agendas and updated session
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/checkin/remind:
+    post:
+      operationId: sendCheckinReminder
+      summary: Send a pre-meeting async check-in reminder to the counterpart
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Check-in reminder dispatch result
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/remind:
+    post:
+      operationId: sendSessionReminder
+      summary: Send a pre-meeting reminder message to the counterpart via workspace messaging
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reminder dispatch result
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/agendas:
+    post:
+      operationId: createAgendaItem
+      summary: Add a collaborative agenda topic to a session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Created agenda item
+        '403':
+          description: Forbidden for non-participants
+  /api/agendas/{agendaId}:
+    patch:
+      operationId: updateAgendaItem
+      summary: Update agenda topic title, shared discussion notes, or discussed flag
+      parameters:
+        - name: agendaId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                notes:
+                  type: string
+                discussed:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated agenda item
+        '403':
+          description: Forbidden for non-participants
+    delete:
+      operationId: deleteAgendaItem
+      summary: Delete an agenda item (only allowed by the item author)
+      parameters:
+        - name: agendaId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted agenda item
+        '403':
+          description: Forbidden for non-participants or non-author
+  /api/sessions/{sessionId}/actions:
+    post:
+      operationId: createActionItem
+      summary: Add an action item to a session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                ownerId:
+                  type: integer
+                ownerName:
+                  type: string
+                dueDate:
+                  type: string
+      responses:
+        '201':
+          description: Created action item
+        '403':
+          description: Forbidden for non-participants
+  /api/actions:
+    get:
+      operationId: listMyActions
+      summary: List action items across all 1-on-1 pairs accessible to the current user
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, done]
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [all, mine, partner, rolled, overdue]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered action items list
+  /api/actions/{actionId}:
+    patch:
+      operationId: updateActionItem
+      summary: Update action item title, owner, due date, or completion status
+      parameters:
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                ownerId:
+                  type: integer
+                ownerName:
+                  type: string
+                dueDate:
+                  type: string
+                status:
+                  type: string
+                  enum: [open, done]
+      responses:
+        '200':
+          description: Updated action item
+        '403':
+          description: Forbidden for non-participants
+    delete:
+      operationId: deleteActionItem
+      summary: Delete an action item
+      parameters:
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted action item
+        '403':
+          description: Forbidden for non-participants
+  /api/actions/{actionId}/task:
+    post:
+      operationId: markActionTaskConverted
+      summary: Record that an action item was converted into a workspace project task
+      parameters:
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                taskTitle:
+                  type: string
+      responses:
+        '200':
+          description: Updated action item with task conversion badge
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/private-note:
+    get:
+      operationId: getMyPrivateNote
+      summary: Read ONLY the current user's private note for a session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current user private note
+        '403':
+          description: Forbidden for non-participants
+    put:
+      operationId: saveMyPrivateNote
+      summary: Save or update ONLY the current user's private note for a session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        '200':
+          description: Saved private note
+        '403':
+          description: Forbidden for non-participants
+  /api/sessions/{sessionId}/pulse:
+    put:
+      operationId: savePulseCheckin
+      summary: Save or update the current user's mood (1-5) and workload check-in for a session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [moodScore, workloadLevel]
+              properties:
+                moodScore:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                workloadLevel:
+                  type: string
+                  enum: [light, balanced, heavy, overloaded]
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: Saved pulse check-in
+        '403':
+          description: Forbidden for non-participants
+  /api/pairs/{pairId}/growth:
+    get:
+      operationId: listGrowthRecords
+      summary: List growth timeline records for a 1-on-1 pair
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [all, milestone, recognition, skill, career, review]
+      responses:
+        '200':
+          description: Growth records list
+        '403':
+          description: Forbidden for non-participants
+    post:
+      operationId: createGrowthRecord
+      summary: Create a new growth timeline record for a 1-on-1 pair
+      parameters:
+        - name: pairId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, category]
+              properties:
+                recordDate:
+                  type: string
+                category:
+                  type: string
+                  enum: [milestone, recognition, skill, career, review]
+                title:
+                  type: string
+                description:
+                  type: string
+                sessionId:
+                  type: string
+      responses:
+        '201':
+          description: Created growth record
+        '403':
+          description: Forbidden for non-participants
+  /api/growth/{recordId}:
+    patch:
+      operationId: updateGrowthRecord
+      summary: Update a growth timeline record
+      parameters:
+        - name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recordDate:
+                  type: string
+                category:
+                  type: string
+                  enum: [milestone, recognition, skill, career, review]
+                title:
+                  type: string
+                description:
+                  type: string
+      responses:
+        '200':
+          description: Updated growth record
+        '403':
+          description: Forbidden for non-participants
+    delete:
+      operationId: deleteGrowthRecord
+      summary: Delete a growth timeline record
+      parameters:
+        - name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted growth record
+        '403':
+          description: Forbidden for non-participants
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List built-in agenda templates and the current user's custom templates
+      responses:
+        '200':
+          description: Agenda templates list
+    post:
+      operationId: createTemplate
+      summary: Create a custom personal agenda template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, items]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                category:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Created custom template
+  /api/templates/{templateId}:
+    patch:
+      operationId: updateTemplate
+      summary: Update a custom personal agenda template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                category:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Updated custom template
+        '403':
+          description: Forbidden for built-in or other user's templates
+    delete:
+      operationId: deleteTemplate
+      summary: Delete a custom personal agenda template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted custom template
+        '403':
+          description: Forbidden for built-in or other user's templates

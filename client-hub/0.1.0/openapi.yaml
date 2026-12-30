@@ -1,0 +1,404 @@
+openapi: 3.0.3
+info:
+  title: Client Hub API
+  version: 0.1.0
+  description: REST API for Client Hub — login-free encrypted client portals, delivery project templates, client material request collection, milestone online acceptance, deliverable packages with download audits, portal visit read receipts, progress updates, and two-way messaging.
+servers:
+  - url: /apps/client-hub
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Service health check
+      responses:
+        '200':
+          description: Service status and version
+  /api/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get current authenticated user profile and permissions
+      responses:
+        '200':
+          description: Authenticated user info
+        '401':
+          description: Unauthorized
+  /api/templates:
+    get:
+      operationId: listProjectTemplates
+      summary: List built-in industry delivery templates and custom templates
+      responses:
+        '200':
+          description: Template list
+    post:
+      operationId: createProjectTemplate
+      summary: Create a custom project delivery template with preset milestones and client requests
+      responses:
+        '201':
+          description: Created template
+  /api/templates/{templateId}:
+    put:
+      operationId: updateProjectTemplate
+      summary: Update a custom project delivery template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated template
+    delete:
+      operationId: deleteProjectTemplate
+      summary: Delete a custom project delivery template (built-in presets are protected)
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/projects:
+    get:
+      operationId: listProjects
+      summary: List client delivery projects with KPI overview and filters
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, preparing, delivering, accepting, completed, archived]
+      responses:
+        '200':
+          description: Project list and KPI summary
+    post:
+      operationId: createProject
+      summary: Create a new client project portal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, clientName]
+              properties:
+                name:
+                  type: string
+                clientName:
+                  type: string
+                contactName:
+                  type: string
+                contactEmail:
+                  type: string
+                description:
+                  type: string
+                welcomeMessage:
+                  type: string
+                accentColor:
+                  type: string
+                status:
+                  type: string
+                  enum: [preparing, delivering, accepting, completed, archived]
+                ownerId:
+                  type: integer
+                ownerName:
+                  type: string
+                portalEnabled:
+                  type: boolean
+                passcode:
+                  type: string
+                expiresAt:
+                  type: string
+                templateId:
+                  type: string
+      responses:
+        '201':
+          description: Created project portal
+  /api/projects/{id}:
+    get:
+      operationId: getProjectDetail
+      summary: Get full client project detail including milestones, deliverables, download logs, updates, and comments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: markRead
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Full project detail
+    put:
+      operationId: updateProject
+      summary: Update client project details and portal access security settings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated project
+    delete:
+      operationId: deleteProject
+      summary: Delete a client project portal and all associated records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/projects/{id}/reset-token:
+    post:
+      operationId: resetPortalToken
+      summary: Regenerate the project portal share token and invalidate the previous URL
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project with new share token
+  /api/projects/{id}/save-as-template:
+    post:
+      operationId: saveProjectAsTemplate
+      summary: Extract branding, milestones, and client requests from an existing project into a custom template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created custom template
+  /api/projects/{id}/visits:
+    get:
+      operationId: listPortalVisits
+      summary: List client portal visit read receipts for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Portal visit logs
+  /api/projects/{id}/requests:
+    post:
+      operationId: createClientRequest
+      summary: Add a client action item (file upload or confirmation) to a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created client request item
+  /api/projects/{id}/requests/{requestId}:
+    put:
+      operationId: updateClientRequest
+      summary: Update a client action item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated client request item
+    delete:
+      operationId: deleteClientRequest
+      summary: Delete a client action item and its uploaded file if any
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/projects/{id}/requests/{requestId}/review:
+    post:
+      operationId: reviewClientRequest
+      summary: Verify and accept a client submission or request revisions with a reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reviewed client request item
+  /api/projects/{id}/requests/{requestId}/download:
+    get:
+      operationId: downloadClientRequestFile
+      summary: Download a file uploaded by the client for a request item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Uploaded file stream
+  /api/projects/{id}/milestones:
+    post:
+      operationId: createMilestone
+      summary: Add a delivery milestone to a client project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created milestone
+  /api/projects/{id}/milestones/{milestoneId}:
+    put:
+      operationId: updateMilestone
+      summary: Update milestone metadata or delivery status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated milestone
+    delete:
+      operationId: deleteMilestone
+      summary: Delete a milestone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/projects/{id}/deliverables:
+    post:
+      operationId: createDeliverable
+      summary: Upload a deliverable file package item or attach an external secure link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created deliverable
+  /api/projects/{id}/deliverables/{deliverableId}:
+    delete:
+      operationId: deleteDeliverable
+      summary: Delete a deliverable package item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: deliverableId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/projects/{id}/downloads:
+    get:
+      operationId: listDownloadLogs
+      summary: List download audit logs for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Download audit log entries
+  /api/projects/{id}/updates:
+    post:
+      operationId: createProjectUpdate
+      summary: Publish a client-visible or internal-only progress update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created project update
+  /api/projects/{id}/comments:
+    post:
+      operationId: createTeamComment
+      summary: Post a delivery team reply in the project message thread
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created comment

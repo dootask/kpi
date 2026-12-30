@@ -1,0 +1,3 @@
+image: dootask/trace
+context: src
+dockerfile: src/Dockerfile

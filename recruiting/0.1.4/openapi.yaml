@@ -1,0 +1,369 @@
+openapi: 3.0.3
+info:
+  title: 轻量招聘与面试看板 Recruiting
+  version: "0.1.3"
+  description: >-
+    DooTask「轻量招聘与面试看板（recruiting）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    鉴权说明：主程序会自动注入当前用户的 `Authorization: Bearer <appToken>`，后端据此识别用户身份与招聘管理员/面试官权限。
+
+servers:
+  - url: http://recruiting:3000
+    description: 容器内部服务地址（由 0.1.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 当前用户身份与组织部门
+  - name: jobs
+    description: 职位管理与对外公开招聘门户
+  - name: candidates
+    description: 候选人阶段流转、面试安排与结构化面评
+  - name: analytics
+    description: 招聘漏斗分析与 Excel 报表导出
+
+paths:
+  /apps/recruiting/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、管理员角色与待处理新投递数
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户身份与概览信息
+
+  /apps/recruiting/api/jobs:
+    get:
+      operationId: list-jobs
+      summary: 查询职位列表与各职位候选人统计
+      tags: [jobs]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, paused, closed]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 职位列表
+    post:
+      operationId: create-job
+      summary: 新建招聘职位
+      tags: [jobs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                departmentId:
+                  type: integer
+                departmentName:
+                  type: string
+                location:
+                  type: string
+                salaryRange:
+                  type: string
+                employmentType:
+                  type: string
+                  enum: [full_time, intern, part_time, contractor]
+                headcount:
+                  type: integer
+                descriptionMd:
+                  type: string
+                status:
+                  type: string
+                  enum: [open, paused, closed]
+      responses:
+        "201":
+          description: 已创建的职位
+
+  /apps/recruiting/api/jobs/{id}:
+    get:
+      operationId: get-job
+      summary: 查看单个职位详情
+      tags: [jobs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 职位详情
+    patch:
+      operationId: update-job
+      summary: 更新职位信息或状态
+      tags: [jobs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                status:
+                  type: string
+                  enum: [open, paused, closed]
+                headcount:
+                  type: integer
+                salaryRange:
+                  type: string
+      responses:
+        "200":
+          description: 已更新的职位
+    delete:
+      operationId: delete-job
+      summary: 删除职位
+      tags: [jobs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /apps/recruiting/api/candidates:
+    get:
+      operationId: list-candidates
+      summary: 查询候选人列表与阶段统计
+      tags: [candidates]
+      parameters:
+        - name: jobId
+          in: query
+          schema:
+            type: string
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [all, new, screening, interview_1, interview_2, offer, hired, rejected]
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [all, portal, referral, direct, agency, campus]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 候选人列表与阶段汇总
+    post:
+      operationId: create-candidate
+      summary: 内部 HR 录入候选人
+      tags: [candidates]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobId, name]
+              properties:
+                jobId:
+                  type: string
+                name:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+                expectedSalary:
+                  type: string
+                source:
+                  type: string
+                  enum: [portal, referral, direct, agency, campus]
+                intro:
+                  type: string
+      responses:
+        "201":
+          description: 已录入的候选人
+
+  /apps/recruiting/api/candidates/{id}:
+    get:
+      operationId: get-candidate
+      summary: 查看候选人详情（含面试记录与结构化面评）
+      tags: [candidates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 候选人详情
+    patch:
+      operationId: update-candidate
+      summary: 更新候选人资料或推进招聘阶段
+      tags: [candidates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum: [new, screening, interview_1, interview_2, offer, hired, rejected]
+                rejectReason:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        "200":
+          description: 更新后的候选人
+
+  /apps/recruiting/api/candidates/{id}/interviews:
+    post:
+      operationId: schedule-interview
+      summary: 为候选人安排面试并通知面试官
+      tags: [candidates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roundName, scheduledAt]
+              properties:
+                roundName:
+                  type: string
+                scheduledAt:
+                  type: string
+                locationOrLink:
+                  type: string
+                interviewerIds:
+                  type: array
+                  items:
+                    type: integer
+                notes:
+                  type: string
+      responses:
+        "201":
+          description: 已安排的面试记录
+
+  /apps/recruiting/api/candidates/{id}/evaluations:
+    post:
+      operationId: submit-evaluation
+      summary: 提交候选人结构化面评（1-5星评分与推荐结论）
+      tags: [candidates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scoreSkill, scoreCommunication, scoreCulture, recommendation]
+              properties:
+                interviewId:
+                  type: string
+                scoreSkill:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                scoreCommunication:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                scoreCulture:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                recommendation:
+                  type: string
+                  enum: [strong_yes, recommend, undecided, no]
+                comment:
+                  type: string
+      responses:
+        "201":
+          description: 已提交的面评记录
+
+  /apps/recruiting/api/analytics:
+    get:
+      operationId: get-analytics
+      summary: 查询招聘 KPI、阶段转化漏斗、职位 HC 进度与来源分布
+      tags: [analytics]
+      responses:
+        "200":
+          description: 招聘分析数据
+
+  /apps/recruiting/api/exports:
+    post:
+      operationId: create-export-link
+      summary: 提交前端 SheetJS 生成的双工作表 Excel（.xlsx）Base64 换取 60 秒一次性下载短链
+      tags: [analytics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                count:
+                  type: integer
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 60 秒一次性短链下载 URL 与文件名
+
+  /apps/recruiting/api/analytics/export:
+    post:
+      operationId: export-analytics
+      summary: 生成招聘台账短链下载（支持提交 Base64 .xlsx 或服务端导出 CSV）
+      tags: [analytics]
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [xlsx, csv]
+      responses:
+        "200":
+          description: 60 秒一次性短链下载链接与文件名

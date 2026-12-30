@@ -1,0 +1,103 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: WARRANTY_ADMIN_USER_IDS
+    label:
+      en: Warranty Administrators
+      zh: 保修系统管理员
+    placeholder:
+      en: Select administrators who manage policies, frozen versions, roles, export permissions, and audit
+      zh: 选择具备保修政策配置、冻结版本发布、角色授权、导出审批与审计权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: WARRANTY_MANAGER_USER_IDS
+    label:
+      en: Service Managers
+      zh: 保修服务主管
+    placeholder:
+      en: Select managers who approve repair/replacement authorizations, reopen claims, and export reports
+      zh: 选择负责审批维修/换新授权、重开案件与导出报表的保修服务主管
+    type: user_select
+  - name: WARRANTY_TECHNICIAN_USER_IDS
+    label:
+      en: Warranty Technicians & Specialists
+      zh: 保修专员与工程师
+    placeholder:
+      en: Select specialists who verify eligibility, record repair actions, bind replacements, and collect confirmations
+      zh: 选择负责资格校验、登记维修动作、关联换新序列与录入客户确认的专员与工程师
+    type: user_select
+  - name: WARRANTY_AUDITOR_USER_IDS
+    label:
+      en: Read-Only Auditors
+      zh: 只读审计员
+    placeholder:
+      en: Select auditors with read-only access to claims, policies, metrics, and audit logs
+      zh: 选择具备保修案件、政策版本、质量分析与审计事件只读查阅权限的审计员
+    type: user_select
+  - name: WARRANTY_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample HVAC 24-month policy, SN-GREE-8821, claim WR-260506-031, repeat fault, and analytics seed data
+          zh: 预置空调 24 个月政策、SN-GREE-8821、案件 WR-260506-031、重复故障与质量分析演示数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Warranty Service
+      zh: 保修服务
+    url: "apps/warranty/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: warranty
+    name:
+      en: Warranty Service
+      zh: 保修服务
+    endpoint: apps/warranty/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100
+
+openapi:
+  file: ./openapi.yaml
+  service: warranty
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+
+# Build outputs
+*.exe
+*.out
+trace-server
+src/backend/trace-server
+
+# Local data & env
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+.env
+.env.local
+data/
+tmp/
+.DS_Store

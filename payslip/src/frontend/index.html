@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>工资条</title>
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var qp = params.get('theme');
+          var stored = window.localStorage.getItem('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto'
+              ? qp
+              : stored === 'light' || stored === 'dark' || stored === 'auto'
+                ? stored
+                : 'auto';
+          var prefersDark = window.matchMedia(
+            '(prefers-color-scheme: dark)',
+          ).matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (params.get('embed') === '1') {
+            root.classList.add('ps-embed');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+          var qp = new URLSearchParams(window.location.search).get('lang');
+          if (qp) {
+            var root = document.documentElement;
+            root.setAttribute('data-lang', qp);
+            if (!qp.startsWith('zh')) {
+              document.title = 'Payslip';
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

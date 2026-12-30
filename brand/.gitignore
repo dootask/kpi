@@ -1,0 +1,12 @@
+# Build & runtime artifacts
+node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/bin/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+.DS_Store
+tmp/
+dist-stage/

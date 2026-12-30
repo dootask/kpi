@@ -1,0 +1,566 @@
+// Generated file, DON'T EDIT IT
+package "dootask/helpdesk_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.4.1"
+
+pub const DEFAULT_BOT_NAME : String = "工单中心"
+
+pub const SLA_WARNING_RATIO : Double = 0.2
+
+pub fn all_default_sla_policies() -> Array[SlaPolicy]
+
+pub fn assign_strategy_label_zh(String) -> String
+
+pub fn attachments_to_json(Array[UploadedFileRef]) -> @json.Json
+
+pub fn build_open_ticket_card(String?, String, app_id? : String) -> String
+
+pub fn build_tickets_csv(Array[Ticket]) -> String
+
+pub fn can_transition_status(String, String) -> Bool
+
+pub fn can_user_view_ticket(AuthUser, Ticket) -> Bool
+
+pub fn compute_sla_deadlines(String, SlaPolicy) -> (String, String)
+
+pub fn default_sla_policy(String) -> SlaPolicy
+
+pub fn evaluate_ticket_sla(String, String, String, String?, String, String?, now_ms? : Int64) -> TicketSlaStatus
+
+pub fn extract_faq_tokens(String) -> Array[String]
+
+pub fn format_duration_ms(Int64) -> String
+
+pub fn is_active_status(String) -> Bool
+
+pub fn is_raster_image_ext(String) -> Bool
+
+pub fn is_raster_image_mime(String) -> Bool
+
+pub fn is_valid_assign_mode(String) -> Bool
+
+pub fn is_valid_email(String) -> Bool
+
+pub fn is_valid_priority(String) -> Bool
+
+pub fn is_valid_status(String) -> Bool
+
+pub fn is_valid_upload_id(String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_int_array(Map[String, @json.Json], String) -> Array[Int32]?
+
+pub fn json_opt_bool(Map[String, @json.Json], String) -> Bool?
+
+pub fn json_opt_int(Map[String, @json.Json], String) -> Int32?
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn normalize_avatar(String, String) -> String
+
+pub fn normalize_candidate_ids(Array[Int32]) -> Array[Int32]
+
+pub fn parse_attachments_json(String) -> Array[UploadedFileRef]
+
+pub fn parse_int32(String) -> Int32?
+
+pub fn pick_least_loaded(Array[Int32], Map[Int32, Int32], Int32?) -> Int32?
+
+pub fn pick_round_robin(Array[Int32], Int32?) -> Int32?
+
+pub fn priority_label_zh(String) -> String
+
+pub fn rank_public_faqs(Array[FaqArticle], String, String?) -> Array[FaqArticle]
+
+pub fn resolve_roles(Int32, Array[String], Array[Int32]) -> (Bool, Bool)
+
+pub fn uploaded_file_ref_from_json(@json.Json) -> UploadedFileRef?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentWorkloadStat {
+  userid : Int32
+  nickname : String
+  avatar : String
+  active_count : Int32
+  resolved_count : Int32
+  total_count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AnalyticsSummary {
+  total_tickets : Int32
+  pending_tickets : Int32
+  open_tickets : Int32
+  in_progress_tickets : Int32
+  pending_customer_tickets : Int32
+  resolved_tickets : Int32
+  closed_tickets : Int32
+  sla_risk_count : Int32
+  first_response_sla_rate : Int32
+  resolution_sla_rate : Int32
+  avg_resolution_minutes : Int32
+  avg_csat_score : Double?
+  csat_count : Int32
+  by_queue : Array[QueueStat]
+  by_priority : Array[PriorityStat]
+  trend_7d : Array[TrendPoint]
+  agent_workload : Array[AgentWorkloadStat]
+}
+pub fn AnalyticsSummary::to_json(Self) -> @json.Json
+
+pub(all) struct AppConfig {
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  agent_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+  version : String
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  service_tokens : @plugin_kit.ServiceTokenManager
+  downloads : @plugin_kit.ShortLinkStore
+  user_cache : Map[Int32, UserLite]
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut notify_hook : ((Int32, String) -> Bool)?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+  mut list_projects_hook : ((String?) -> Array[DooTaskProjectLite])?
+  mut list_tasks_hook : ((String?, Int32?, String?) -> Array[DooTaskTaskLite])?
+  mut get_task_one_hook : ((String?, Int32) -> DooTaskTaskLite?)?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::enrich_task_link(Self, TicketTaskLink, String?) -> EnrichedTicketTaskLink
+pub async fn AppState::ensure_bot(Self, String?) -> BotConfig?
+pub fn AppState::get_alert_recipients(Self, Int32?) -> Array[Int32]
+pub async fn AppState::get_dootask_task_one(Self, String?, Int32) -> DooTaskTaskLite?
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_dootask_projects(Self, String?) -> Array[DooTaskProjectLite]
+pub async fn AppState::list_dootask_tasks(Self, String?, Int32?, String?) -> Array[DooTaskTaskLite]
+pub async fn AppState::notify_auto_assigned_ticket(Self, Ticket, String, operator_token? : String?) -> Unit
+pub async fn AppState::notify_guest_follow_up(Self, Ticket, String, String) -> Unit
+pub async fn AppState::notify_new_ticket(Self, Ticket, operator_token? : String?) -> Unit
+pub async fn AppState::notify_ticket_assigned(Self, Ticket, String, operator_token? : String?) -> Unit
+pub async fn AppState::notify_user(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::refresh_all_agent_badges(Self, extra_user_ids? : Array[Int32]) -> Unit
+pub async fn AppState::resolve_users(Self, Array[Int32], operator_token? : String?) -> Map[Int32, UserLite]
+pub async fn AppState::run_sla_scan(Self, now_ms? : Int64) -> (Int32, Int32, Int32)
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_notify_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub fn AppState::set_task_hooks(Self, list_projects? : ((String?) -> Array[DooTaskProjectLite])?, list_tasks? : ((String?, Int32?, String?) -> Array[DooTaskTaskLite])?, get_task_one? : ((String?, Int32) -> DooTaskTaskLite?)?) -> Unit
+pub async fn AppState::sync_user_badge(Self, Int32, Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_agent : Bool
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AutoAssignResult {
+  assignee_id : Int32
+  strategy : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  userid : Int32?
+  token : String?
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CannedResponse {
+  id : String
+  title : String
+  content : String
+  category : String
+  created_at : String
+}
+pub fn CannedResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskProjectLite {
+  id : Int32
+  name : String
+  desc : String
+}
+pub fn DooTaskProjectLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskTaskLite {
+  id : Int32
+  name : String
+  project_id : Int32?
+  project_name : String
+  column_name : String
+  completed : Bool
+  complete_at : String?
+  flow_item_name : String
+  assignees : Array[UserLite]
+  updated_at : String?
+}
+pub fn DooTaskTaskLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EnrichedTicketTaskLink {
+  id : String
+  ticket_id : String
+  task_id : Int32
+  task_title : String
+  project_id : Int32?
+  project_name : String
+  linked_by : Int32?
+  created_at : String
+  accessible : Bool
+  completed : Bool
+  complete_at : String?
+  flow_item_name : String
+  column_name : String
+  assignees : Array[UserLite]
+  updated_at : String?
+}
+pub fn EnrichedTicketTaskLink::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FaqArticle {
+  id : String
+  title : String
+  content : String
+  keywords : String
+  queue_id : String?
+  published : Bool
+  helpful_count : Int32
+  usage_count : Int32
+  updated_by : Int32?
+  created_at : String
+  updated_at : String
+}
+pub fn FaqArticle::to_json(Self) -> @json.Json
+pub fn FaqArticle::to_public_suggestion_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MergedTicketRef {
+  id : String
+  code : String
+  title : String
+  created_at : String
+}
+pub fn MergedTicketRef::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PortalSettings {
+  enabled : Bool
+  title : String
+  subtitle : String
+  default_queue_id : String
+  logo_url : String
+}
+pub fn PortalSettings::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PriorityStat {
+  priority : String
+  count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublicTicketView {
+  ticket_no : String
+  track_token : String
+  title : String
+  description : String
+  status : String
+  priority : String
+  queue_name : String
+  queue_color : String
+  requester_name : String
+  requester_email : String
+  assignee_name : String
+  attachments : Array[UploadedFileRef]
+  first_response_due_at : String
+  first_responded_at : String?
+  resolution_due_at : String
+  resolved_at : String?
+  closed_at : String?
+  csat_score : Int32?
+  csat_comment : String
+  csat_submitted_at : String?
+  merged_into_code : String?
+  sla_status : TicketSlaStatus
+  comments : Array[TicketComment]
+  created_at : String
+  updated_at : String
+}
+pub fn PublicTicketView::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueueItem {
+  id : String
+  name : String
+  description : String
+  color : String
+  sort_order : Int32
+  assign_mode : String
+  agent_user_ids : Array[Int32]
+  last_assigned_user_id : Int32?
+  created_at : String
+}
+pub fn QueueItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueueStat {
+  queue_id : String
+  queue_name : String
+  color : String
+  count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SlaPolicy {
+  priority : String
+  first_response_minutes : Int32
+  resolution_minutes : Int32
+}
+pub fn SlaPolicy::to_json(Self) -> @json.Json
+
+pub(all) struct SlaScanRow {
+  id : String
+  ticket_no : String
+  title : String
+  status : String
+  priority : String
+  assignee_id : Int32?
+  created_at : String
+  first_response_due_at : String
+  first_responded_at : String?
+  resolution_due_at : String
+  resolved_at : String?
+  sla_fr_warned_at : String?
+  sla_fr_breached_at : String?
+  sla_res_warned_at : String?
+  sla_res_breached_at : String?
+}
+
+pub struct Store {
+  conn : @sqlite3.Connection
+  agent_user_ids : Array[Int32]
+}
+pub fn Store::add_ticket_comment(Self, String, String, String, Int32?, String, author_avatar? : String, String, attachments? : Array[UploadedFileRef]) -> (TicketComment, Ticket) raise @plugin_kit.ApiFail
+pub fn Store::auto_assign_for_queue(Self, String) -> AutoAssignResult? raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::count_agent_pending_tickets(Self, Int32) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::create_canned_response(Self, String, String, category? : String) -> CannedResponse raise @plugin_kit.ApiFail
+pub fn Store::create_faq(Self, String, String, keywords? : String, queue_id? : String?, published? : Bool, updated_by? : Int32?) -> FaqArticle raise @plugin_kit.ApiFail
+pub fn Store::create_queue(Self, String, description? : String, color? : String, assign_mode? : String, agent_user_ids? : Array[Int32]) -> QueueItem raise @plugin_kit.ApiFail
+pub fn Store::create_ticket(Self, String, String, priority? : String, queue_id? : String, source? : String, requester_type? : String, requester_id? : Int32?, requester_name? : String, requester_email? : String, requester_avatar? : String, assignee_id? : Int32?, assignee_name? : String, assignee_avatar? : String, attachments? : Array[UploadedFileRef]) -> Ticket raise @plugin_kit.ApiFail
+pub fn Store::delete_canned_response(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_faq(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_queue(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_ticket(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::get_analytics_summary(Self, now_ms? : Int64) -> AnalyticsSummary raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_faq_by_id(Self, String) -> FaqArticle? raise @plugin_kit.ApiFail
+pub fn Store::get_known_admin_agent_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_known_assignee_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_portal_settings(Self) -> PortalSettings raise @plugin_kit.ApiFail
+pub fn Store::get_public_ticket_by_token(Self, String, now_ms? : Int64) -> PublicTicketView? raise @plugin_kit.ApiFail
+pub fn Store::get_queue_by_id(Self, String) -> QueueItem? raise @plugin_kit.ApiFail
+pub fn Store::get_setting(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_sla_policy(Self, String) -> SlaPolicy raise @plugin_kit.ApiFail
+pub fn Store::get_ticket_by_id(Self, String, now_ms? : Int64) -> Ticket? raise @plugin_kit.ApiFail
+pub fn Store::get_ticket_comments(Self, String, Bool) -> Array[TicketComment] raise @plugin_kit.ApiFail
+pub fn Store::get_ticket_internal_id_by_track_token(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_uploaded_file(Self, String) -> StoredFileRecord? raise @plugin_kit.ApiFail
+pub fn Store::increment_faq_helpful(Self, String) -> FaqArticle? raise @plugin_kit.ApiFail
+pub fn Store::increment_faq_usage(Self, String) -> FaqArticle? raise @plugin_kit.ApiFail
+pub fn Store::insert_uploaded_file(Self, StoredFileRecord) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::link_ticket_task(Self, String, Int32, String, Int32?, String, Int32?) -> (TicketTaskLink, Bool) raise @plugin_kit.ApiFail
+pub fn Store::list_canned_responses(Self) -> Array[CannedResponse] raise @plugin_kit.ApiFail
+pub fn Store::list_faqs(Self, published_only? : Bool) -> Array[FaqArticle] raise @plugin_kit.ApiFail
+pub fn Store::list_merged_from_tickets(Self, String) -> Array[MergedTicketRef] raise @plugin_kit.ApiFail
+pub fn Store::list_open_tickets_for_sla_scan(Self) -> Array[SlaScanRow] raise @plugin_kit.ApiFail
+pub fn Store::list_queues(Self) -> Array[QueueItem] raise @plugin_kit.ApiFail
+pub fn Store::list_sla_policies(Self) -> Array[SlaPolicy] raise @plugin_kit.ApiFail
+pub fn Store::list_ticket_task_links(Self, String) -> Array[TicketTaskLink] raise @plugin_kit.ApiFail
+pub fn Store::list_tickets(Self, AuthUser, view? : String, status? : String, priority? : String, queue_id? : String, keyword? : String, now_ms? : Int64) -> (Array[Ticket], TicketCounts) raise @plugin_kit.ApiFail
+pub fn Store::lookup_public_ticket(Self, String, String) -> PublicTicketView? raise @plugin_kit.ApiFail
+pub fn Store::mark_sla_alert_sent(Self, String, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::merge_ticket_into_target(Self, String, String, Int32, String, operator_avatar? : String, public_note? : String) -> (Ticket, Ticket) raise @plugin_kit.ApiFail
+pub fn Store::open(String, agent_user_ids? : Array[Int32], skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::record_known_admin_agent_id(Self, Int32) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_bot_config(Self, BotConfig) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_setting(Self, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::submit_ticket_csat(Self, String, Int32, String) -> Ticket? raise @plugin_kit.ApiFail
+pub fn Store::suggest_public_faqs(Self, String, String?) -> Array[FaqArticle] raise @plugin_kit.ApiFail
+pub fn Store::unlink_ticket_task(Self, String, Int32) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::update_canned_response(Self, String, Map[String, @json.Json]) -> CannedResponse? raise @plugin_kit.ApiFail
+pub fn Store::update_faq(Self, String, Map[String, @json.Json], updated_by? : Int32?) -> FaqArticle? raise @plugin_kit.ApiFail
+pub fn Store::update_portal_settings(Self, Map[String, @json.Json]) -> PortalSettings raise @plugin_kit.ApiFail
+pub fn Store::update_queue(Self, String, Map[String, @json.Json]) -> QueueItem? raise @plugin_kit.ApiFail
+pub fn Store::update_sla_policies(Self, Array[SlaPolicy]) -> Array[SlaPolicy] raise @plugin_kit.ApiFail
+pub fn Store::update_ticket(Self, String, title? : String?, description? : String?, status? : String?, priority? : String?, queue_id? : String?, has_assignee_patch? : Bool, assignee_id? : Int32?, assignee_name? : String?, assignee_avatar? : String?) -> Ticket? raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StoredFileRecord {
+  id : String
+  ticket_id : String?
+  kind : String
+  original_name : String
+  stored_name : String
+  mime_type : String
+  size : Int32
+  created_at : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ticket {
+  id : String
+  ticket_no : String
+  track_token : String
+  title : String
+  description : String
+  status : String
+  priority : String
+  queue_id : String
+  queue_name : String
+  queue_color : String
+  source : String
+  requester_type : String
+  requester_id : Int32?
+  requester_name : String
+  requester_email : String
+  requester_avatar : String
+  assignee_id : Int32?
+  assignee_name : String
+  assignee_avatar : String
+  attachments : Array[UploadedFileRef]
+  first_response_due_at : String
+  first_responded_at : String?
+  resolution_due_at : String
+  resolved_at : String?
+  closed_at : String?
+  csat_score : Int32?
+  csat_comment : String
+  csat_submitted_at : String?
+  merged_into_id : String?
+  merged_into_code : String?
+  sla_status : TicketSlaStatus
+  comment_count : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn Ticket::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TicketComment {
+  id : String
+  ticket_id : String
+  visibility : String
+  author_type : String
+  author_id : Int32?
+  author_name : String
+  author_avatar : String
+  content : String
+  attachments : Array[UploadedFileRef]
+  created_at : String
+}
+pub fn TicketComment::to_json(Self, strip_author_id? : Bool) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TicketCounts {
+  all : Int32
+  mine : Int32
+  unassigned : Int32
+  sla_risk : Int32
+  submitted : Int32
+}
+pub fn TicketCounts::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TicketSlaStatus {
+  first_response : String
+  resolution : String
+  overall : String
+  next_due_at : String?
+  remaining_ms : Int64?
+  active_metric : String?
+}
+pub fn TicketSlaStatus::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TicketTaskLink {
+  id : String
+  ticket_id : String
+  task_id : Int32
+  task_title : String
+  project_id : Int32?
+  project_name : String
+  linked_by : Int32?
+  created_at : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TrendPoint {
+  date : String
+  created : Int32
+  resolved : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UploadedFileRef {
+  id : String
+  name : String
+  size : Int32
+  mime_type : String
+  url : String
+  kind : String
+}
+pub fn UploadedFileRef::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

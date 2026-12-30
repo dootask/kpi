@@ -1,0 +1,19 @@
+# Node / Frontend
+src/frontend/node_modules/
+src/frontend/dist/
+*.log
+
+# MoonBit build artifacts
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/**/_build/
+src/packages/**/.mooncakes/
+target/
+
+# Local SQLite & runtime data
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+.DS_Store

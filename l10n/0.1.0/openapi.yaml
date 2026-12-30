@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: Localization (l10n) API
+  version: 0.1.0
+  description: Read-only and quality-check REST API for the Localization workspace. Exposes user overview, project coverage, missing keys, placeholder/ICU/HTML/plural QA verification, and project-isolated translation memory lookup. Write actions such as release freezing, deletion, and batch mutations are intentionally excluded from AI tooling.
+servers:
+  - url: /apps/l10n
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Authenticated workspace application bearer token
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token
+    Forbidden:
+      description: Caller lacks project or locale authorization
+    NotFound:
+      description: Resource not found
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user and localization workspace summary
+      responses:
+        '200':
+          description: Authenticated user context and KPI overview
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get localization dashboard metrics and accessible projects
+      responses:
+        '200':
+          description: Global coverage, pending review, needs-update, and hard QA blocker counts
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/projects:
+    get:
+      operationId: listProjects
+      summary: List localization projects accessible to the current user
+      responses:
+        '200':
+          description: List of projects with role, authorized locales, and coverage summary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/projects/{projectId}:
+    get:
+      operationId: getProjectDetail
+      summary: Get project metadata, components, members, and authorized locale coverage
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Project ID or slug (e.g. order-hub)
+      responses:
+        '200':
+          description: Project details and components
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/projects/{projectId}/missing-units:
+    get:
+      operationId: listMissingUnits
+      summary: List missing, unapproved, needs-update, or QA-blocked translation units
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Project ID or slug
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Optional target locale filter (must be authorized for caller)
+      responses:
+        '200':
+          description: List of missing or blocking translation entries
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/projects/{projectId}/coverage:
+    get:
+      operationId: getReleaseCoverage
+      summary: Get release readiness, per-locale approved coverage, and blocking QA list
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Project ID or slug
+      responses:
+        '200':
+          description: Release coverage report with strict and fallback readiness flags
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/qa/check:
+    post:
+      operationId: checkTranslation
+      summary: Run quality checks (printf, braces/ICU, HTML tags, plural forms, glossary, quotes, whitespace) on a candidate translation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, target]
+              properties:
+                projectId:
+                  type: string
+                  description: Optional project ID to load project-specific QA rules and glossary
+                source:
+                  type: string
+                  example: "你好 {name}"
+                pluralSource:
+                  type: string
+                target:
+                  type: string
+                  example: "Hello {name}"
+                pluralTargets:
+                  type: object
+                  additionalProperties:
+                    type: string
+                locale:
+                  type: string
+                  example: "en-US"
+                maxLength:
+                  type: integer
+      responses:
+        '200':
+          description: QA evaluation result with hardErrors, softWarnings, and passed status
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/projects/{projectId}/memory/suggest:
+    post:
+      operationId: suggestMemory
+      summary: Retrieve exact and fuzzy translation memory suggestions strictly isolated to the specified project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Project ID or slug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [locale, sourceText]
+              properties:
+                locale:
+                  type: string
+                  example: "en-US"
+                sourceText:
+                  type: string
+                  example: "提交订单"
+                limit:
+                  type: integer
+                  default: 5
+                  minimum: 1
+                  maximum: 20
+      responses:
+        '200':
+          description: Ranked project-isolated translation memory suggestions labeled with source key and autoApproveAllowed=false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'

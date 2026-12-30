@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  title: Proof of Delivery API
+  version: 0.1.0
+  description: >
+    REST API for the Proof of Delivery workspace. Enforces driver-scoped stop
+    isolation, strict quantity conservation and route closure gating,
+    dispatch_version + device_event_id idempotent POD submission, and single-stop
+    POD projection. AI agents are strictly scoped to read, inspect, check
+    uncleared returns, and draft routes; final dispatch, reassignment, signing,
+    return clearance, and route closure require human review in the UI.
+servers:
+  - url: /apps/delivery
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_*)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return authenticated user identity, role flags, and pending badge count
+      responses:
+        '200':
+          description: Authenticated user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Delivery KPI overview scoped to the caller's role
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+            example: '2026-12-29'
+      responses:
+        '200':
+          description: Dashboard KPI metrics including conservation totals
+        '401':
+          description: Unauthorized
+  /api/my/stops:
+    get:
+      operationId: listMyStops
+      summary: List stops assigned to the authenticated driver (or all stops for dispatchers when scope=all)
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            example: '2026-12-29'
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [mine, all]
+      responses:
+        '200':
+          description: Assigned delivery stops with consignments and conservation state
+        '401':
+          description: Unauthorized
+  /api/stops/{id}/pod:
+    get:
+      operationId: getPodStatus
+      summary: Inspect single-stop POD status, accepted/rejected quantities, SHA-256 digest, and amendment trail (strictly isolated from sibling stops)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 'stp_seed_1'
+      responses:
+        '200':
+          description: Single-stop isolated POD projection
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden when caller is not assigned to the stop and lacks dispatcher/clerk role
+        '404':
+          description: Stop not found
+  /api/returns/uncleared:
+    get:
+      operationId: listUnclearedReturns
+      summary: List delivery lines with pending return handoffs, pending shortage/damage adjudications, or pending redeliveries that block route closure
+      responses:
+        '200':
+          description: List of uncleared exception and return items
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for driver-only users without dispatcher or clerk role
+  /api/routes/draft:
+    post:
+      operationId: draftRoute
+      summary: Create a draft delivery route with optional stops and item lines for dispatcher review (does not dispatch or notify drivers)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  example: '浦东午间城配草稿线'
+                routeDate:
+                  type: string
+                  example: '2026-12-29'
+                depotName:
+                  type: string
+                  example: '上海浦东一号仓'
+                zone:
+                  type: string
+                  example: '浦东东区'
+                notes:
+                  type: string
+                stops:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      customerName:
+                        type: string
+                      contactName:
+                        type: string
+                      contactPhone:
+                        type: string
+                      address:
+                        type: string
+                      orderNo:
+                        type: string
+                      lines:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - sku
+                            - dispatchedQty
+                          properties:
+                            sku:
+                              type: string
+                            itemName:
+                              type: string
+                            unit:
+                              type: string
+                            dispatchedQty:
+                              type: integer
+                              minimum: 1
+      responses:
+        '201':
+          description: Draft route created for human review
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for users without dispatcher or admin role
+        '422':
+          description: Validation error

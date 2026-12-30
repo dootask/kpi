@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>团队知识库与帮助中心 · Wiki</title>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var isEmbed = sp.get('embed') === '1';
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'wiki-embed');
+          root.classList.add(resolved);
+          if (isEmbed) {
+            root.classList.add('wiki-embed');
+            root.style.colorScheme = 'normal';
+          } else {
+            root.style.colorScheme = resolved;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html:not(.wiki-embed) {
+        background-color: #f2f3f5;
+      }
+      html.dark:not(.wiki-embed) {
+        background-color: #0f0f11;
+      }
+      html.wiki-embed,
+      html.wiki-embed body,
+      html.wiki-embed #root {
+        background: transparent !important;
+        background-color: transparent !important;
+        color-scheme: normal !important;
+      }
+      html.wiki-embed #wiki-boot-skeleton {
+        display: none;
+      }
+      #wiki-boot-skeleton {
+        --sk-block: #ffffff;
+        --sk-fill: rgba(8, 20, 56, 0.06);
+        --sk-brand: #84c56a;
+        min-height: 100vh;
+        box-sizing: border-box;
+        font-family:
+          'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+      }
+      html.dark #wiki-boot-skeleton {
+        --sk-block: #1c1c1e;
+        --sk-fill: rgba(255, 255, 255, 0.08);
+        --sk-brand: #5e9e48;
+      }
+      .wiki-sk-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        min-height: 54px;
+        box-sizing: border-box;
+      }
+      .wiki-sk-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--sk-brand);
+        flex-shrink: 0;
+        opacity: 0.85;
+      }
+      .wiki-sk-bar {
+        background: var(--sk-fill);
+        border-radius: 6px;
+        animation: wiki-sk-pulse 1.5s ease-in-out infinite;
+      }
+      .wiki-sk-body {
+        padding: 0 16px 24px;
+        display: flex;
+        gap: 16px;
+      }
+      .wiki-sk-sidebar {
+        display: none;
+        width: 260px;
+        flex-shrink: 0;
+        background: var(--sk-block);
+        border-radius: 16px;
+        padding: 16px;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .wiki-sk-article {
+        flex: 1;
+        min-width: 0;
+        background: var(--sk-block);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      @media (min-width: 768px) {
+        .wiki-sk-header {
+          padding: 12px 24px;
+        }
+        .wiki-sk-body {
+          padding: 16px 24px 24px;
+        }
+        .wiki-sk-sidebar {
+          display: flex;
+        }
+      }
+      @keyframes wiki-sk-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wiki-sk-bar {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="wiki-boot-skeleton" aria-hidden="true">
+        <div class="wiki-sk-header">
+          <div class="wiki-sk-icon"></div>
+          <div class="wiki-sk-bar" style="width: 96px; height: 18px"></div>
+          <div
+            class="wiki-sk-bar"
+            style="width: 196px; height: 28px; border-radius: 10px; margin-left: 8px"
+          ></div>
+          <div style="flex: 1"></div>
+          <div
+            class="wiki-sk-bar"
+            style="width: 88px; height: 30px; border-radius: 999px"
+          ></div>
+        </div>
+        <div class="wiki-sk-body">
+          <div class="wiki-sk-sidebar">
+            <div class="wiki-sk-bar" style="width: 100%; height: 32px; border-radius: 8px"></div>
+            <div class="wiki-sk-bar" style="width: 78%; height: 14px; margin-top: 8px"></div>
+            <div class="wiki-sk-bar" style="width: 64%; height: 14px; margin-left: 16px"></div>
+            <div class="wiki-sk-bar" style="width: 82%; height: 14px"></div>
+            <div class="wiki-sk-bar" style="width: 70%; height: 14px"></div>
+          </div>
+          <div class="wiki-sk-article">
+            <div class="wiki-sk-bar" style="width: 48%; height: 24px"></div>
+            <div class="wiki-sk-bar" style="width: 72%; height: 14px"></div>
+            <div class="wiki-sk-bar" style="width: 100%; height: 12px; margin-top: 8px"></div>
+            <div class="wiki-sk-bar" style="width: 92%; height: 12px"></div>
+            <div class="wiki-sk-bar" style="width: 84%; height: 12px"></div>
+            <div class="wiki-sk-bar" style="width: 66%; height: 12px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

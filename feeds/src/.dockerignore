@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/*.db
+**/*.db-wal
+**/*.db-shm
+.git
+.DS_Store
+backend/feeds-server

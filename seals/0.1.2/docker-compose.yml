@@ -1,0 +1,21 @@
+services:
+  seals:
+    image: "dootask/seals:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SEALS_ADMIN_USER_IDS=${SEALS_ADMIN_USER_IDS}
+      - SEALS_ALERT_DIALOG_ID=${SEALS_ALERT_DIALOG_ID}
+      - SEALS_SKIP_SEED=${SEALS_SKIP_SEED:-false}
+      - SEALS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-seals}
+    volumes:
+      - seals-data:/app/data
+
+volumes:
+  seals-data:

@@ -1,0 +1,10 @@
+src/backend/_build/
+src/backend/.mooncakes/
+src/frontend/node_modules/
+src/frontend/dist/
+src/packages/*/_build/
+src/packages/*/.mooncakes/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

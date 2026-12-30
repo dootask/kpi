@@ -1,0 +1,326 @@
+openapi: 3.0.3
+info:
+  title: 实用工具箱 Toolbox
+  version: "0.1.0"
+  description: >-
+    实用工具箱（toolbox）后端接口规范，提供个人偏好（收藏/置顶/最近使用）、自定义工具预设（个人/团队共享）与带过期时间的团队/公开代码文本片段分享。
+
+    除 `/api/health` 与 `/api/public/snippets/{token}`（及 `/reveal`）外，所有 `/api/*` 接口必须携带 `Authorization: Bearer <appToken>`，缺失或无效返回 HTTP 401。
+
+servers:
+  - url: http://toolbox:3000
+    description: 容器内部服务地址
+
+tags:
+  - name: system
+    description: 健康检查与当前用户偏好
+  - name: presets
+    description: 工具自定义预设（个人私有与团队共享）
+  - name: snippets
+    description: 限时代码与文本片段分享（团队内部与公开免登录只读链接）
+  - name: stats
+    description: 团队热门工具使用统计（仅记录匿名工具 ID 频次，不记录任何输入内容）
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务健康状态与 SQLite WAL 模式
+
+  /api/me:
+    get:
+      operationId: get-me
+      summary: 获取当前用户身份、管理员角色及个人工具偏好（收藏、置顶、最近使用）
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户信息与个人偏好
+
+  /api/preferences:
+    put:
+      operationId: update-preferences
+      summary: 更新当前用户的收藏工具列表、置顶排序与最近使用记录
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                favorites:
+                  type: array
+                  items:
+                    type: string
+                pinned:
+                  type: array
+                  items:
+                    type: string
+                recent:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: 更新后的偏好
+
+  /api/preferences/recent:
+    post:
+      operationId: record-recent-tool
+      summary: 记录当前用户最近使用的一款工具
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toolId]
+              properties:
+                toolId:
+                  type: string
+      responses:
+        "200":
+          description: 更新后的偏好
+
+  /api/presets:
+    get:
+      operationId: list-presets
+      summary: 获取个人私有及团队共享的工具预设列表
+      tags: [presets]
+      parameters:
+        - name: toolId
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [all, mine, team]
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 预设列表
+    post:
+      operationId: create-preset
+      summary: 创建新的工具预设（个人私有或团队共享）
+      tags: [presets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toolId, name, payload]
+              properties:
+                toolId:
+                  type: string
+                name:
+                  type: string
+                description:
+                  type: string
+                visibility:
+                  type: string
+                  enum: [private, team]
+                tags:
+                  type: array
+                  items:
+                    type: string
+                payload:
+                  type: object
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/presets/{id}:
+    put:
+      operationId: update-preset
+      summary: 更新工具预设（仅创建者或工具箱管理员）
+      tags: [presets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新成功
+    delete:
+      operationId: delete-preset
+      summary: 删除工具预设（仅创建者或工具箱管理员）
+      tags: [presets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/snippets:
+    get:
+      operationId: list-snippets
+      summary: 获取团队可见及个人创建的未过期代码/文本片段列表
+      tags: [snippets]
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [all, mine, team]
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 片段列表
+    post:
+      operationId: create-snippet
+      summary: 创建带过期时间的团队或公开代码/文本片段
+      tags: [snippets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, content]
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+                language:
+                  type: string
+                toolId:
+                  type: string
+                visibility:
+                  type: string
+                  enum: [team, public]
+                expiresIn:
+                  type: string
+                  enum: ["1h", "24h", "7d", "30d"]
+                burnAfterRead:
+                  type: boolean
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/snippets/{id}:
+    get:
+      operationId: get-snippet
+      summary: 获取团队或个人片段详情（自动校验过期状态）
+      tags: [snippets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 片段详情
+        "404":
+          description: 片段不存在或已过期销毁
+    delete:
+      operationId: delete-snippet
+      summary: 删除/撤销片段（仅创建者或工具箱管理员）
+      tags: [snippets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/snippets/{id}/reveal:
+    post:
+      operationId: reveal-snippet
+      summary: 消费并查看阅后即焚团队片段（仅可读取一次）
+      tags: [snippets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 片段内容（读取后即销毁）
+
+  /api/public/snippets/{token}:
+    get:
+      operationId: get-public-snippet
+      summary: 免登录获取公开只读片段（阅后即焚片段仅返回元信息需调用 reveal 读取）
+      tags: [snippets]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 公开片段信息
+        "404":
+          description: 公开片段不存在、未公开或已过期
+
+  /api/public/snippets/{token}/reveal:
+    post:
+      operationId: reveal-public-snippet
+      summary: 免登录消费并读取阅后即焚公开片段（仅可读取一次）
+      tags: [snippets]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 片段内容（读取后即销毁）
+
+  /api/stats/tools/{id}/use:
+    post:
+      operationId: record-tool-usage
+      summary: 上报一次工具打开频次（仅累加工具 ID 计数，不采集任何输入内容）
+      tags: [stats]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 最新工具统计计数
+
+  /api/stats/popular:
+    get:
+      operationId: get-popular-tools
+      summary: 获取团队最常用的热门工具 Top 排行
+      tags: [stats]
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 8
+      responses:
+        "200":
+          description: 热门工具列表（按使用次数与最近时间倒序）

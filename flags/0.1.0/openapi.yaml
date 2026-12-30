@@ -1,0 +1,247 @@
+openapi: 3.1.0
+info:
+  title: Feature Flags API (AI Read-Only & Simulation)
+  version: 0.1.0
+  description: >
+    Read-only and simulation REST API for Feature Flags. Enables querying environments,
+    dashboard summaries, flag configurations, deterministic rule evaluation traces,
+    revision diffs, and SDK pull freshness health. Configuration writes, production
+    approvals, rollouts, and emergency kill switches are intentionally excluded from AI access
+    and must be reviewed and executed by authorized engineers in the UI.
+servers:
+  - url: /apps/flags
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Application user bearer token.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          example: validation_error
+        message:
+          type: string
+          example: flagKey is required
+    EnvKey:
+      type: string
+      enum: [dev, staging, prod]
+      default: prod
+    FlagStatus:
+      type: string
+      enum: [all, draft, pending_review, scheduled, active, paused, killed, superseded, archived]
+    FlagType:
+      type: string
+      enum: [all, boolean, multivariate]
+    EvaluationResult:
+      type: object
+      properties:
+        flagKey: { type: string, example: checkout_new_ui }
+        envKey: { type: string, example: prod }
+        variantKey: { type: string, example: "true" }
+        value: {}
+        reason:
+          type: string
+          enum: [kill_switch, flag_disabled, prerequisite_failed, prerequisite_cycle, explicit_exclude, rule_match, default_value, flag_not_found]
+        matchedRuleId: { type: string }
+        revision: { type: integer }
+        bucket: { type: integer, minimum: 0, maximum: 9999 }
+        variantBucket: { type: integer, minimum: 0, maximum: 9999 }
+        failedPrereq: { type: string }
+        trace:
+          type: array
+          items:
+            type: object
+            properties:
+              ruleId: { type: string }
+              ruleName: { type: string }
+              matched: { type: boolean }
+              reason: { type: string }
+              bucket: { type: integer }
+              variantBucket: { type: integer }
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Insufficient permission for requested scope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Resource state conflict
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    UnprocessableEntity:
+      description: Invalid parameters or validation error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current user context, available environments, and active environment KPIs
+      parameters:
+        - name: env
+          in: query
+          schema: { $ref: '#/components/schemas/EnvKey' }
+          description: Target environment key (dev, staging, or prod)
+      responses:
+        '200':
+          description: Current user, environments list, and dashboard overview
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get environment KPI summary (active flags, pending reviews, kill switches, cleanup due, client health)
+      parameters:
+        - name: env
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/EnvKey' }
+      responses:
+        '200':
+          description: Dashboard summary metrics for the requested environment
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/flags:
+    get:
+      operationId: listFlags
+      summary: List feature flags in a specific environment with filtering
+      parameters:
+        - name: env
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/EnvKey' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/FlagStatus' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/FlagType' }
+        - name: cleanupSoon
+          in: query
+          schema: { type: boolean }
+          description: Only return flags whose planned cleanup date is overdue or within 14 days
+        - name: q
+          in: query
+          schema: { type: string }
+          description: Keyword matching flag key, name, purpose, or tags
+      responses:
+        '200':
+          description: Filtered list of feature flags and their active environment state
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/evaluate/simulate:
+    post:
+      operationId: simulateEvaluation
+      summary: Simulate deterministic flag evaluation for a sample subject without mutating state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flagKey]
+              properties:
+                envKey: { $ref: '#/components/schemas/EnvKey' }
+                flagKey:
+                  type: string
+                  example: checkout_new_ui
+                subjectKey:
+                  type: string
+                  description: Stable anonymous subject key; leave empty to verify non-random anonymous fallback
+                  example: user-alpha-01
+                attributes:
+                  type: object
+                  additionalProperties: true
+                  example:
+                    region: cn
+                    plan: pro
+                    orders_count: 25
+                at:
+                  type: string
+                  format: date-time
+                  description: Optional RFC3339 timestamp to test scheduled time windows
+      responses:
+        '200':
+          description: Full evaluation result with SHA-256 bucket, matched rule, and miss reasons
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evalTime: { type: string, format: date-time }
+                  result: { $ref: '#/components/schemas/EvaluationResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/revisions/diff:
+    get:
+      operationId: diffRevisions
+      summary: Compare configuration differences between two revisions of a flag in an environment
+      parameters:
+        - name: env
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/EnvKey' }
+        - name: flagKey
+          in: query
+          required: true
+          schema: { type: string }
+          example: checkout_new_ui
+        - name: fromRev
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+          example: 2
+        - name: toRev
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+          example: 3
+      responses:
+        '200':
+          description: Structured field-level diff between the two revisions
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/health/freshness:
+    get:
+      operationId: getClientFreshness
+      summary: Inspect SDK client pull freshness, ETag/304 efficiency, anonymous hit distribution, and cleanup-due flags
+      parameters:
+        - name: env
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/EnvKey' }
+      responses:
+        '200':
+          description: Client freshness table, 30-day anonymous hit stats, stale alerts, and cleanup list
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }

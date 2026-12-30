@@ -1,0 +1,474 @@
+openapi: 3.1.0
+info:
+  title: Quality Management System API (质量闭环)
+  version: "0.1.0"
+  description: >-
+    Closed-loop quality nonconformance, containment, 5-Why root cause analysis,
+    CAPA dependency tracking, effectiveness verification, and SLA escalation API.
+    All `/api/*` endpoints (except `/api/health`) require `Authorization: Bearer <appToken>`.
+    Global host `search:` protocol is intentionally NOT implemented; use explicit filter parameters.
+    AI governance: AI tools may read, inspect, validate, and draft cases/root causes/CAPA proposals,
+    but must NEVER autonomously judge severity downgrades, release quarantined stock, or close cases.
+
+servers:
+  - url: /apps/qms
+    description: Application base path
+
+tags:
+  - name: system
+    description: Service health, authenticated profile, roles, and KPI dashboard
+  - name: cases
+    description: Quality nonconformance cases, triage, closure, and reopening
+  - name: containment
+    description: Lot freeze, WIP quarantine, and quantity-conserved release
+  - name: capa
+    description: 5-Why/fishbone root causes and acyclic CAPA dependency actions
+  - name: verification
+    description: Frozen-denominator sampling plans and effectiveness verification
+  - name: metrics
+    description: Aging, recurrence, verification failure rates, SLA policies, and exports
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: Service health check (no authentication required)
+      tags: [system]
+      responses:
+        "200":
+          description: Service status, version, and SQLite WAL status
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get authenticated user profile, QMS roles, permissions, and open-case counters
+      tags: [system]
+      responses:
+        "200":
+          description: Current user profile and role permissions
+        "401":
+          description: Unauthorized
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get QMS overview KPIs (open cases, S1/S2 high risk, quarantined units, SLA escalations)
+      tags: [system]
+      responses:
+        "200":
+          description: Aggregated QMS dashboard summary
+        "401":
+          description: Unauthorized
+
+  /api/metrics:
+    get:
+      operationId: getMetrics
+      summary: Get aging buckets, repeat rate, on-time closure rate, verification failure rate, and dimensional breakdowns
+      tags: [metrics]
+      responses:
+        "200":
+          description: Detailed quality metrics with statistical caliber and timezone
+        "401":
+          description: Unauthorized
+
+  /api/cases:
+    get:
+      operationId: listCases
+      summary: List quality cases using explicit filters (status, severity, owner, source, date_from, date_to, factory, product, lot)
+      tags: [cases]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, new, triaged, contained, investigating, actioning, verifying, closed, rejected, reopened]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [all, S1, S2, S3, S4]
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [all, inspect, complaint, audit, supplier, manual]
+        - name: owner
+          in: query
+          schema: { type: string }
+        - name: factory
+          in: query
+          schema: { type: string }
+        - name: product
+          in: query
+          schema: { type: string }
+        - name: lot
+          in: query
+          schema: { type: string }
+        - name: date_from
+          in: query
+          schema: { type: string, format: date }
+        - name: date_to
+          in: query
+          schema: { type: string, format: date }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Paginated quality case list within authorized scope
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createCase
+      summary: Create a new quality nonconformance case (supports Idempotency-Key; S1/S2 auto-generates containment)
+      tags: [cases]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                severity: { type: string, enum: [S1, S2, S3, S4], default: S3 }
+                source_type: { type: string, enum: [inspect, complaint, audit, supplier, manual] }
+                product_code: { type: string }
+                product_name: { type: string }
+                lot_no: { type: string }
+                factory_name: { type: string }
+                location_found: { type: string }
+                supplier_name: { type: string }
+                defect_qty: { type: integer, minimum: 0 }
+                containment_scope: { type: string }
+                due_date: { type: string, format: date }
+                urgent_fast_track: { type: boolean }
+      responses:
+        "201":
+          description: Case created along with optional auto-containment and duplicate suggestions
+        "409":
+          description: Idempotency payload conflict or duplicate external source key
+        "422":
+          description: Validation error
+
+  /api/cases/{id}:
+    get:
+      operationId: getCase
+      summary: Get full quality case details by UUID or business case_no (e.g. Q-2026-0017)
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, example: "Q-2026-0017" }
+      responses:
+        "200":
+          description: Case with sources, containments, root causes, CAPA actions, verifications, links, attachments, and audit events
+        "403":
+          description: Access denied
+        "404":
+          description: Case not found
+
+  /api/cases/{id}/triage:
+    post:
+      operationId: triageCase
+      summary: Triage case and update severity/owner/due date (downgrade requires independent reason & quality reviewer)
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                severity: { type: string, enum: [S1, S2, S3, S4] }
+                downgrade_reason: { type: string }
+                owner_name: { type: string }
+                containment_scope: { type: string }
+                due_date: { type: string }
+                version: { type: integer }
+      responses:
+        "200":
+          description: Case triaged
+        "409":
+          description: Version conflict
+        "422":
+          description: Missing downgrade reason or invalid state
+
+  /api/cases/{id}/containments:
+    post:
+      operationId: createContainment
+      summary: Record a containment action with mandatory scope_object and quarantined quantity
+      tags: [containment]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope_object, quarantined_qty]
+              properties:
+                action_type: { type: string, enum: [freeze_lot, hold_release, quarantine_wip, sort_inspect] }
+                scope_object: { type: string }
+                quarantined_qty: { type: integer, minimum: 1 }
+                evidence_note: { type: string }
+      responses:
+        "201":
+          description: Containment created
+
+  /api/containments/{id}/release:
+    post:
+      operationId: releaseContainment
+      summary: Release or scrap quarantined units while strictly preserving quarantined = released + scrapped + remaining (UI confirmation required)
+      tags: [containment]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                release_qty: { type: integer, minimum: 0 }
+                scrap_qty: { type: integer, minimum: 0 }
+                reason: { type: string }
+                version: { type: integer }
+      responses:
+        "200":
+          description: Containment updated
+        "422":
+          description: Quantity conservation violation
+
+  /api/cases/{id}/root-causes:
+    post:
+      operationId: createRootCause
+      summary: Record a revisioned 5-Why, fishbone, or custom root cause finding with evidence
+      tags: [capa]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [summary]
+              properties:
+                method: { type: string, enum: [five_why, fishbone, custom] }
+                category: { type: string }
+                summary: { type: string }
+                whys: { type: array, items: { type: string } }
+                measurements: { type: array, items: { type: string } }
+      responses:
+        "201":
+          description: Root cause recorded
+
+  /api/cases/{id}/actions:
+    post:
+      operationId: createCAPAAction
+      summary: Create or update a CAPA action with DAG cycle validation on prerequisite depends_on_ids
+      tags: [capa]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                action_type: { type: string, enum: [corrective, preventive, doc_change, training] }
+                title: { type: string }
+                description: { type: string }
+                depends_on_ids: { type: array, items: { type: string } }
+                owner_name: { type: string }
+                due_date: { type: string }
+      responses:
+        "201":
+          description: CAPA action created
+        "422":
+          description: Cycle detected or invalid prerequisite
+
+  /api/actions/{id}/complete:
+    post:
+      operationId: completeCAPAAction
+      summary: Complete a CAPA action (blocked if any prerequisite action is incomplete)
+      tags: [capa]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                completion_note: { type: string }
+                evidence_note: { type: string }
+                version: { type: integer }
+      responses:
+        "200":
+          description: CAPA action completed
+        "422":
+          description: Prerequisite action incomplete
+
+  /api/cases/{id}/verification-plan:
+    post:
+      operationId: createVerificationPlan
+      summary: Freeze sample size denominator, observation window, and pass threshold (requires all CAPA actions completed)
+      tags: [verification]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_sample_size]
+              properties:
+                plan_sample_size: { type: integer, minimum: 1 }
+                observation_window_days: { type: integer, minimum: 1 }
+                pass_threshold_pct: { type: number, minimum: 1, maximum: 100 }
+                sampling_method: { type: string }
+      responses:
+        "201":
+          description: Verification plan created
+        "422":
+          description: Open CAPA actions remain
+
+  /api/cases/{id}/verify:
+    post:
+      operationId: verifyCase
+      summary: Record verification sampling results (pass + fail + invalid = observed); failures auto-revert case to actioning
+      tags: [verification]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [observed_qty, pass_qty, fail_qty, invalid_qty]
+              properties:
+                observed_qty: { type: integer, minimum: 1 }
+                pass_qty: { type: integer, minimum: 0 }
+                fail_qty: { type: integer, minimum: 0 }
+                invalid_qty: { type: integer, minimum: 0 }
+                result_note: { type: string }
+      responses:
+        "200":
+          description: Verification finalized (passed or failed with automatic revert)
+        "422":
+          description: Sample conservation mismatch
+
+  /api/cases/{id}/close:
+    post:
+      operationId: closeCase
+      summary: Independently review and close a verified quality case (reporter cannot self-close; UI review required)
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [close_reason]
+              properties:
+                close_reason: { type: string }
+                version: { type: integer }
+      responses:
+        "200":
+          description: Case closed
+        "403":
+          description: Self-close by reporter is forbidden
+        "422":
+          description: Latest verification not passed or missing close reason
+
+  /api/cases/{id}/reopen:
+    post:
+      operationId: reopenCase
+      summary: Reopen a closed quality case with mandatory reopen_reason (preserves prior audit trail)
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reopen_reason]
+              properties:
+                reopen_reason: { type: string }
+                version: { type: integer }
+      responses:
+        "200":
+          description: Case reopened
+
+  /api/exports/capa:
+    get:
+      operationId: exportCAPACsv
+      summary: Export UTF-8 BOM formula-safe CSV of filtered cases and CAPA actions with timezone & statistical caliber
+      tags: [metrics]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema: { type: string }
+        - name: source
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: UTF-8 BOM CSV file stream

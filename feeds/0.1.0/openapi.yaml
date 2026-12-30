@@ -1,0 +1,471 @@
+openapi: 3.1.0
+info:
+  title: Team Feeds API
+  version: "0.1.0"
+  description: >
+    Read-only intelligence inspection, rule dry-run preview, and digest drafting API for Team Feeds (`feeds`).
+    All operations require the caller's workspace Bearer application token and strictly enforce channel and
+    private-source visibility boundaries. Destructive actions, digest broadcasting, public share creation/revocation,
+    and source deletion are intentionally excluded from AI tool access and must be confirmed by a human in the UI.
+servers:
+  - url: /apps/feeds
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application token (dta_...) issued for the authenticated member.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          examples: [unauthorized, forbidden, not_found, conflict, invalid_request, rate_limited]
+        message:
+          type: string
+    DashboardSummary:
+      type: object
+      properties:
+        unread_count:
+          type: integer
+        starred_count:
+          type: integer
+        pending_triage:
+          type: integer
+        claimed_triage:
+          type: integer
+        followed_triage:
+          type: integer
+        active_sources:
+          type: integer
+        backoff_sources:
+          type: integer
+        paused_sources:
+          type: integer
+        total_channels:
+          type: integer
+        clustered_stories:
+          type: integer
+        public_approved:
+          type: integer
+        retention_days:
+          type: integer
+    EntrySummary:
+      type: object
+      properties:
+        id:
+          type: string
+        source_id:
+          type: string
+        source_title:
+          type: string
+        source_scope:
+          type: string
+          enum: [public_team, private_personal]
+        channel_id:
+          type: string
+        channel_name:
+          type: string
+        cluster_id:
+          type: string
+        cluster_size:
+          type: integer
+        title:
+          type: string
+        canonical_url:
+          type: string
+          format: uri
+        summary_text:
+          type: string
+        language:
+          type: string
+        published_at:
+          type: string
+          format: date-time
+        revision_count:
+          type: integer
+        is_read:
+          type: boolean
+        is_starred:
+          type: boolean
+    SourceHealthSummary:
+      type: object
+      properties:
+        total_sources:
+          type: integer
+        active_count:
+          type: integer
+        backoff_count:
+          type: integer
+        paused_count:
+          type: integer
+        pending_count:
+          type: integer
+        failure_rate_percent:
+          type: number
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              title:
+                type: string
+              channel_name:
+                type: string
+              feed_url:
+                type: string
+              status:
+                type: string
+                enum: [pending, active, backoff, paused]
+              consecutive_failures:
+                type: integer
+              last_success_at:
+                type: string
+              next_fetch_at:
+                type: string
+              last_error:
+                type: string
+    RulePreviewRequest:
+      type: object
+      required: [channel_id]
+      properties:
+        channel_id:
+          type: string
+          description: Target channel ID or "all" for all authorized channels.
+          examples: ["ch_ai_cloud"]
+        keywords:
+          type: array
+          items:
+            type: string
+          examples: [["Kubernetes", "CVE", "WebAssembly"]]
+        phrases:
+          type: array
+          items:
+            type: string
+          examples: [["native sidecar"]]
+        exclude_words:
+          type: array
+          items:
+            type: string
+          examples: [["sponsored", "advertisement"]]
+        languages:
+          type: array
+          items:
+            type: string
+          examples: [["zh", "en"]]
+        source_ids:
+          type: array
+          items:
+            type: string
+    RulePreviewResult:
+      type: object
+      properties:
+        total_scanned:
+          type: integer
+        matched_count:
+          type: integer
+        hit_rate_percent:
+          type: number
+        false_positive_hint:
+          type: string
+        matches:
+          type: array
+          items:
+            type: object
+            properties:
+              entry_id:
+                type: string
+              title:
+                type: string
+              source_title:
+                type: string
+              published_at:
+                type: string
+              matched_terms:
+                type: array
+                items:
+                  type: string
+              potential_noise:
+                type: boolean
+    DraftDigestRequest:
+      type: object
+      required: [channel_id]
+      properties:
+        channel_id:
+          type: string
+          examples: ["ch_ai_cloud"]
+        title:
+          type: string
+          examples: ["AI & Cloud Native Daily Digest"]
+        mode:
+          type: string
+          enum: [daily, weekly, manual]
+          default: daily
+        entry_ids:
+          type: array
+          items:
+            type: string
+        summary_markdown:
+          type: string
+    DigestRun:
+      type: object
+      properties:
+        id:
+          type: string
+        channel_id:
+          type: string
+        title:
+          type: string
+        mode:
+          type: string
+          enum: [instant, daily, weekly, manual]
+        status:
+          type: string
+          enum: [draft, sent, suppressed, failed]
+        summary_markdown:
+          type: string
+        entry_ids:
+          type: array
+          items:
+            type: string
+        cluster_ids:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member profile and workspace feed settings
+      responses:
+        "200":
+          description: Authenticated member context
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: Missing or invalid application token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get authorized feed radar overview including personal unread counts and team triage backlog
+      responses:
+        "200":
+          description: Dashboard summary scoped to caller permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/entries/unread:
+    get:
+      operationId: listUnread
+      summary: List caller's personal unread feed entries across authorized channels
+      parameters:
+        - name: channel_id
+          in: query
+          schema:
+            type: string
+          description: Optional channel ID filter.
+        - name: source_id
+          in: query
+          schema:
+            type: string
+          description: Optional source ID filter.
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Optional keyword filter over title, summary, or source name.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Paginated list of unread entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EntrySummary"
+                  total:
+                    type: integer
+                  unread:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/entries/{id}:
+    get:
+      operationId: getEntry
+      summary: Inspect a single authorized feed entry including clustered source attributions and revision diff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Authorized entry details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntrySummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Entry belongs to another member's private source or unauthorized department channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Entry not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/sources/health:
+    get:
+      operationId: getSourceHealth
+      summary: Check active, backoff, and paused subscription sources with failure counts and next retry timestamps
+      parameters:
+        - name: channel_id
+          in: query
+          schema:
+            type: string
+          description: Optional channel ID filter.
+      responses:
+        "200":
+          description: Source health summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceHealthSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/rules/preview:
+    post:
+      operationId: previewRule
+      summary: Dry-run a keyword/phrase/exclude filter rule against historical entries and report false-positive warnings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RulePreviewRequest"
+      responses:
+        "200":
+          description: Dry-run match summary and hit rate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RulePreviewResult"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Invalid rule payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/digests/draft:
+    post:
+      operationId: draftDigest
+      summary: Generate an editable digest draft from deduplicated channel stories (human must review and send in UI)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftDigestRequest"
+      responses:
+        "201":
+          description: Draft digest created (not broadcast)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestRun"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden channel scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Invalid digest parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"

@@ -1,0 +1,70 @@
+
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires the new app window and app token support"
+    zh: "需要主程序的新版应用窗口和应用令牌"
+permissions:
+  - dialog/msg/sendbot # 审批、逾期提醒的机器人通知
+  - users/bot/list # 以下用于创建通知机器人并取其令牌（定时提醒用）
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+fields:
+  - name: ASSET_HUB_ADMIN_USER_IDS
+    label:
+      en: Administrator
+      zh: 管理员
+    placeholder:
+      en: Select users with admin privileges
+      zh: 选择具有管理员权限的用户
+    description:
+      en: Leave empty to let system administrators act as admins. Restart the app after changing.
+      zh: 留空时由系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: ASSET_HUB_APPROVER_USER_IDS
+    label:
+      en: Approver
+      zh: 审批员
+    placeholder:
+      en: Select users with approver privileges
+      zh: 选择具有审批权限的用户
+    type: user_select
+  - name: ASSET_HUB_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 示例数据
+    description:
+      en: This option only takes effect on first installation
+      zh: 此选项仅在首次安装时生效
+    type: select
+    options:
+      - label:
+          en: Add Sample Data
+          zh: 添加示例数据
+        value: "false"
+      - label:
+          en: Skip Adding Sample Data
+          zh: 跳过添加示例数据
+        value: "true"
+    default: "false"
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Assets
+      zh: 资产管理
+    url: "apps/asset-hub/{system_lang}?theme={system_theme}"
+    chrome: immersive
+
+search:
+  - key: asset-hub
+    name:
+      en: Assets
+      zh: 资产管理
+    endpoint: apps/asset-hub/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 98

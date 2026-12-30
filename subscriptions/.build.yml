@@ -1,0 +1,3 @@
+image: dootask/subscriptions
+context: src
+dockerfile: src/Dockerfile

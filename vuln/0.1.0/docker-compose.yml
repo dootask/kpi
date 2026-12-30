@@ -1,0 +1,23 @@
+services:
+  vuln:
+    image: "dootask/vuln:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - VULN_ORG_NAME=${VULN_ORG_NAME:-云帆电商}
+      - VULN_TIMEZONE=${VULN_TIMEZONE:-Asia/Shanghai}
+      - VULN_MAX_UPLOAD_MB=${VULN_MAX_UPLOAD_MB:-20}
+      - VULN_ADMIN_USER_IDS=${VULN_ADMIN_USER_IDS}
+      - VULN_SKIP_SEED=${VULN_SKIP_SEED:-false}
+      - VULN_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-vuln}
+    volumes:
+      - vuln-data:/app/data
+
+volumes:
+  vuln-data:

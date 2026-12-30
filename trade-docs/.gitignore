@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+dist/
+*.db
+*.db-wal
+*.db-shm
+trade-docs-server
+*.log
+*.tar.gz

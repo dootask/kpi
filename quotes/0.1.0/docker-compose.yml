@@ -1,0 +1,21 @@
+services:
+  quotes:
+    image: "dootask/quotes:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - QUOTES_ADMIN_USER_IDS=${QUOTES_ADMIN_USER_IDS}
+      - QUOTES_COMPANY_NAME=${QUOTES_COMPANY_NAME:-星辰云科信息技术有限公司}
+      - QUOTES_SKIP_SEED=${QUOTES_SKIP_SEED:-false}
+      - QUOTES_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-quotes}
+    volumes:
+      - quotes-data:/app/data
+
+volumes:
+  quotes-data:

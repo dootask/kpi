@@ -1,0 +1,412 @@
+openapi: 3.1.0
+info:
+  title: Document Vault API
+  version: "0.1.0"
+  description: >
+    Read-only metadata search, certificate expiry tracking, physical custody lookup, and qualification
+    bundle preview API for Document Vault (`paperless`). All operations require the caller's platform
+    Bearer application token and enforce fond/department scope and security clearance before counting
+    or returning results. By default, AI consumers receive metadata-only projections (no confidential
+    raw file content). Destruction, external sharing, access revocation, and bulk mutations are excluded
+    from AI tool access and must be performed in the UI.
+servers:
+  - url: /apps/paperless
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Platform application token (dta_...) issued for the current authenticated member.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          examples: [unauthorized, forbidden, not_found, conflict, invalid_request, rate_limited]
+        message:
+          type: string
+    DocumentSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        doc_no:
+          type: string
+        fond_id:
+          type: string
+        fond_name:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        cert_no:
+          type: string
+        issuer:
+          type: string
+        legal_entity:
+          type: string
+        owner_name:
+          type: string
+        security_level:
+          type: string
+          enum: [public, internal, confidential, secret]
+        status:
+          type: string
+          enum: [inbox, pending_review, active, superseded, expired, archived]
+        issue_date:
+          type: string
+        expiry_date:
+          type: string
+        is_permanent:
+          type: boolean
+        days_until_expiry:
+          type: [integer, "null"]
+        cabinet_code:
+          type: string
+        folder_no:
+          type: string
+        total_pages:
+          type: integer
+        indexed_pages:
+          type: integer
+        ocr_status:
+          type: string
+          enum: [none, partial, complete]
+        custody_status:
+          type: string
+          enum: [in_cabinet, checked_out, pending_inspect, lost, destroyed]
+        active_hold_count:
+          type: integer
+    SearchHit:
+      type: object
+      properties:
+        document:
+          $ref: "#/components/schemas/DocumentSummary"
+        match_type:
+          type: string
+          enum: [metadata, fulltext, both]
+        matched_fields:
+          type: array
+          items:
+            type: string
+        page_matches:
+          type: array
+          items:
+            type: object
+            properties:
+              page_no:
+                type: integer
+              source:
+                type: string
+                enum: [none, pdf_text, ocr_local, manual]
+              snippet:
+                type: string
+    CustodyRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        document_id:
+          type: string
+        doc_no:
+          type: string
+        doc_title:
+          type: string
+        rev_no:
+          type: integer
+        cabinet_code:
+          type: string
+        folder_no:
+          type: string
+        physical_barcode:
+          type: string
+        status:
+          type: string
+          enum: [in_cabinet, checked_out, pending_inspect, lost, destroyed]
+        current_borrower_name:
+          type: string
+        current_due_at:
+          type: string
+    BundlePreviewRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          examples: ["Q4 Qualification Bundle"]
+        fond_id:
+          type: string
+          examples: ["fond-hq"]
+        categories:
+          type: array
+          items:
+            type: string
+            enum: [business_license, iso_cert, industry_license, ip_secret, other]
+          examples: [["business_license", "iso_cert", "industry_license"]]
+        document_ids:
+          type: array
+          items:
+            type: string
+    BundlePreviewResponse:
+      type: object
+      properties:
+        bundle:
+          type: object
+          properties:
+            name:
+              type: string
+            file_count:
+              type: integer
+            missing_count:
+              type: integer
+            expired_count:
+              type: integer
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  requirement:
+                    type: string
+                  doc_no:
+                    type: string
+                  title:
+                    type: string
+                  cert_no:
+                    type: string
+                  expiry_date:
+                    type: string
+                  status:
+                    type: string
+                    enum: [ok, expired, missing, unauthorized]
+  responses:
+    Unauthorized:
+      description: Missing or invalid Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Caller lacks clearance or scope for this resource
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: State or version conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unprocessable:
+      description: Invalid parameters
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member profile, roles, security clearance, fonds, and storage quota
+      responses:
+        "200":
+          description: Authenticated vault context
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get vault KPIs (active certificates, expiring counts, checked-out originals, OCR coverage, storage usage)
+      responses:
+        "200":
+          description: Authorized workspace metrics
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/search:
+    get:
+      operationId: searchAuthorizedDocs
+      summary: Search authorized certificates and archival records by keyword, tags, fond, security level, or OCR state
+      description: >
+        Strictly enforces caller scope and security clearance before counting or matching. Pass
+        `metadata_only=true` (recommended for AI assistants) to inspect metadata and matched page
+        numbers without returning raw page excerpts.
+      parameters:
+        - name: q
+          in: query
+          description: Keyword matching title, cert_no, issuer, tags, or indexed page text
+          schema:
+            type: string
+        - name: fond_id
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [business_license, iso_cert, industry_license, ip_secret, other]
+        - name: security_level
+          in: query
+          schema:
+            type: string
+            enum: [public, internal, confidential, secret]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [inbox, pending_review, active, superseded, expired, archived]
+        - name: ocr_status
+          in: query
+          schema:
+            type: string
+            enum: [none, partial, complete]
+        - name: tags
+          in: query
+          description: Comma-separated tag names
+          schema:
+            type: string
+        - name: tag_mode
+          in: query
+          schema:
+            type: string
+            enum: [and, or]
+            default: and
+        - name: metadata_only
+          in: query
+          description: When true, suppresses raw page body snippets for AI metadata-only mode
+          schema:
+            type: boolean
+            default: true
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Authorized search hits
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query:
+                    type: string
+                  total:
+                    type: integer
+                  hits:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SearchHit"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/expiring:
+    get:
+      operationId: listExpiring
+      summary: List expired and upcoming expiring certificates grouped into expired, 7d, 30d, 60d, and permanent buckets
+      parameters:
+        - name: fond_id
+          in: query
+          schema:
+            type: string
+        - name: within_days
+          in: query
+          description: Optional upper bound in days (e.g. 30 or 60)
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Grouped certificate renewal schedule
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/custody:
+    get:
+      operationId: getCustodyStatus
+      summary: Inspect physical original cabinet locations, barcode status, and active/historical physical loans
+      parameters:
+        - name: q
+          in: query
+          description: Optional filter by cabinet code, folder no, physical barcode, or document number
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Authorized physical custody ledger and loan records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  custody:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CustodyRecord"
+                  loans:
+                    type: array
+                    items:
+                      type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/bundles/preview:
+    post:
+      operationId: previewBundle
+      summary: Simulate a qualification bundle checklist to select latest active versions and flag missing or expired items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BundlePreviewRequest"
+      responses:
+        "200":
+          description: Simulated qualification checklist status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BundlePreviewResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"

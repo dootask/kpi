@@ -1,0 +1,24 @@
+services:
+  rental:
+    image: "dootask/rental:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - RENTAL_ADMIN_USER_IDS=${RENTAL_ADMIN_USER_IDS}
+      - RENTAL_CUSTODIAN_USER_IDS=${RENTAL_CUSTODIAN_USER_IDS}
+      - RENTAL_DISPATCHER_USER_IDS=${RENTAL_DISPATCHER_USER_IDS}
+      - RENTAL_FINANCE_USER_IDS=${RENTAL_FINANCE_USER_IDS}
+      - RENTAL_AUDITOR_USER_IDS=${RENTAL_AUDITOR_USER_IDS}
+      - RENTAL_SKIP_SEED=${RENTAL_SKIP_SEED:-false}
+      - RENTAL_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-rental}
+    volumes:
+      - rental-data:/app/data
+
+volumes:
+  rental-data:

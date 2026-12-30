@@ -1,0 +1,968 @@
+openapi: 3.1.0
+info:
+  title: Standard Operating Procedures (SOP) API
+  version: 0.1.0
+  description: >
+    Executable Standard Operating Procedures workspace API covering DAG step authoring
+    and validation, immutable version lifecycle with major-change re-acknowledgement,
+    site/role assignments, personal acknowledgement gating, step-by-step execution
+    with interlocks and dual sign-off separation, exception pauses, deviation approvals,
+    shift handoffs, append-only post-completion amendments, and denominator-separated metrics.
+    Host global search (`search:`) is explicitly not registered.
+servers:
+  - url: /apps/sop
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: AppToken
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Client idempotency key. Identical key+payload replays original response; different payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items: { type: object }
+        blockingItems:
+          type: array
+          items: { type: object }
+    Procedure:
+      type: object
+      required: [id, code, title, status, version]
+      properties:
+        id: { type: string }
+        code: { type: string, example: "SOP-KD-001" }
+        title: { type: string, example: "开店食品操作" }
+        category: { type: string, example: "食品安全" }
+        description: { type: string }
+        wikiRef: { type: string }
+        ownerId: { type: integer }
+        ownerName: { type: string }
+        status: { type: string, enum: [draft, active, archived] }
+        currentVersionId: { type: string }
+        currentVersionNo: { type: integer }
+        version: { type: integer }
+        allowedActions:
+          type: array
+          items: { type: string }
+    ProcedureVersion:
+      type: object
+      required: [id, procedureId, versionNo, changeLevel, status, version]
+      properties:
+        id: { type: string }
+        procedureId: { type: string }
+        procedureCode: { type: string }
+        procedureTitle: { type: string }
+        versionNo: { type: integer }
+        revisionNo: { type: integer }
+        authorId: { type: integer }
+        reviewerId: { type: integer }
+        changeLevel: { type: string, enum: [initial, minor, major] }
+        changeSummary: { type: string }
+        requiresReack: { type: boolean }
+        effectiveAt: { type: string }
+        status:
+          type: string
+          enum: [draft, in_review, approved, scheduled, effective, superseded, withdrawn]
+        contentDigest: { type: string }
+        version: { type: integer }
+        allowedActions:
+          type: array
+          items: { type: string }
+    StepInput:
+      type: object
+      required: [stepKey, title, roleKey, signoffMode]
+      properties:
+        stepKey: { type: string, example: "sanitize_tools" }
+        position: { type: integer }
+        title: { type: string }
+        roleKey: { type: string, example: "morning_baker" }
+        reviewerRoleKey: { type: string, example: "quality_reviewer" }
+        instructions: { type: string }
+        wikiRef: { type: string }
+        critical: { type: boolean }
+        formSchema: { type: object }
+        signoffMode: { type: string, enum: [single, dual] }
+        expectedMinutes: { type: integer }
+    StepEdgeInput:
+      type: object
+      required: [fromKey, toKey]
+      properties:
+        fromKey: { type: string }
+        toKey: { type: string }
+        condition: { type: object }
+        label: { type: string }
+    Run:
+      type: object
+      required: [id, runCode, procedureId, versionId, siteId, status, version]
+      properties:
+        id: { type: string }
+        runCode: { type: string }
+        procedureId: { type: string }
+        procedureCode: { type: string }
+        versionId: { type: string }
+        versionNo: { type: integer }
+        versionStatus: { type: string }
+        siteId: { type: string }
+        siteName: { type: string }
+        businessDate: { type: string, format: date }
+        timezone: { type: string, example: "Asia/Shanghai" }
+        status:
+          type: string
+          enum: [planned, ready, running, paused, awaiting_review, completed, cancelled, aborted]
+        pauseReason: { type: string }
+        pauseSource: { type: string }
+        version: { type: integer }
+        allowedActions:
+          type: array
+          items: { type: string }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Current authenticated user, roles, pending ack count, and sites
+      x-ai-tier: R
+      responses:
+        "200": { description: User identity and site role summary }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: SOP workspace summary counters and metrics
+      x-ai-tier: R
+      responses:
+        "200": { description: Dashboard summary }
+  /api/procedures:
+    get:
+      operationId: listProcedures
+      summary: List visible procedures and their version summaries
+      x-ai-tier: R
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [all, draft, active, archived] }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 50 }
+      responses:
+        "200": { description: Procedure list with as_of and next_cursor }
+    post:
+      operationId: createProcedureDraft
+      summary: Create a new SOP procedure draft with initial v1 draft
+      x-ai-tier: D
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title]
+              properties:
+                code: { type: string, example: "SOP-KD-004" }
+                title: { type: string, example: "早班饮品备料操作" }
+                category: { type: string }
+                description: { type: string }
+                wikiRef: { type: string }
+      responses:
+        "201": { description: Created procedure and initial version draft }
+        "409": { description: Duplicate code or idempotency conflict }
+  /api/procedure-versions/{id}:
+    get:
+      operationId: getProcedureVersion
+      summary: Get SOP version details, steps, edges, validation, diff, and ack list
+      x-ai-tier: R
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Version detail with structured step diff }
+        "404": { description: Version not found }
+  /api/procedures/{id}/versions:
+    post:
+      operationId: createProcedureVersionDraft
+      summary: Copy latest version into a new mutable draft version
+      x-ai-tier: D
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changeLevel: { type: string, enum: [minor, major] }
+                changeSummary: { type: string }
+      responses:
+        "201": { description: New version draft created }
+        "409": { description: Active draft already exists }
+  /api/procedure-versions/{id}/steps:
+    put:
+      operationId: saveProcedureSteps
+      summary: Atomically save draft steps and edges with DAG cycle detection
+      x-ai-tier: D
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [steps, edges]
+              properties:
+                expectedVersion: { type: integer }
+                steps:
+                  type: array
+                  items: { $ref: "#/components/schemas/StepInput" }
+                edges:
+                  type: array
+                  items: { $ref: "#/components/schemas/StepEdgeInput" }
+      responses:
+        "200": { description: Steps saved with validation summary }
+        "400": { description: Cycle detected or invalid step definition }
+        "409": { description: Non-draft version immutable or version conflict }
+  /api/procedure-versions/{id}/validate:
+    post:
+      operationId: validateProcedure
+      summary: Validate DAG acyclicity, reachability, critical step roles, and required fields
+      x-ai-tier: D
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Validation result with errors and topological order }
+  /api/procedure-versions/{id}/submit:
+    post:
+      operationId: submitProcedureVersion
+      summary: Submit validated draft version for independent review (human only)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changeLevel: { type: string, enum: [initial, minor, major] }
+                changeSummary: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Version transitioned to in_review }
+  /api/procedure-versions/{id}/review:
+    post:
+      operationId: reviewProcedureVersion
+      summary: Independent reviewer approves or returns version (author != reviewer)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, return] }
+                note: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Review recorded }
+        "403": { description: Self-review prohibited or insufficient role }
+  /api/procedure-versions/{id}/publish:
+    post:
+      operationId: publishProcedureVersion
+      summary: Publish approved version with effective time, audience sites, and re-ack policy
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                effectiveAt: { type: string, format: date-time }
+                requiresReack: { type: boolean }
+                siteIds:
+                  type: array
+                  items: { type: string }
+                ackDueAt: { type: string, format: date-time }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Version published or scheduled and ack requirements issued }
+  /api/procedure-versions/{id}/withdraw:
+    post:
+      operationId: withdrawProcedureVersion
+      summary: Emergency withdraw version with impacted run preview and active run pause
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                previewOnly: { type: boolean, default: false }
+                reason: { type: string }
+                replacementNote: { type: string }
+      responses:
+        "200": { description: Preview or withdrawal completed with paused run IDs }
+  /api/role-assignments:
+    get:
+      operationId: listSopRoleAssignments
+      summary: List site role assignments and validity dates
+      x-ai-tier: R
+      parameters:
+        - name: siteId
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Role assignments list }
+    put:
+      operationId: updateSopRoleAssignments
+      summary: Upsert or revoke site/role/user authorization assignments
+      x-ai-tier: H
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [siteId, roleKey, userId]
+                    properties:
+                      siteId: { type: string }
+                      roleKey: { type: string }
+                      userId: { type: integer }
+                      userName: { type: string }
+                      validFrom: { type: string, format: date }
+                      validTo: { type: string, format: date }
+                      active: { type: boolean }
+                      isDelegate: { type: boolean }
+      responses:
+        "200": { description: Updated role assignments }
+  /api/acknowledgements/pending:
+    get:
+      operationId: listPendingSopAcks
+      summary: List personal pending (or all visible) SOP version acknowledgement requirements
+      x-ai-tier: R
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [mine, all], default: mine }
+        - name: status
+          in: query
+          schema: { type: string, enum: [all, pending, acknowledged, exempted, expired], default: pending }
+        - name: versionId
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Acknowledgement requirement list }
+  /api/ack-requirements/{id}/acknowledge:
+    post:
+      operationId: acknowledgeSopVersion
+      summary: Personal acknowledgement of exact SOP version digest (delegation strictly forbidden)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contentDigest: { type: string }
+      responses:
+        "200": { description: Acknowledged personally }
+        "403": { description: Delegated signing rejected }
+  /api/run-schedules:
+    get:
+      operationId: listSopSchedules
+      summary: List recurring SOP execution schedules
+      x-ai-tier: R
+      responses:
+        "200": { description: Schedule list }
+    post:
+      operationId: createSopSchedule
+      summary: Create recurring SOP run schedule (deduplicated by site + occurrence)
+      x-ai-tier: H
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [procedureId, siteId]
+              properties:
+                procedureId: { type: string }
+                siteId: { type: string }
+                timezone: { type: string, default: "Asia/Shanghai" }
+                recurrence: { type: string, enum: [daily, weekly, shift] }
+                triggerTime: { type: string, example: "06:30" }
+      responses:
+        "201": { description: Schedule created }
+  /api/runs:
+    get:
+      operationId: listSopRuns
+      summary: List SOP runs with status/site/procedure filters
+      x-ai-tier: R
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: siteId
+          in: query
+          schema: { type: string }
+        - name: procedureId
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100 }
+      responses:
+        "200": { description: SOP run list }
+    post:
+      operationId: createSopRun
+      summary: Create SOP execution run bound to exact immutable version_id and role snapshot
+      x-ai-tier: H
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionId, siteId]
+              properties:
+                versionId: { type: string }
+                siteId: { type: string }
+                businessDate: { type: string, format: date }
+                timezone: { type: string }
+      responses:
+        "201": { description: Run created with start blocker readiness report }
+  /api/runs/{id}:
+    get:
+      operationId: getSopRun
+      summary: Get SOP run with step runs, edges, assignees, signoffs, evidence, deviations, handoffs, and amendments
+      x-ai-tier: R
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Full run detail and allowed_actions }
+        "404": { description: Run not found }
+  /api/runs/{id}/start:
+    post:
+      operationId: startSopRun
+      summary: Start SOP run after verifying all mandatory roles are staffed and personally acknowledged
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Run transitioned to running }
+        "422": { description: Blocked by unstaffed role or missing personal version ack }
+  /api/step-runs/{id}/start:
+    post:
+      operationId: startSopStep
+      summary: Start an available step run after verifying role authorization and predecessor gates
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Step transitioned to in_progress }
+        "409": { description: Run paused/withdrawn or predecessor gate unmet }
+  /api/step-runs/{id}/submit:
+    post:
+      operationId: submitSopStep
+      summary: Submit step values and evidence; evaluates exception branches and advances DAG
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values: { type: object }
+                evidenceFileIds:
+                  type: array
+                  items: { type: string }
+                note: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Step submitted or verified with updated run state }
+        "409": { description: Version withdrawn/paused or conflict }
+  /api/step-runs/{id}/review:
+    post:
+      operationId: reviewSopStep
+      summary: Independent reviewer verifies or returns dual-signoff step (executor != reviewer, live permission check)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [verified, return] }
+                note: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        "200": { description: Dual sign-off recorded }
+        "403": { description: Self-review or revoked reviewer rejected }
+  /api/step-runs/{id}/skip:
+    post:
+      operationId: skipSopStep
+      summary: Authorized skip of a non-critical step with mandatory reason (critical steps rejected)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: Non-critical step skipped }
+        "400": { description: Critical step cannot be skipped }
+  /api/runs/{id}/pause:
+    post:
+      operationId: pauseSopRun
+      summary: Pause running SOP instance for exception handling
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+                ownerId: { type: integer }
+      responses:
+        "200": { description: Run paused }
+  /api/runs/{id}/deviations:
+    post:
+      operationId: requestSopDeviation
+      summary: Request deviation authorization for an SOP run step
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stepKey, reason]
+              properties:
+                stepKey: { type: string }
+                reason: { type: string }
+                scopeNote: { type: string }
+                expiresAt: { type: string, format: date-time }
+      responses:
+        "201": { description: Deviation requested }
+  /api/deviations/{id}/review:
+    post:
+      operationId: reviewSopDeviation
+      summary: Approve or reject deviation request (approval never waives critical steps)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                note: { type: string }
+      responses:
+        "200": { description: Deviation reviewed }
+  /api/runs/{id}/resume:
+    post:
+      operationId: resumeSopRun
+      summary: Resume paused SOP run after exception clearance (blocked if version withdrawn)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string }
+      responses:
+        "200": { description: Run resumed }
+        "409": { description: Blocked by version withdrawal or unresolved exception }
+  /api/runs/{id}/handoffs:
+    post:
+      operationId: handoffSopRun
+      summary: Initiate shift handoff with pending step manifest
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roleKey, toUser]
+              properties:
+                roleKey: { type: string }
+                toUser: { type: integer }
+                toUserName: { type: string }
+                note: { type: string }
+      responses:
+        "201": { description: Shift handoff created }
+  /api/handoffs/{id}/accept:
+    post:
+      operationId: acceptSopHandoff
+      summary: Accept shift handoff after verifying active site role authorization and exact version ack
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Handoff accepted }
+        "422": { description: Blocked by missing role authorization or missing version ack }
+  /api/runs/{id}/complete:
+    post:
+      operationId: completeSopRun
+      summary: Final independent verification and completion of an SOP run
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string }
+      responses:
+        "200": { description: Run completed }
+  /api/runs/{id}/terminate:
+    post:
+      operationId: terminateSopRun
+      summary: Cancel (planned/ready) or abort (running/paused/awaiting_review) run with reason
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: Run terminated as cancelled or aborted }
+  /api/runs/{id}/amendments:
+    post:
+      operationId: amendCompletedSopRun
+      summary: Append-only post-completion correction chain (never mutates original step records)
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, delta]
+              properties:
+                reason: { type: string }
+                approverId: { type: integer }
+                approverName: { type: string }
+                delta: { type: object }
+      responses:
+        "201": { description: Amendment appended }
+  /api/sop-metrics:
+    get:
+      operationId: getSopMetrics
+      summary: Version ack coverage and execution completion metrics with cancelled runs separated
+      x-ai-tier: R
+      parameters:
+        - name: siteId
+          in: query
+          schema: { type: string }
+        - name: procedureId
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Metrics payload with denominator notes }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview and validate CSV SOP step import rows
+      x-ai-tier: D
+      responses:
+        "200": { description: Import preview with per-row validation }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Commit validated CSV step import into target draft version
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import committed }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: Get import batch status and row counts
+      x-ai-tier: R
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import batch metadata }
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: Export step-by-step SOP run record or run summary CSV (formula-safe, 24h TTL)
+      x-ai-tier: H
+      responses:
+        "200": { description: Export metadata and short-lived download URL }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Query background job status
+      x-ai-tier: R
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Job record }
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: Upload step evidence photo or attachment (magic-number validated, 20 MB limit)
+      x-ai-tier: H
+      responses:
+        "201": { description: Uploaded file metadata }
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: Issue short-lived authenticated download link for step evidence file
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Authenticated download URL }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Query append-only SOP audit event log
+      x-ai-tier: R
+      responses:
+        "200": { description: Audit event log }
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Read SOP workspace settings, role bindings, and storage quota usage
+      x-ai-tier: H
+      responses:
+        "200": { description: Settings payload }
+    put:
+      operationId: updateSettings
+      summary: Update SOP workspace role bindings and settings
+      x-ai-tier: H
+      responses:
+        "200": { description: Settings updated }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List versioned CSV/step templates
+      x-ai-tier: R
+      responses:
+        "200": { description: Template list }
+    post:
+      operationId: createTemplate
+      summary: Create a versioned SOP import template
+      x-ai-tier: H
+      responses:
+        "201": { description: Template created }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: Publish a new version of an existing template
+      x-ai-tier: H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Template version created }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced SOP draft (procedure or procedure_version)
+      x-ai-tier: H
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [procedure, procedure_version] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Unreferenced draft deleted }

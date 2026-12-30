@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: 企业培训、题库与在线考试 Academy
+  version: "0.1.0"
+  description: >-
+    DooTask「企业培训、题库与在线考试（academy）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL 构建；所有内部 `/api/*` 接口必须携带 `Authorization: Bearer <appToken>`，缺失或无效均返回 HTTP 401（仅 `/api/health`、`/api/public/certs/{code}` 与 60 秒一次性 `/api/downloads/{token}` 为公开免鉴权接口）。
+
+servers:
+  - url: http://academy:3000
+    description: 容器内部服务地址（由 0.1.0/config.yml 指定）
+
+tags:
+  - name: system
+    description: 健康检查与 60 秒一次性下载短链
+  - name: courses
+    description: 课程中心、章节进度、课件附件与催学计划
+  - name: questions
+    description: 五类题型题库与批量导入
+  - name: exams
+    description: 在线考试、草稿恢复、切屏监控与人工阅卷
+  - name: certificates
+    description: 电子结业证书、公开验真与成绩分析看板
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务健康状态与 SQLite WAL 模式
+
+  /api/public/certs/{code}:
+    get:
+      operationId: verify-public-certificate
+      summary: 免登录公开证书防伪验真（严格隐私隔离，仅返回脱敏姓名与状态）
+      tags: [certificates]
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 证书验真结果
+        "404":
+          description: 证书编码不存在
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 获取当前用户身份、培训管理员角色与实时菜单角标统计
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户信息与待学/待考/待阅卷角标数
+
+  /api/courses:
+    get:
+      operationId: list-courses
+      summary: 获取课程列表、个人学习进度与学考解锁状态
+      tags: [courses]
+      responses:
+        "200":
+          description: 课程列表
+    post:
+      operationId: create-course
+      summary: 创建新课程（仅培训管理员）
+      tags: [courses]
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/courses/{id}:
+    get:
+      operationId: get-course-detail
+      summary: 获取课程详情、章节目录、课件附件与学员完成清单
+      tags: [courses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 课程详情
+
+  /api/courses/{id}/chapters/{chapterId}/progress:
+    post:
+      operationId: update-chapter-progress
+      summary: 更新章节学习进度与时长，学完必修章节自动解锁关联考试
+      tags: [courses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: chapterId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的进度与解锁状态
+
+  /api/courses/{id}/remind:
+    post:
+      operationId: remind-course-learners
+      summary: 向未完成课程的学员一键发送 DooTask 催学通知（仅培训管理员）
+      tags: [courses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 发送统计
+
+  /api/questions:
+    get:
+      operationId: list-questions
+      summary: 按分类/题型/难度/关键词筛选题库
+      tags: [questions]
+      responses:
+        "200":
+          description: 题目列表
+    post:
+      operationId: create-question
+      summary: 新增题目（支持单选/多选/判断/填空/简答，仅培训管理员）
+      tags: [questions]
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/questions/import:
+    post:
+      operationId: import-questions
+      summary: 批量导入题库（自动拦截 XSS 与公式注入，仅培训管理员）
+      tags: [questions]
+      responses:
+        "200":
+          description: 导入成功条数
+
+  /api/exams:
+    get:
+      operationId: list-exams
+      summary: 获取在线考试列表、课程解锁状态与个人作答记录
+      tags: [exams]
+      responses:
+        "200":
+          description: 考试列表
+    post:
+      operationId: create-exam
+      summary: 创建固定组卷或规则随机抽卷考试（仅培训管理员）
+      tags: [exams]
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/exams/{id}/start:
+    post:
+      operationId: start-or-resume-exam
+      summary: 开始新考试或无损恢复未交卷的断点草稿
+      tags: [exams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 恢复进行中草稿
+        "201":
+          description: 创建新答卷
+        "403":
+          description: 尚未学完关联必修课程
+
+  /api/attempts/{attemptId}/draft:
+    put:
+      operationId: save-attempt-draft
+      summary: 自动保存答题草稿与标记疑问
+      tags: [exams]
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 保存成功
+
+  /api/attempts/{attemptId}/tab-switch:
+    post:
+      operationId: report-tab-switch
+      summary: 上报考试切屏事件，超限时按配置触发强制交卷
+      tags: [exams]
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 最新切屏次数与是否强制交卷
+
+  /api/attempts/{attemptId}/submit:
+    post:
+      operationId: submit-attempt
+      summary: 提交答卷（客观题秒级判分，及格自动发证；含简答题进入待阅卷）
+      tags: [exams]
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 判分结果与电子证书（如通过）
+
+  /api/grading/pending:
+    get:
+      operationId: list-pending-grading
+      summary: 获取待人工阅卷的简答题答卷列表（仅培训管理员）
+      tags: [exams]
+      responses:
+        "200":
+          description: 待阅卷与近期已阅卷列表
+
+  /api/attempts/{attemptId}/grade:
+    post:
+      operationId: submit-manual-grade
+      summary: 提交简答题人工评分并通知学员（及格自动颁发电子证书）
+      tags: [exams]
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 最终成绩、证书与通知状态
+
+  /api/wrong-questions:
+    get:
+      operationId: list-wrong-questions
+      summary: 获取当前学员个人错题本
+      tags: [exams]
+      responses:
+        "200":
+          description: 错题列表
+
+  /api/certificates:
+    get:
+      operationId: list-certificates
+      summary: 查询我的电子证书或全员证书台账
+      tags: [certificates]
+      responses:
+        "200":
+          description: 证书列表
+
+  /api/analytics:
+    get:
+      operationId: get-analytics
+      summary: 获取通过率、平均分、分数段分布、高频错题与可导出成绩明细
+      tags: [certificates]
+      responses:
+        "200":
+          description: 成绩分析看板数据

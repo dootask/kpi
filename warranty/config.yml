@@ -1,0 +1,22 @@
+name:
+  en: Warranty Service
+  zh: 保修服务
+description:
+  en: End-to-end product warranty service workspace covering version-frozen warranty policies, serial and batch eligibility verification, repair and replacement authorizations with strict quota conservation, repair action revisions with test or waiver gates, one-to-one replacement asset lineage, customer confirmation closure gates, 90-day repeat fault auto-escalation, attachment access control, CSV import/export, and fixed-denominator warranty analytics.
+  zh: 面向售后与产品质保团队的全流程保修服务工作台，涵盖版本冻结的保修政策、序列号/批次资格校验、授权额度守恒管控、维修动作修订与测试/豁免门禁、换新与旧件一对一关联、客户确认关闭门禁、90 天重复故障自动识别与升级、附件下载再鉴权、CSV 预览导入与导出，以及固定已关闭案件分母的保修质量分析。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/warranty
+tags:
+  - 保修服务
+  - 售后服务
+  - 质保管理
+  - 维修授权
+  - 换新追踪
+  - warranty
+  - after-sales
+  - rma
+  - service
+categories:
+  - operations
+  - service

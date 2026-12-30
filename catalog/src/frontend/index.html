@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>商品资料 PIM · Product Catalog</title>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (sp.get('embed') === '1') {
+            root.classList.add('cat-embed');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      html {
+        background-color: #f2f3f5;
+      }
+      html.dark {
+        background-color: #0f0f11;
+      }
+      html.cat-embed {
+        background-color: transparent !important;
+      }
+      #cat-boot-skeleton {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: transparent;
+        font-family:
+          'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+      }
+      .cat-bs-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        min-height: 54px;
+      }
+      .cat-bs-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .cat-bs-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #0f766e;
+        flex-shrink: 0;
+      }
+      .cat-bs-pill {
+        border-radius: 999px;
+        background: rgba(8, 20, 56, 0.07);
+        animation: cat-bs-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .cat-bs-pill {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .cat-bs-body {
+        flex: 1;
+        padding: 0 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .cat-bs-card {
+        height: 220px;
+        border-radius: 16px;
+        background: #ffffff;
+        animation: cat-bs-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .cat-bs-card {
+        background: #1c1c1e;
+      }
+      @media (min-width: 768px) {
+        .cat-bs-hd {
+          padding: 12px 24px;
+        }
+        .cat-bs-body {
+          padding: 16px 24px 20px;
+        }
+      }
+      @keyframes cat-bs-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cat-bs-pill,
+        .cat-bs-card {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="cat-boot-skeleton" aria-hidden="true">
+        <div class="cat-bs-hd">
+          <div class="cat-bs-brand">
+            <div class="cat-bs-ico"></div>
+            <div class="cat-bs-pill" style="width: 84px; height: 18px"></div>
+            <div
+              class="cat-bs-pill"
+              style="width: 240px; height: 30px; border-radius: 12px"
+            ></div>
+          </div>
+          <div class="cat-bs-pill" style="width: 112px; height: 30px"></div>
+        </div>
+        <div class="cat-bs-body">
+          <div class="cat-bs-card"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

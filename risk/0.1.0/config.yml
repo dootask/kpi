@@ -1,0 +1,95 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: RISK_ADMIN_USER_IDS
+    label:
+      en: Risk System Administrators
+      zh: 风控系统配置管理员
+    placeholder:
+      en: Select administrators who manage matrices, templates, role bindings, and merges
+      zh: 选择负责矩阵版本、模板、角色绑定与风险合并的系统管理员
+    description:
+      en: Optional. Changes take effect after restart.
+      zh: 可选；修改后需重启应用生效
+    type: user_select
+  - name: RISK_OWNER_USER_IDS
+    label:
+      en: Business Risk Owners
+      zh: 业务风险责任人
+    placeholder:
+      en: Select business risk owners who register risks, perform self-assessments, and manage responses
+      zh: 选择负责风险登记、自评提交与应对措施落实的业务风险责任人
+    description:
+      en: Leave empty to bootstrap with workspace administrators. Takes effect after restart.
+      zh: 留空时默认由工作台管理员初始化；修改后需重启应用生效
+    type: user_select
+  - name: RISK_EXECUTOR_USER_IDS
+    label:
+      en: Control Executors
+      zh: 控制执行人
+    placeholder:
+      en: Select control executors who submit periodic control evidence
+      zh: 选择负责提交当期控制执行证据的控制执行人
+    type: user_select
+  - name: RISK_REVIEWER_USER_IDS
+    label:
+      en: Independent Reviewers & Approvers
+      zh: 独立复核人与授权批准人
+    placeholder:
+      en: Select independent reviewers for assessments, control tests, responses, and risk acceptances
+      zh: 选择负责评估独立复核、控制独立测试、应对验证与高风险接受审批的人员
+    type: user_select
+  - name: RISK_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load demo workspace (Chengchuan Foods / Supply Chain FX-001 & FX-002)
+          zh: 预置演示组织「澄川食品 / 供应链域 FX-001 & FX-002」完整数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Risk Control
+      zh: 风险控制
+    url: "apps/risk/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: risk
+  port: 3000
+
+knowledge_base: ./ai-kb

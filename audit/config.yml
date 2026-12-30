@@ -1,0 +1,22 @@
+name:
+  en: Internal Audit
+  zh: 内审管理
+description:
+  en: End-to-end internal audit workspace covering annual audit planning, conflict-of-interest declarations, frozen audit programs, versioned population snapshots, deterministic reproducible sampling, multi-revision evidence requests with strict auditee isolation, independent workpaper review, finding fact-checks, remediation tracking with original-due-date metrics, authorized risk acceptance, recurrence reopening, and immutable report releases.
+  zh: 面向内审负责人、项目主审、审计员、被审部门责任人与独立复核人的全流程内审工作台，覆盖年度计划与立项回避声明、冻结审计程序、版本化总体快照与确定性可复现抽样、被审方独立“待我提供”隔离视图与证据版本链、底稿自审隔离与独立复核、发现事实确认与整改跟踪、原期限口径按期整改率统计、风险接受单列与复发复开，以及不可篡改报告版本发布。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/audit
+tags:
+  - 内审管理
+  - 内部审计
+  - 审计底稿
+  - 审计抽样
+  - 整改跟踪
+  - audit
+  - internal-audit
+  - compliance
+  - governance
+categories:
+  - operations
+  - governance

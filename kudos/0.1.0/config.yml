@@ -1,0 +1,95 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: KUDOS_ADMIN_USER_IDS
+    label:
+      en: Culture Administrators
+      zh: 文化管理员
+    placeholder:
+      en: Select HR or culture admins who can manage badges, rewards, fulfillment, and settings
+      zh: 选择可管理价值观徽章、福利商城、兑换核销与系统规则的文化管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as culture admins. Restart the app after changing.
+      zh: 留空时默认 DooTask 系统管理员担任文化管理员；修改后需重启应用生效
+    type: user_select
+  - name: KUDOS_MONTHLY_ALLOWANCE
+    label:
+      en: Monthly Giving Allowance
+      zh: 每月每人默认赠予额度
+    placeholder:
+      en: "100"
+      zh: "100"
+    description:
+      en: Points each member can give to colleagues every month (resets on the 1st, does not carry over).
+      zh: 每位成员每月可赠予同事的积分总额（次月自动重置不累计，默认 100）
+    type: number
+    default: 100
+  - name: KUDOS_WALL_DIALOG_ID
+    label:
+      en: Culture Wall Sync Group Dialog ID
+      zh: 文化赞赏墙同步群（Dialog ID）
+    placeholder:
+      en: Optional group dialog ID for auto-broadcasting recognition cards
+      zh: 可选：填入群聊 Dialog ID，也可进入插件后通过原生选群设置
+    description:
+      en: When configured, public recognition cards are automatically posted to this DooTask group chat.
+      zh: 配置后，公开发送的赞赏卡片将同步推送至该 DooTask 文化群聊
+    type: text
+  - name: KUDOS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when no value badges exist.
+      zh: 仅在首次启动且尚无徽章数据时生效
+    type: select
+    options:
+      - label:
+          en: Create 5 value badges, 6 welfare rewards, 6 kudos posts, and 2 redemptions
+          zh: 创建 5 枚价值观徽章、6 件福利奖品、6 条跨部门赞赏与 2 条兑换演示记录
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Kudos
+      zh: 组织文化
+    url: "apps/kudos/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: kudos
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,21 @@
+services:
+  visitors:
+    image: "dootask/visitors:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - VISITORS_ADMIN_USER_IDS=${VISITORS_ADMIN_USER_IDS}
+      - VISITORS_RECEPTION_USER_IDS=${VISITORS_RECEPTION_USER_IDS}
+      - VISITORS_SKIP_SEED=${VISITORS_SKIP_SEED:-false}
+      - VISITORS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-visitors}
+    volumes:
+      - visitors-data:/app/data
+
+volumes:
+  visitors-data:

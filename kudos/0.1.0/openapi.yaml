@@ -1,0 +1,306 @@
+openapi: 3.1.0
+info:
+  title: DooTask Kudos & Culture API
+  version: 0.1.0
+  description: >
+    REST API for enterprise culture recognition, monthly giving allowance anti-fraud controls,
+    value badges, public kudos wall with reactions & comments, honor leaderboards,
+    welfare rewards mall, HR redemption fulfillment, points ledger, and dual-sheet Excel exports.
+servers:
+  - url: /apps/kudos
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+  /api/me:
+    get:
+      summary: Current authenticated user context, monthly allowance status, earned wallet, badge count, and culture settings
+      responses:
+        '200':
+          description: User context and wallet summary
+  /api/me/mark-seen:
+    post:
+      summary: Mark received kudos as seen and refresh DooTask menu badge
+      responses:
+        '200':
+          description: Marked seen
+  /api/badges:
+    get:
+      summary: List enterprise value badges
+      responses:
+        '200':
+          description: Value badge list
+    post:
+      summary: Create a value badge (Culture Admin only)
+      responses:
+        '201':
+          description: Value badge created
+        '403':
+          description: Forbidden
+  /api/badges/{id}:
+    patch:
+      summary: Update a value badge (Culture Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Value badge updated
+    delete:
+      summary: Delete or archive a value badge (Culture Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Value badge deleted
+  /api/kudos:
+    get:
+      summary: List public culture wall kudos posts with reactions and comments
+      parameters:
+        - name: badgeId
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: mineOnly
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Kudos feed
+    post:
+      summary: Send kudos to one or more colleagues
+      responses:
+        '201':
+          description: Kudos sent
+        '400':
+          description: Validation error or SELF_KUDOS_FORBIDDEN
+        '409':
+          description: ALLOWANCE_EXCEEDED
+  /api/kudos/{id}/reactions:
+    post:
+      summary: Toggle reaction (applause/salute/cheer) or add +5 micro-bonus points
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated post reactions
+        '400':
+          description: SELF_KUDOS_FORBIDDEN
+        '409':
+          description: ALLOWANCE_EXCEEDED
+  /api/kudos/{id}/comments:
+    post:
+      summary: Add a blessing comment on a kudos card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Comment added
+  /api/leaderboard:
+    get:
+      summary: Honor leaderboards (Top Recipients, Top Givers, Value Distribution)
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [month, quarter, year]
+        - name: badgeId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Leaderboard stats
+  /api/rewards:
+    get:
+      summary: List welfare mall rewards
+      responses:
+        '200':
+          description: Reward list
+    post:
+      summary: Create a welfare reward item (Culture Admin only)
+      responses:
+        '201':
+          description: Reward created
+  /api/rewards/{id}:
+    patch:
+      summary: Update a welfare reward item (Culture Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reward updated
+    delete:
+      summary: Delete or archive a welfare reward item (Culture Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reward deleted
+  /api/rewards/{id}/image:
+    post:
+      summary: Upload reward cover image (.jpg/.jpeg/.png/.webp, <= 10MB, Culture Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Image uploaded
+  /api/rewards/{id}/image-url:
+    get:
+      summary: Mint a 60-second one-time short link for a reward image
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Short link URL
+  /api/rewards/{id}/redeem:
+    post:
+      summary: Atomically redeem a welfare reward using earned points balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Redemption created (pending HR fulfillment)
+        '409':
+          description: INSUFFICIENT_POINTS or OUT_OF_STOCK
+  /api/redemptions:
+    get:
+      summary: List redemption records (mine or all for Culture Admins)
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [mine, all]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, fulfilled, cancelled]
+      responses:
+        '200':
+          description: Redemption list
+  /api/redemptions/{id}/fulfill:
+    post:
+      summary: Fulfill a pending redemption with voucher code / admin note (Culture Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Redemption fulfilled
+  /api/redemptions/{id}/cancel:
+    post:
+      summary: Cancel or reject a pending redemption with automatic atomic points & stock refund
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Redemption cancelled and refunded
+  /api/ledger:
+    get:
+      summary: Points transaction ledger (personal or all for Culture Admins)
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [mine, all]
+      responses:
+        '200':
+          description: Ledger entries
+  /api/settings:
+    get:
+      summary: Get culture settings (monthly allowance, wall sync group)
+      responses:
+        '200':
+          description: Settings object
+    patch:
+      summary: Update culture settings (Culture Admin only)
+      responses:
+        '200':
+          description: Updated settings
+  /api/exports:
+    post:
+      summary: Register a generated dual-sheet Excel export and return a 60-second one-time download link
+      responses:
+        '201':
+          description: Short link issued
+  /api/downloads/{token}:
+    get:
+      summary: Download a file or image via a 60-second one-time cryptographic token
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary stream
+        '404':
+          description: Expired or already consumed

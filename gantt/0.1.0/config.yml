@@ -1,0 +1,81 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window, app token, and task/project APIs"
+    zh: "需要主程序 1.11.0+ 应用窗口、应用令牌与项目任务接口支持"
+
+permissions:
+  - project/lists
+  - project/column/lists
+  - project/task/lists
+  - project/task/add
+  - project/task/update
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: GANTT_ADMIN_USER_IDS
+    label:
+      en: Gantt Administrators
+      zh: 甘特图管理员
+    placeholder:
+      en: Select PMO or admins who can manage cross-project baselines and share links
+      zh: 选择可管理跨项目基线与全局只读分享链接的成员
+    description:
+      en: Leave empty to let DooTask system administrators act as Gantt admins. Restart the app after changing.
+      zh: 留空时默认 DooTask 系统管理员为甘特图管理员；修改后需重启应用生效
+    type: user_select
+  - name: GANTT_DEFAULT_SCALE
+    label:
+      en: Default Timeline Scale
+      zh: 默认时间尺度
+    placeholder:
+      en: Select default zoom scale (Day / Week / Month / Quarter)
+      zh: 选择甘特图打开时的默认缩放尺度（日 / 周 / 月 / 季度）
+    description:
+      en: Controls the initial timeline zoom scale when users open the Gantt cockpit (day, week, month, quarter).
+      zh: 控制成员打开甘特图时的默认时间轴缩放粒度（日 / 周 / 月 / 季度）
+    type: select
+    options:
+      - label:
+          en: Day
+          zh: 日视图
+        value: day
+      - label:
+          en: Week
+          zh: 周视图
+        value: week
+      - label:
+          en: Month
+          zh: 月视图
+        value: month
+      - label:
+          en: Quarter
+          zh: 季度视图
+        value: quarter
+    default: week
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Gantt Schedule
+      zh: 项目甘特图
+    url: "apps/gantt/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: gantt
+  port: 3000
+
+knowledge_base: ./ai-kb

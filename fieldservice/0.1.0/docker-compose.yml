@@ -1,0 +1,22 @@
+services:
+  fieldservice:
+    image: "dootask/fieldservice:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - FS_ORG_NAME=${FS_ORG_NAME:-Field Service Operations}
+      - FS_DEFAULT_TIMEZONE=${FS_DEFAULT_TIMEZONE:-Asia/Shanghai}
+      - FS_MAX_UPLOAD_MB=${FS_MAX_UPLOAD_MB:-10}
+      - FS_ADMIN_USER_IDS=${FS_ADMIN_USER_IDS}
+      - FS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-fieldservice}
+    volumes:
+      - fieldservice-data:/app/data
+
+volumes:
+  fieldservice-data:

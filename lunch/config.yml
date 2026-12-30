@@ -1,0 +1,21 @@
+name:
+  en: Team Lunch
+  zh: 企业订餐
+description:
+  en: Enterprise meal ordering, weekly menu scheduling, atomic portion stock control, integer-cent subsidy ledger, QR pickup verification, and vendor/employee monthly settlement.
+  zh: 面向企业多园区的团体订餐、周菜单排餐、原子限量防超卖、整数分餐补账本、扫码核销取餐与供应商/人员月结对账工作台。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/lunch
+tags:
+  - 企业订餐
+  - 餐补管理
+  - 扫码取餐
+  - 行政后勤
+  - 财务结算
+  - lunch
+  - catering
+  - subsidy
+  - pickup
+categories:
+  - operations
+  - collaboration

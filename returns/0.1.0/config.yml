@@ -1,0 +1,111 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: RETURNS_ADMIN_USER_IDS
+    label:
+      en: Returns Administrators
+      zh: 退换货管理员
+    placeholder:
+      en: Select administrators who configure policies, import orders, and manage all workflows
+      zh: 选择可配置退换货政策、导入订单历史与管理全流程的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: RETURNS_SUPPORT_USER_IDS
+    label:
+      en: Customer Support Agents
+      zh: 售后客服
+    placeholder:
+      en: Select support agents who review RMAs, print return labels, and manage customer invites
+      zh: 选择负责批审售后申请、打印退货签与签发客户自助邀请链接的客服成员
+    type: user_select
+  - name: RETURNS_WAREHOUSE_USER_IDS
+    label:
+      en: Warehouse Receiving & Inspection Staff
+      zh: 仓库收货验货员
+    placeholder:
+      en: Select warehouse staff who scan-receive parcels, run blind-count inspections, and stage unauthorized arrivals
+      zh: 选择负责扫码收多包裹、盲录实收验货及登记未授权来件暂存单的仓库成员
+    type: user_select
+  - name: RETURNS_FINANCE_USER_IDS
+    label:
+      en: Finance Refund Reviewers
+      zh: 财务退款复核
+    placeholder:
+      en: Select finance staff who verify net refund caps and record unique refund receipts
+      zh: 选择负责复核可退净额并登记唯一人工退款回执的财务成员
+    type: user_select
+  - name: RETURNS_QC_USER_IDS
+    label:
+      en: Quality Control Adjudicators
+      zh: 质控裁决专员
+    placeholder:
+      en: Select QC staff who adjudicate missing/wrong/damaged discrepancies and conversions
+      zh: 选择负责缺件、错件、破损差异隔离裁决及异常处置的质控成员
+    type: user_select
+  - name: RETURNS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample policies, 1,000->100 integration order, 3-unit quota conservation, 2-parcel partial arrival, and exchange OOS cases
+          zh: 预置退换政策、1000元退100元集成验收单、3件额度守恒、2包裹部分到达与换货缺货演示数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Returns & RMA
+      zh: 退换货
+    url: "apps/returns/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: returns
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: returns
+    name:
+      en: Returns & RMA
+      zh: 退换货
+    endpoint: apps/returns/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 75

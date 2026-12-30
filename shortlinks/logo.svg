@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="32" fill="#1FA97C"/>
+  <g transform="translate(64 64) scale(0.85) translate(-64 -64)">
+    <!-- Top-left QR finder square -->
+    <rect x="26" y="26" width="30" height="30" rx="7" stroke="#FFFFFF" stroke-width="7.5"/>
+    <rect x="36.5" y="36.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+    <!-- Top-right QR finder square -->
+    <rect x="72" y="26" width="30" height="30" rx="7" stroke="#FFFFFF" stroke-width="7.5"/>
+    <rect x="82.5" y="36.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+    <!-- Bottom-left QR finder square -->
+    <rect x="26" y="72" width="30" height="30" rx="7" stroke="#FFFFFF" stroke-width="7.5"/>
+    <rect x="36.5" y="82.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+    <!-- Bottom-right diagonal shortlink chain / arrow accent -->
+    <rect x="70" y="70" width="12" height="12" rx="3.5" fill="#FFFFFF"/>
+    <rect x="90" y="70" width="12" height="12" rx="3.5" fill="#FFFFFF" fill-opacity="0.72"/>
+    <rect x="70" y="90" width="12" height="12" rx="3.5" fill="#FFFFFF" fill-opacity="0.72"/>
+    <rect x="90" y="90" width="12" height="12" rx="3.5" fill="#FFFFFF"/>
+  </g>
+</svg>

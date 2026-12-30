@@ -1,0 +1,223 @@
+openapi: 3.1.0
+info:
+  title: Leave Balance API
+  version: 0.1.0
+  description: >
+    REST API for enterprise leave entitlement management, versioned policy simulation,
+    work calendar and minute-level shift leave calculation, FEFO expiry bucket ledger,
+    dual-review adjustments, external approved leave reconciliation, team busy/free calendar,
+    and year-end close previews.
+servers:
+  - url: /apps/leave
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    SimulateRequest:
+      type: object
+      required:
+        - leave_type_code
+        - start_at
+        - end_at
+      properties:
+        userid:
+          type: integer
+          description: Target employee ID (optional; defaults to current user; HR/Manager only for others)
+        leave_type_code:
+          type: string
+          enum: [annual, comp_off, sick, personal]
+          example: annual
+        start_at:
+          type: string
+          description: Start date-time in YYYY-MM-DDTHH:MM
+          example: "2026-06-05T14:00"
+        end_at:
+          type: string
+          description: End date-time in YYYY-MM-DDTHH:MM
+          example: "2026-06-08T13:00"
+        shift_code:
+          type: string
+          description: Optional shift override (standard, half_day, overnight)
+    YearClosePreviewRequest:
+      type: object
+      required:
+        - period_key
+      properties:
+        period_key:
+          type: string
+          description: Target year period to preview (e.g. "2026")
+          example: "2026"
+        leave_type_code:
+          type: string
+          description: Optional leave type filter; empty previews all leave types
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user context, roles, employee profile, and actionable counters
+      responses:
+        "200":
+          description: User context and counters
+        "401":
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get leave balance dashboard overview (own balances, expiring buckets, pending adjustments, exceptions, closed periods)
+      parameters:
+        - name: as_of
+          in: query
+          schema:
+            type: string
+          description: Optional reference date (YYYY-MM-DD)
+      responses:
+        "200":
+          description: Dashboard summary
+        "401":
+          description: Unauthorized
+  /api/my/balance:
+    get:
+      operationId: getMyBalance
+      summary: Get personal leave balances, FEFO expiry buckets, active holds, and recent ledger entries
+      parameters:
+        - name: userid
+          in: query
+          schema:
+            type: integer
+          description: Optional target user ID (HR/Admin only)
+        - name: as_of
+          in: query
+          schema:
+            type: string
+          description: Optional reference date (YYYY-MM-DD)
+      responses:
+        "200":
+          description: Detailed balance summary, buckets, holds, and ledger
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden when querying another user without HR/Admin role
+  /api/simulate:
+    post:
+      operationId: simulateLeave
+      summary: Simulate leave duration down to the minute with day-by-day excluded reasons and FEFO bucket allocation plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateRequest"
+      responses:
+        "200":
+          description: Minute-accurate leave simulation with daily breakdown and FEFO allocation plan
+        "400":
+          description: Invalid date range or leave type
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /api/buckets:
+    get:
+      operationId: listExpiryBuckets
+      summary: List FEFO leave entitlement buckets with remaining, held, used, and expired minutes
+      parameters:
+        - name: userid
+          in: query
+          schema:
+            type: integer
+        - name: leave_type_code
+          in: query
+          schema:
+            type: string
+        - name: expiring_within_days
+          in: query
+          schema:
+            type: integer
+          description: Filter buckets expiring within N days (e.g. 30)
+      responses:
+        "200":
+          description: Bucket list sorted in FEFO order
+        "401":
+          description: Unauthorized
+  /api/team/calendar:
+    get:
+      operationId: getTeamCalendar
+      summary: Get privacy-safe team busy/free availability calendar for a given month (private leave reasons omitted)
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+          example: "2026-06"
+        - name: department_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team availability matrix and holiday/workday overrides
+        "401":
+          description: Unauthorized
+  /api/policies:
+    get:
+      operationId: listPolicies
+      summary: List versioned leave policies (global, department, and user exceptions)
+      responses:
+        "200":
+          description: Policy list
+  /api/year-close/preview:
+    post:
+      operationId: previewYearClose
+      summary: Run a read-only dry-run preview of year-end carryover and expiry before committing close
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/YearClosePreviewRequest"
+      responses:
+        "200":
+          description: Year-end close preview showing per-user carryover and expiry projections
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (HR/Admin required)
+  /api/reports/department:
+    get:
+      operationId: getDepartmentReport
+      summary: Get department leave balance and 30-day expiring summary report
+      parameters:
+        - name: department_id
+          in: query
+          schema:
+            type: integer
+        - name: as_of
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Department balance report
+        "403":
+          description: Forbidden (Manager/HR/Admin required)

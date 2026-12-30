@@ -1,0 +1,568 @@
+openapi: 3.1.0
+info:
+  title: Legal Case Management API
+  version: 0.1.0
+  description: >
+    REST API for the Legal Case workspace managing enterprise legal intake,
+    automatic conflict-of-interest screening and holds, matter opening and team
+    authorization, statutory calendar deadline tracking with optimistic locking,
+    immutable evidence preservation with SHA-256 provenance, versioned legal
+    document review and correction revisions, scoped short-lived external counsel
+    portals, and mandatory case closure packages. AI agents are strictly scoped
+    to read-only inspection, deadline previews, checklist validation, and draft
+    preparation; AI must not provide legal advice, downgrade privilege, issue
+    external documents, waive conflicts, or close cases.
+servers:
+  - url: /apps/legalcase
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    PartyInput:
+      type: object
+      required: [name]
+      properties:
+        role:
+          type: string
+          enum: [applicant, claimant, plaintiff, respondent, defendant, third_party, counsel_firm]
+        name:
+          type: string
+          example: 星河科技
+        entityType:
+          type: string
+          enum: [company, individual, government]
+        identifier:
+          type: string
+        contactInfo:
+          type: string
+        isAdverse:
+          type: boolean
+        notes:
+          type: string
+    CreateCaseRequest:
+      type: object
+      required: [title]
+      properties:
+        caseNo:
+          type: string
+          example: LC-2026-0099
+        externalDocketNo:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        caseType:
+          type: string
+          enum: [labor, contract, ip, commercial, compliance, dispute]
+        jurisdiction:
+          type: string
+          example: 中国大陆
+        forum:
+          type: string
+        disputeAmountCents:
+          type: integer
+          format: int64
+        currency:
+          type: string
+          default: CNY
+        priority:
+          type: string
+          enum: [normal, high, urgent]
+        privilegeLevel:
+          type: string
+          enum: [standard, confidential, work_product, attorney_client]
+        strategyNotes:
+          type: string
+        hearingDate:
+          type: string
+          example: "2026-06-12"
+        urgentDeadline:
+          type: string
+        parties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartyInput'
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return authenticated user identity, legal roles, privilege export/share grants, and pending badge count
+      responses:
+        '200':
+          description: Authenticated user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Legal case KPI summary, conflict hold count, upcoming statutory deadlines, exposure, and recent audit events
+      responses:
+        '200':
+          description: Dashboard summary
+  /api/cases:
+    get:
+      operationId: listCases
+      summary: List authorized cases with structured filtering by case number, jurisdiction, stage, status, owner, and date range (does not implement host global search protocol)
+      parameters:
+        - name: caseNo
+          in: query
+          schema: { type: string }
+        - name: jurisdiction
+          in: query
+          schema: { type: string }
+        - name: stage
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: ownerId
+          in: query
+          schema: { type: integer }
+        - name: dateFrom
+          in: query
+          schema: { type: string }
+        - name: dateTo
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        '200':
+          description: Paginated authorized case list
+    post:
+      operationId: createCase
+      summary: Submit a new legal case intake and run automatic conflict-of-interest screening (supports Idempotency-Key)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCaseRequest'
+      responses:
+        '201':
+          description: Case created with automatic conflict screening result
+        '409':
+          description: Duplicate case number or idempotency key payload mismatch
+  /api/cases/{id}:
+    get:
+      operationId: getCaseDetail
+      summary: Get full authorized case workspace including parties, conflict checks, deadlines, evidence, documents, grants, events, and closing checklist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Case detail (redacts privileged strategy notes if on conflict hold or lacking privilege)
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/cases/{id}/conflict-check:
+    post:
+      operationId: runOrResolveConflictCheck
+      summary: Re-run automatic conflict screening or submit compliance decision (cleared, waived, blocked)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum: [cleared, waived, blocked]
+                resolutionNotes:
+                  type: string
+      responses:
+        '200':
+          description: Conflict check recorded or resolved
+  /api/cases/{id}/open:
+    post:
+      operationId: openCase
+      summary: Formally open a matter and assign external docket number (blocked if conflict hold is active)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                externalDocketNo: { type: string }
+                forum: { type: string }
+                stage: { type: string }
+                ownerUserid: { type: integer }
+                ownerName: { type: string }
+                hearingDate: { type: string }
+                activateNow: { type: boolean, default: true }
+      responses:
+        '200':
+          description: Matter opened
+        '409':
+          description: Conflict hold active
+  /api/cases/{id}/members:
+    post:
+      operationId: upsertCaseMember
+      summary: Assign, update, or revoke (offboard) a case team member while preserving historical audit snapshots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userid]
+              properties:
+                userid: { type: integer }
+                userName: { type: string }
+                role: { type: string }
+                canViewPrivileged: { type: boolean }
+                canExport: { type: boolean }
+                canShare: { type: boolean }
+                revoke: { type: boolean }
+      responses:
+        '200':
+          description: Member binding updated
+  /api/cases/{id}/deadlines:
+    post:
+      operationId: createCaseDeadline
+      summary: Compute and register a statutory or procedural deadline using the configured holiday calendar
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                category: { type: string }
+                calendarCode:
+                  type: string
+                  enum: [CN_STATUTORY, HK_STATUTORY, US_FEDERAL, WORKING_DAYS, CALENDAR_DAYS]
+                baseDate: { type: string }
+                statutoryDays: { type: integer }
+                dueDate: { type: string }
+                graceDays: { type: integer }
+      responses:
+        '201':
+          description: Statutory deadline created
+  /api/deadlines:
+    get:
+      operationId: listDeadlines
+      summary: List authorized statutory and case deadlines across visible cases
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: caseId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deadline list
+  /api/deadlines/preview:
+    post:
+      operationId: previewStatutoryDeadline
+      summary: Dry-run statutory deadline calculation against configured public holidays and weekends (safe for AI read-only use)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [baseDate, statutoryDays]
+              properties:
+                baseDate: { type: string, example: "2026-04-16" }
+                statutoryDays: { type: integer, example: 15 }
+                graceDays: { type: integer, default: 0 }
+                calendarCode: { type: string, default: CN_STATUTORY }
+      responses:
+        '200':
+          description: Computed due date and holiday shift indicator
+  /api/deadlines/{id}/action:
+    post:
+      operationId: updateDeadlineAction
+      summary: Acknowledge, pause, resume, complete, waive, or modify a deadline with optimistic version locking and audit history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [modify, acknowledge, pause, resume, complete, waive]
+                dueDate: { type: string }
+                graceDays: { type: integer }
+                changeReason: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        '200':
+          description: Deadline updated
+        '409':
+          description: Concurrent modification version conflict
+  /api/cases/{id}/evidence:
+    post:
+      operationId: registerEvidence
+      summary: Register immutable evidence item with SHA-256 duplicate detection and privilege non-downgrade enforcement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, source]
+              properties:
+                title: { type: string }
+                category: { type: string }
+                source: { type: string }
+                collectedAt: { type: string }
+                custodian: { type: string }
+                preservationStatus: { type: string }
+                sha256Hash: { type: string }
+                privilegeLevel: { type: string }
+                fileKey: { type: string }
+                fileName: { type: string }
+      responses:
+        '201':
+          description: Evidence item registered (with duplicateHashWarning if matching SHA-256 exists)
+  /api/cases/{id}/documents:
+    post:
+      operationId: createDocumentOrRevision
+      summary: Draft a new legal document or append a new/correction revision without overwriting issued originals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                documentId: { type: string }
+                title: { type: string }
+                docType: { type: string }
+                changeSummary: { type: string }
+                contentText: { type: string }
+                privilegeLevel: { type: string }
+                isExternalVisible: { type: boolean }
+      responses:
+        '201':
+          description: Document or revision created
+  /api/documents/{id}/review:
+    post:
+      operationId: reviewDocument
+      summary: Submit for review, approve, reject, or formally issue a document revision (issued revisions are permanently immutable)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [submit_review, approve, reject, issue]
+                revisionNo: { type: integer }
+                comment: { type: string }
+      responses:
+        '200':
+          description: Document status updated
+        '409':
+          description: Attempted to modify an already-issued immutable revision
+  /api/cases/{id}/external-grants:
+    post:
+      operationId: createExternalGrant
+      summary: Issue a short-lived scoped portal grant for external counsel (strictly excludes internal strategy notes)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counselName]
+              properties:
+                counselName: { type: string }
+                firmName: { type: string }
+                counselEmail: { type: string }
+                scope: { type: string, enum: [upload_receipts, review_and_upload] }
+                allowedDocIds:
+                  type: array
+                  items: { type: string }
+                expiresInDays: { type: integer, default: 7 }
+      responses:
+        '201':
+          description: External grant created
+  /api/cases/{id}/external-grants/{grantId}/revoke:
+    post:
+      operationId: revokeExternalGrant
+      summary: Immediately revoke an external counsel short link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: grantId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Grant revoked
+  /api/cases/{id}/close:
+    post:
+      operationId: closeCase
+      summary: Verify mandatory closing checklist (deadlines clear, evidence present, final judgment/settlement approved, retention & fee ref) and generate immutable read-only closing package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retentionUntil: { type: string }
+                feeReference: { type: string }
+                closingSummary: { type: string }
+      responses:
+        '200':
+          description: Case closed and read-only closing package generated
+        '409':
+          description: Mandatory closing checklist failed (e.g. missing final judgment or pending deadlines)
+  /api/cases/{id}/preservation-events:
+    post:
+      operationId: appendPreservationEvent
+      summary: Append an immutable preservation event to a case timeline (permitted even after closure)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [summary]
+              properties:
+                summary: { type: string }
+                detail: { type: string }
+      responses:
+        '201':
+          description: Preservation event recorded
+  /api/cases/export:
+    get:
+      operationId: exportCasesCsv
+      summary: Export current filtered cases as CSV with timezone and scope metadata (privileged fields require explicit canExportPrivileged grant)
+      parameters:
+        - name: includePrivileged
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: CSV export
+        '403':
+          description: Missing privileged export authorization
+  /api/cases/import/preview:
+    post:
+      operationId: previewCsvImport
+      summary: Validate CSV case rows and report row-level errors without mutating database
+      responses:
+        '200':
+          description: Validation preview
+  /api/external/{token}:
+    get:
+      operationId: getExternalCounselPortal
+      summary: Scoped read-only projection for external counsel (strictly excludes strategy notes and non-authorized documents)
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Sanitized external portal payload
+        '403':
+          description: Token invalid, expired, or revoked

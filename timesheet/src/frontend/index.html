@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Timesheet · 工时与负荷</title>
+    <script>
+      (function () {
+        try {
+          var qs = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (qs.get('embed') === '1') {
+            root.classList.add('ts-embed');
+          }
+          var qp = qs.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html:not(.ts-embed) {
+        background: #f2f3f5;
+      }
+      html.dark:not(.ts-embed) {
+        background: #0f0f11;
+      }
+      html.ts-embed,
+      html.ts-embed body {
+        background: transparent !important;
+      }
+      html.ts-embed .ts-boot-sk {
+        display: none;
+      }
+      .ts-boot-sk {
+        --sk-card: #ffffff;
+        --sk-bar: rgba(8, 20, 56, 0.065);
+        --sk-brand: #84c56a;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        font-family:
+          'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+      }
+      html.dark .ts-boot-sk {
+        --sk-card: #1c1c1e;
+        --sk-bar: rgba(255, 255, 255, 0.085);
+        --sk-brand: #5e9e48;
+      }
+      .ts-boot-hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        min-height: 54px;
+      }
+      .ts-boot-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--sk-brand);
+        opacity: 0.88;
+        flex-shrink: 0;
+      }
+      .ts-boot-pulse {
+        background: var(--sk-bar);
+        border-radius: 8px;
+        animation: ts-sk-fade 1.4s ease-in-out infinite;
+      }
+      .ts-boot-main {
+        padding: 4px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .ts-boot-card {
+        background: var(--sk-card);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      @media (min-width: 768px) {
+        .ts-boot-hd {
+          padding: 12px 24px;
+        }
+        .ts-boot-main {
+          padding: 16px 24px 20px;
+        }
+        .ts-boot-card {
+          padding: 20px;
+        }
+      }
+      @keyframes ts-sk-fade {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ts-boot-pulse {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="ts-boot-sk" aria-hidden="true">
+        <div class="ts-boot-hd">
+          <div class="ts-boot-ico"></div>
+          <div class="ts-boot-pulse" style="width: 96px; height: 18px"></div>
+          <div
+            class="ts-boot-pulse"
+            style="width: 220px; height: 32px; border-radius: 12px; margin-left: 12px"
+          ></div>
+        </div>
+        <div class="ts-boot-main">
+          <div class="ts-boot-card">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div class="ts-boot-pulse" style="flex: 1; height: 32px"></div>
+              <div class="ts-boot-pulse" style="width: 96px; height: 32px"></div>
+            </div>
+          </div>
+          <div class="ts-boot-card">
+            <div style="display: flex; justify-content: space-between; gap: 12px">
+              <div class="ts-boot-pulse" style="width: 180px; height: 32px"></div>
+              <div class="ts-boot-pulse" style="width: 132px; height: 32px"></div>
+            </div>
+            <div class="ts-boot-pulse" style="width: 100%; height: 42px"></div>
+            <div class="ts-boot-pulse" style="width: 100%; height: 42px"></div>
+            <div class="ts-boot-pulse" style="width: 100%; height: 42px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

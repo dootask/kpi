@@ -1,0 +1,22 @@
+services:
+  submittal:
+    image: "dootask/submittal:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SUB_ORG_NAME=${SUB_ORG_NAME:-Engineering Document Control}
+      - SUB_DEFAULT_TIMEZONE=${SUB_DEFAULT_TIMEZONE:-Asia/Shanghai}
+      - SUB_MAX_UPLOAD_MB=${SUB_MAX_UPLOAD_MB:-25}
+      - SUB_ADMIN_USER_IDS=${SUB_ADMIN_USER_IDS}
+      - SUB_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-submittal}
+    volumes:
+      - submittal-data:/app/data
+
+volumes:
+  submittal-data:

@@ -1,0 +1,20 @@
+services:
+  client-hub:
+    image: "dootask/client-hub:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CLIENT_HUB_ADMIN_USER_IDS=${CLIENT_HUB_ADMIN_USER_IDS}
+      - CLIENT_HUB_SKIP_SEED=${CLIENT_HUB_SKIP_SEED:-false}
+      - CLIENT_HUB_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-client-hub}
+    volumes:
+      - client-hub-data:/app/data
+
+volumes:
+  client-hub-data:

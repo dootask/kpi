@@ -1,0 +1,870 @@
+openapi: 3.0.3
+info:
+  title: Procurement Management API
+  version: 0.1.0
+  description: REST API for enterprise procurement covering purchase requests (PR) with amount-tiered multi-level approval, procurement catalog & agreement pricing, multi-supplier quote comparison with historical price benchmarks, purchase orders (PO), goods receipt and quality inspection (GRN/QC), returns & quality deductions (RMA) with automatic AP red-letter offset, purchase invoice registration with global uniqueness check & three-way matching, supplier directory & performance rating, accounts payable (AP) ledger, and spend & cost-savings analytics.
+servers:
+  - url: /apps/procurement
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Current authenticated user context, role flags, and pending badge count
+      responses:
+        '200':
+          description: Current user context
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Procurement KPI overview covering PRs, active POs, QC anomalies, monthly spend, supplier ratings, and AP balances
+      responses:
+        '200':
+          description: Dashboard KPI summary
+  /api/departments:
+    get:
+      operationId: listDepartments
+      summary: List organization departments
+      responses:
+        '200':
+          description: Departments list
+  /api/requests:
+    get:
+      operationId: listPurchaseRequests
+      summary: List purchase requests with status, urgency, department, and keyword filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, pending_approval, comparing, ordered, rejected]
+        - name: urgency
+          in: query
+          schema:
+            type: string
+            enum: [all, normal, urgent, critical]
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered purchase requests and status counts
+    post:
+      operationId: createPurchaseRequest
+      summary: Create a new purchase request with line items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, items]
+              properties:
+                title:
+                  type: string
+                department:
+                  type: string
+                requesterId:
+                  type: integer
+                requesterName:
+                  type: string
+                approverId:
+                  type: integer
+                approverName:
+                  type: string
+                neededDate:
+                  type: string
+                urgency:
+                  type: string
+                  enum: [normal, urgent, critical]
+                reason:
+                  type: string
+                submitNow:
+                  type: boolean
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [itemName, quantity, estimatedUnitPrice]
+                    properties:
+                      itemName:
+                        type: string
+                      spec:
+                        type: string
+                      unit:
+                        type: string
+                      quantity:
+                        type: number
+                      estimatedUnitPrice:
+                        type: number
+                      remark:
+                        type: string
+      responses:
+        '201':
+          description: Created purchase request
+  /api/requests/{id}:
+    get:
+      operationId: getPurchaseRequest
+      summary: Get purchase request details, supplier quotes, and automatic comparison matrix with lowest-price and historical price delta indicators
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Purchase request detail with quote comparison matrix
+    put:
+      operationId: updatePurchaseRequest
+      summary: Update a draft or rejected purchase request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated purchase request
+    delete:
+      operationId: deletePurchaseRequest
+      summary: Delete a draft or rejected purchase request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/requests/{id}/action:
+    post:
+      operationId: performRequestAction
+      summary: Transition purchase request status (submit, approve, reject, reopen)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [submit, approve, reject, reopen]
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Updated purchase request
+  /api/requests/{id}/quotes:
+    post:
+      operationId: addSupplierQuote
+      summary: Add a supplier quote for a purchase request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplierId, items]
+              properties:
+                supplierId:
+                  type: string
+                taxRate:
+                  type: number
+                deliveryDays:
+                  type: integer
+                paymentTerms:
+                  type: string
+                warrantyTerms:
+                  type: string
+                notes:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [prItemId, unitPrice]
+                    properties:
+                      prItemId:
+                        type: string
+                      unitPrice:
+                        type: number
+                      remark:
+                        type: string
+      responses:
+        '201':
+          description: Added supplier quote
+  /api/requests/{id}/quotes/{quoteId}/select:
+    post:
+      operationId: selectWinningQuote
+      summary: Select a supplier quote as the winning bid for a purchase request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Winning quote selected
+  /api/requests/{id}/convert-po:
+    post:
+      operationId: convertRequestToOrder
+      summary: Generate a purchase order from the winning quote or approved request and auto-create an accounts payable entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quoteId:
+                  type: string
+                supplierId:
+                  type: string
+                expectedDeliveryDate:
+                  type: string
+                paymentTerms:
+                  type: string
+                taxRate:
+                  type: number
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Generated purchase order
+  /api/orders:
+    get:
+      operationId: listPurchaseOrders
+      summary: List purchase orders with status, supplier, and keyword filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending_confirm, ordered, partial_received, completed, cancelled]
+        - name: supplierId
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Purchase orders list and status counts
+  /api/orders/{id}:
+    get:
+      operationId: getPurchaseOrder
+      summary: Get purchase order detail, line items, goods receipts/QC records, and linked payable record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Purchase order detail
+  /api/orders/{id}/status:
+    post:
+      operationId: changeOrderStatus
+      summary: Confirm or cancel a purchase order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [confirm, cancel]
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Updated purchase order
+  /api/orders/{id}/receipts:
+    post:
+      operationId: createGoodsReceipt
+      summary: Record goods receipt and QC inspection quantities, defect reasons, and evidence attachments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                receivedDate:
+                  type: string
+                defectReason:
+                  type: string
+                handlingNote:
+                  type: string
+                attachmentIds:
+                  type: array
+                  items:
+                    type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [poItemId, receivedQty, qualifiedQty, defectQty]
+                    properties:
+                      poItemId:
+                        type: string
+                      receivedQty:
+                        type: number
+                      qualifiedQty:
+                        type: number
+                      defectQty:
+                        type: number
+                      defectNote:
+                        type: string
+      responses:
+        '201':
+          description: Created goods receipt and updated order status
+  /api/receipts/{id}/mark-task:
+    post:
+      operationId: markReceiptTaskConverted
+      summary: Mark a QC exception receipt as escalated to a project task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                taskTitle:
+                  type: string
+      responses:
+        '200':
+          description: Updated receipt record
+  /api/suppliers:
+    get:
+      operationId: listSuppliers
+      summary: List suppliers with computed delivery on-time rate, QC pass rate, star score, and tier rating
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, inactive]
+        - name: tier
+          in: query
+          schema:
+            type: string
+            enum: [all, S, A, B, C]
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Suppliers list and performance summary
+    post:
+      operationId: createSupplier
+      summary: Create a new supplier profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category]
+              properties:
+                name:
+                  type: string
+                category:
+                  type: string
+                contactName:
+                  type: string
+                contactPhone:
+                  type: string
+                contactEmail:
+                  type: string
+                paymentTerms:
+                  type: string
+                settlementDays:
+                  type: integer
+                bankName:
+                  type: string
+                bankAccount:
+                  type: string
+                taxId:
+                  type: string
+                tier:
+                  type: string
+                  enum: [S, A, B, C]
+                serviceScore:
+                  type: number
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Created supplier
+  /api/suppliers/{id}:
+    put:
+      operationId: updateSupplier
+      summary: Update supplier profile, rating, or active status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated supplier
+    delete:
+      operationId: deleteSupplier
+      summary: Delete an unused supplier profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/payables:
+    get:
+      operationId: listPayables
+      summary: List accounts payable entries with paid/unpaid totals and overdue alerts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, unpaid, partial, paid, overdue]
+        - name: supplierId
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Accounts payable ledger and summary
+  /api/payables/{id}:
+    get:
+      operationId: getPayable
+      summary: Get payable detail and payment history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payable detail
+  /api/payables/{id}/payments:
+    post:
+      operationId: recordPayablePayment
+      summary: Record a partial or full payment against an accounts payable entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                paymentDate:
+                  type: string
+                amount:
+                  type: number
+                method:
+                  type: string
+                  enum: [bank_transfer, check, corporate_card, other]
+                voucherNo:
+                  type: string
+                note:
+                  type: string
+      responses:
+        '201':
+          description: Recorded payment and updated payable balance
+  /api/price-history:
+    get:
+      operationId: listPriceHistory
+      summary: Query historical purchase unit prices for procurement items
+      parameters:
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Historical item price records
+  /api/analytics:
+    get:
+      operationId: getProcurementAnalytics
+      summary: Get procurement spend & cost-savings analytics including cumulative bid savings, savings rate %, spend breakdown by department/supplier, pending invoice total, and cumulative RMA AP offsets
+      responses:
+        '200':
+          description: Procurement analytics summary
+  /api/catalog:
+    get:
+      operationId: listCatalogItems
+      summary: List procurement catalog items with agreement pricing, preferred supplier, and historical last/lowest purchase prices
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, inactive]
+        - name: supplierId
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Catalog items and summary
+    post:
+      operationId: createCatalogItem
+      summary: Create a procurement catalog item with agreement price and preferred supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemName]
+              properties:
+                sku:
+                  type: string
+                itemName:
+                  type: string
+                spec:
+                  type: string
+                unit:
+                  type: string
+                category:
+                  type: string
+                agreementPrice:
+                  type: number
+                preferredSupplierId:
+                  type: string
+                validFrom:
+                  type: string
+                validTo:
+                  type: string
+                status:
+                  type: string
+                  enum: [active, inactive]
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Created catalog item
+  /api/catalog/{id}:
+    put:
+      operationId: updateCatalogItem
+      summary: Update a catalog item or toggle active/inactive status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated catalog item
+    delete:
+      operationId: deleteCatalogItem
+      summary: Delete a catalog item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/approval-tiers:
+    get:
+      operationId: listApprovalTiers
+      summary: List amount-tiered multi-level approval rules for purchase requests
+      responses:
+        '200':
+          description: Approval tiers list
+    put:
+      operationId: saveApprovalTiers
+      summary: Update amount-tiered approval rules and step approvers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tiers]
+              properties:
+                tiers:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Updated approval tiers
+  /api/rma:
+    get:
+      operationId: listRmaRecords
+      summary: List returns and quality deduction (RMA) records with financial deduction summary
+      parameters:
+        - name: poId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, confirmed, completed]
+        - name: rmaType
+          in: query
+          schema:
+            type: string
+            enum: [all, return_refund, price_deduction, replacement]
+      responses:
+        '200':
+          description: RMA records list and summary
+  /api/orders/{id}/rma:
+    post:
+      operationId: createOrderRma
+      summary: Create an RMA return, quality deduction, or replacement record linked to a PO/GRN
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rmaType, itemName, quantity]
+              properties:
+                receiptId:
+                  type: string
+                rmaType:
+                  type: string
+                  enum: [return_refund, price_deduction, replacement]
+                itemName:
+                  type: string
+                spec:
+                  type: string
+                unit:
+                  type: string
+                quantity:
+                  type: number
+                deductionAmount:
+                  type: number
+                reason:
+                  type: string
+                attachmentIds:
+                  type: array
+                  items:
+                    type: string
+                confirmNow:
+                  type: boolean
+      responses:
+        '201':
+          description: Created RMA record and updated payable if confirmed immediately
+  /api/rma/{id}/action:
+    post:
+      operationId: performRmaAction
+      summary: Confirm or complete an RMA; confirming a return_refund or price_deduction idempotently applies a red-letter offset to accounts payable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [confirm, complete]
+      responses:
+        '200':
+          description: Updated RMA record and linked payable
+  /api/invoices:
+    get:
+      operationId: listPurchaseInvoices
+      summary: List registered purchase invoices with tax breakdown and pending invoice total
+      parameters:
+        - name: poId
+          in: query
+          schema:
+            type: string
+        - name: supplierId
+          in: query
+          schema:
+            type: string
+        - name: invoiceType
+          in: query
+          schema:
+            type: string
+            enum: [all, vat_special, vat_normal]
+      responses:
+        '200':
+          description: Purchase invoices list and summary
+  /api/orders/{id}/invoices:
+    post:
+      operationId: createOrderInvoice
+      summary: Register a purchase invoice for a PO with global invoice-number uniqueness check and three-way matching reconciliation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoiceNo, amountExclTax]
+              properties:
+                invoiceNo:
+                  type: string
+                invoiceCode:
+                  type: string
+                invoiceType:
+                  type: string
+                  enum: [vat_special, vat_normal]
+                amountExclTax:
+                  type: number
+                taxRate:
+                  type: number
+                invoiceDate:
+                  type: string
+                attachmentIds:
+                  type: array
+                  items:
+                    type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Registered invoice and updated three-way match summary
+        '409':
+          description: Duplicate invoice number rejected
+  /api/payables/{id}/invoices:
+    post:
+      operationId: createPayableInvoice
+      summary: Register a purchase invoice directly from an accounts payable entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Registered invoice, updated payable, and three-way match summary
+  /api/invoices/{id}:
+    delete:
+      operationId: deletePurchaseInvoice
+      summary: Delete a registered purchase invoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted

@@ -1,0 +1,20 @@
+name:
+  en: Kudos & Culture
+  zh: 组织文化与赞赏积分
+description:
+  en: Give teammates public value badges. Monthly giving caps prevent gaming, and earned points buy real perks.
+  zh: 发枚价值观徽章公开夸同事，月度积分池防刷分，攒够分去商城换周边假期。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/kudos
+tags:
+  - 组织文化
+  - 赞赏
+  - 积分
+  - 福利兑换
+  - 激励
+  - kudos
+  - recognition
+categories:
+  - hr
+  - collaboration

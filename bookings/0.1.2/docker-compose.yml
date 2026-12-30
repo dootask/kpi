@@ -1,0 +1,21 @@
+services:
+  bookings:
+    image: "dootask/bookings:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - BOOKINGS_ADMIN_USER_IDS=${BOOKINGS_ADMIN_USER_IDS}
+      - BOOKINGS_DEFAULT_TIMEZONE=${BOOKINGS_DEFAULT_TIMEZONE:-Asia/Shanghai}
+      - BOOKINGS_SKIP_SEED=${BOOKINGS_SKIP_SEED:-false}
+      - BOOKINGS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-bookings}
+    volumes:
+      - bookings-data:/app/data
+
+volumes:
+  bookings-data:

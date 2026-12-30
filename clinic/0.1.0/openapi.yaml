@@ -1,0 +1,507 @@
+openapi: 3.1.0
+info:
+  title: Clinic Operations API
+  version: 0.1.0
+  description: >
+    Outpatient clinic operations workbench API (scheduling, concurrent-safe slots, anonymous waiting queue,
+    versioned clinical encounters, vitals, patient consents, secondary-auth attachments, follow-up outbox reminders,
+    and desensitized operations metrics). Explicitly does NOT implement global host `search:` protocol.
+servers:
+  - url: /apps/clinic/api
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+    Provider:
+      type: object
+      properties:
+        id: { type: string }
+        provider_code: { type: string }
+        name: { type: string }
+        title: { type: string }
+        department: { type: string }
+        license_no: { type: string }
+        license_valid_until: { type: string }
+        role: { type: string, enum: [doctor, nurse] }
+        room_label: { type: string }
+        status: { type: string, enum: [active, inactive] }
+    Slot:
+      type: object
+      properties:
+        id: { type: string }
+        provider_id: { type: string }
+        department: { type: string }
+        slot_date: { type: string }
+        start_time: { type: string }
+        end_time: { type: string }
+        visit_type: { type: string, enum: [initial, followup, any] }
+        capacity: { type: integer }
+        booked: { type: integer }
+        held: { type: integer }
+        available: { type: integer }
+        status: { type: string, enum: [open, full, closed] }
+    Appointment:
+      type: object
+      properties:
+        id: { type: string }
+        appointment_no: { type: string }
+        patient_id: { type: string }
+        provider_id: { type: string }
+        slot_id: { type: string }
+        department: { type: string }
+        visit_type: { type: string, enum: [initial, followup] }
+        scheduled_date: { type: string }
+        scheduled_start: { type: string }
+        scheduled_end: { type: string }
+        status:
+          type: string
+          enum: [requested, confirmed, checked_in, in_progress, completed, cancelled, no_show, rescheduled]
+        billing_status_ref:
+          type: string
+          enum: [unbilled, pending_external, paid_external, refunded_external]
+    Checkin:
+      type: object
+      properties:
+        id: { type: string }
+        appointment_id: { type: string }
+        queue_ticket: { type: string }
+        queue_status:
+          type: string
+          enum: [waiting, called, passed, in_consultation, completed, left]
+        triage_level: { type: string, enum: [normal, priority, urgent] }
+        checked_in_at: { type: string, format: date-time }
+        wait_minutes: { type: integer }
+    Encounter:
+      type: object
+      properties:
+        id: { type: string }
+        encounter_no: { type: string }
+        appointment_id: { type: string }
+        patient_id: { type: string }
+        provider_id: { type: string }
+        department: { type: string }
+        status: { type: string, enum: [draft, signed, amended] }
+        current_version: { type: integer }
+        clinical_restricted: { type: boolean }
+    Followup:
+      type: object
+      properties:
+        id: { type: string }
+        encounter_id: { type: string }
+        patient_id: { type: string }
+        provider_id: { type: string }
+        due_date: { type: string }
+        channel: { type: string, enum: [app_message, sms, phone, wechat] }
+        status: { type: string, enum: [scheduled, sent, completed, cancelled] }
+        reminder_note: { type: string }
+paths:
+  /health:
+    get:
+      summary: Service health check
+      security: []
+      responses:
+        '200': { description: OK }
+  /me:
+    get:
+      summary: Current authenticated user, effective role, permissions, and clinic config
+      responses:
+        '200': { description: Current identity and role capabilities }
+  /dashboard:
+    get:
+      summary: Clinic operations dashboard summary
+      parameters:
+        - name: department
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Metrics, active queue, and upcoming follow-ups }
+  /operations-metrics:
+    get:
+      summary: Detailed clinic operational metrics with fixed denominators and timezone
+      parameters:
+        - name: date_from
+          in: query
+          schema: { type: string }
+        - name: date_to
+          in: query
+          schema: { type: string }
+        - name: department
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Operational metrics }
+  /providers:
+    get:
+      summary: List clinic providers
+      parameters:
+        - name: department
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Provider list }
+    post:
+      summary: Create a clinic provider (admin config permission required)
+      responses:
+        '201': { description: Provider created }
+  /providers/{id}:
+    put:
+      summary: Update a clinic provider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Provider updated }
+  /slots:
+    get:
+      summary: List outpatient slots
+      parameters:
+        - name: date
+          in: query
+          schema: { type: string }
+        - name: department
+          in: query
+          schema: { type: string }
+        - name: provider_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Slot list }
+    post:
+      summary: Create a non-overlapping outpatient slot
+      responses:
+        '201': { description: Slot created }
+        '409': { description: Overlapping slot or expired license }
+  /patients:
+    get:
+      summary: Authorized patient lookup filtered by patient_code, appointment_no, or phone_last4
+      parameters:
+        - name: patient_code
+          in: query
+          schema: { type: string }
+        - name: appointment_no
+          in: query
+          schema: { type: string }
+        - name: phone_last4
+          in: query
+          schema: { type: string }
+        - name: consent_status
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Authorized patient list }
+    post:
+      summary: Register patient with default informed consents
+      responses:
+        '201': { description: Patient registered }
+  /patients/{id}/consents:
+    get:
+      summary: List patient consent records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Consent list }
+    post:
+      summary: Grant or re-grant patient consent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Consent granted }
+  /consents/{id}/revoke:
+    post:
+      summary: Revoke patient consent with mandatory reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Consent revoked }
+  /appointments:
+    get:
+      summary: List appointments with authorized filters
+      parameters:
+        - name: date
+          in: query
+          schema: { type: string }
+        - name: department
+          in: query
+          schema: { type: string }
+        - name: provider_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          description: Filter by appointment_no, patient_code, or phone_last4
+          schema: { type: string }
+      responses:
+        '200': { description: Appointment list }
+    post:
+      summary: Book an appointment (idempotent, concurrent-safe slot reservation)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      responses:
+        '201': { description: Appointment created }
+        '409': { description: Slot full, overlap, or idempotency payload conflict }
+  /appointments/{id}/confirm:
+    post:
+      summary: Confirm a requested appointment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Appointment confirmed }
+  /appointments/{id}/cancel:
+    post:
+      summary: Cancel appointment, release slot capacity, and preserve history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Appointment cancelled }
+  /appointments/{id}/no-show:
+    post:
+      summary: Mark appointment as no-show
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Marked as no-show }
+  /appointments/{id}/reschedule:
+    post:
+      summary: Reschedule appointment to a new slot while preserving history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: New rescheduled appointment }
+  /appointments/{id}/billing-ref:
+    post:
+      summary: Update external billing status reference (non-accounting)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Billing reference updated }
+  /checkins:
+    get:
+      summary: List check-ins and active waiting queue
+      responses:
+        '200': { description: Queue entries }
+    post:
+      summary: Check in patient, assign anonymous ticket, and lock wait-time anchor
+      responses:
+        '201': { description: Check-in created }
+  /queue/{id}/call:
+    post:
+      summary: Execute queue call, recall, pass, triage_adjust, start_consult, or complete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Updated queue entry }
+  /queue/screen:
+    get:
+      summary: Anonymous waiting screen feed (ticket numbers & rooms only)
+      responses:
+        '200': { description: Anonymous waiting screen payload }
+  /kiosk-tokens:
+    get:
+      summary: List short-lived kiosk waiting screen tokens
+      responses:
+        '200': { description: Kiosk tokens }
+    post:
+      summary: Issue a short-lived waiting screen token
+      responses:
+        '201': { description: Token issued }
+  /kiosk-tokens/{id}/revoke:
+    post:
+      summary: Revoke a waiting screen token
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Token revoked }
+  /public/screen/{token}:
+    get:
+      summary: Token-gated anonymous waiting screen payload
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Anonymous screen payload }
+        '403': { description: Expired or revoked token }
+  /encounters:
+    get:
+      summary: List encounters (clinical fields stripped when viewer lacks clinical_read)
+      responses:
+        '200': { description: Encounter list }
+    post:
+      summary: Create a draft clinical encounter
+      responses:
+        '201': { description: Draft encounter created }
+  /encounters/{id}:
+    get:
+      summary: Get encounter detail (clinical content gated by clinical_read)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Encounter detail }
+  /encounters/{id}/notes:
+    post:
+      summary: Save draft clinical note (rejected with 409 once signed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Draft saved }
+        '409': { description: Signed encounter is immutable }
+  /encounters/{id}/vitals:
+    post:
+      summary: Append vital signs observation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Vitals recorded }
+  /encounters/{id}/sign:
+    post:
+      summary: Formally sign and lock encounter note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Encounter signed }
+  /encounters/{id}/amend:
+    post:
+      summary: Append signed amendment referencing parent version and mandatory reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Amendment appended }
+  /followups:
+    get:
+      summary: List follow-up reminders
+      responses:
+        '200': { description: Follow-up list }
+    post:
+      summary: Schedule follow-up reminder with idempotent outbox delivery
+      responses:
+        '201': { description: Follow-up scheduled }
+  /attachments:
+    get:
+      summary: List authorized attachments
+      responses:
+        '200': { description: Attachment metadata list }
+    post:
+      summary: Upload attachment (max 20 MB, random key, SHA-256 deduplicated)
+      responses:
+        '201': { description: Attachment uploaded }
+  /attachments/{id}/download:
+    get:
+      summary: Download attachment with secondary role & patient consent verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Attachment binary }
+        '403': { description: Role denied or patient consent revoked }
+  /import/csv-preview:
+    post:
+      summary: Validate patients or slots CSV and report row-level errors
+      responses:
+        '200': { description: Preview validation result }
+  /import/csv-commit:
+    post:
+      summary: Commit valid rows from CSV import
+      responses:
+        '200': { description: Import summary }
+  /export/operations.csv:
+    get:
+      summary: Export masked operational appointments CSV with timezone metadata
+      responses:
+        '200': { description: CSV file }
+  /export/clinical.csv:
+    get:
+      summary: Export desensitized clinical summary CSV (requires explicit clinical_export grant)
+      responses:
+        '200': { description: CSV file }
+        '403': { description: Missing clinical_export authorization }
+  /outbox:
+    get:
+      summary: List outbox notification events
+      responses:
+        '200': { description: Outbox list }
+  /outbox/{id}/retry:
+    post:
+      summary: Retry a failed outbox event idempotently
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Outbox event retried }
+  /audit:
+    get:
+      summary: List append-only audit events
+      responses:
+        '200': { description: Audit log }

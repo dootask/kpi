@@ -1,0 +1,22 @@
+name:
+  en: Sales Commission
+  zh: 销售提成
+description:
+  en: Precision sales commission workspace featuring progressive vs retroactive cliff tiers, integer-cent basis-point split allocation, cross-period refund clawback under frozen plan snapshots, plan simulation, dispute resolution, financial lock, and payroll CSV export.
+  zh: 面向销售、运营、薪酬与财务团队的精准提成核算工作台，支持阶梯累进与全额跳档方案、整数分与万分位基点精确分摊、跨期退款按原单冻结规则冲回、历史方案差异试算、异议裁决、财务锁单及工资条导出。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/commission
+tags:
+  - 提成
+  - 佣金
+  - 销售提成
+  - 阶梯累进
+  - 跨期冲回
+  - 薪酬核算
+  - commission
+  - sales-commission
+  - payroll
+categories:
+  - finance
+  - sales

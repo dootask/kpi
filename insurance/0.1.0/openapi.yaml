@@ -1,0 +1,661 @@
+openapi: 3.1.0
+info:
+  title: Insurance Claims Workbench API
+  version: 0.1.0
+  description: >
+    Enterprise insurance policy and claim management API covering policy terms,
+    coverages, endorsements, incident reporting, document revisions, timezone-aware
+    manually verified deadlines, transparent recovery estimates, dual-review settlements
+    with atomic limit ledger consumption, phased payout receipts, disputes, and
+    privacy-isolated injury/beneficiary data. Explicitly does NOT implement or register
+    workspace global `search:` protocol.
+servers:
+  - url: /apps/insurance
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace user identity bearer token.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Unique idempotency key for safe write retries; conflicting payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message, field_errors]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items:
+            type: object
+    PolicyDraftRequest:
+      type: object
+      required: [policy_code, insurer, insured_ref, start_at, end_at]
+      properties:
+        policy_code: { type: string, example: "BX-2027-C01" }
+        policy_name: { type: string, example: "2027年度企业财产综合险" }
+        insurer: { type: string, example: "东海财产保险（演示）" }
+        broker: { type: string }
+        insured_ref: { type: string, example: "澜川设备制造有限公司" }
+        subject_summary: { type: string }
+        beneficiary_info: { type: string }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        timezone: { type: string, default: "Asia/Shanghai" }
+        currency: { type: string, default: "CNY" }
+        renew: { type: boolean, default: false }
+        coverage_type: { type: string, enum: [property, vehicle, employer_liability] }
+        per_event_limit_minor: { type: integer, minimum: 0 }
+        aggregate_limit_minor: { type: integer, minimum: 0 }
+        deductible_mode: { type: string, enum: [fixed_before_ratio, percentage_deductible, limit_before_deductible, manual_required] }
+        fixed_deductible_minor: { type: integer, minimum: 0 }
+        payout_ratio_scaled: { type: integer, minimum: 0, maximum: 10000 }
+    IncidentDraftRequest:
+      type: object
+      required: [title, occurred_at]
+      properties:
+        code: { type: string, example: "SG-2027-004" }
+        title: { type: string, example: "仓库水损" }
+        occurred_at: { type: string, format: date-time }
+        reported_at: { type: string, format: date-time }
+        timezone: { type: string, default: "Asia/Shanghai" }
+        location_redacted: { type: string }
+        subject_ref: { type: string }
+        cause_summary: { type: string }
+        initial_loss_minor: { type: integer, minimum: 0 }
+        currency: { type: string, default: "CNY" }
+        has_injury: { type: boolean, default: false }
+        injury_summary: { type: string }
+    ClaimCreateRequest:
+      type: object
+      required: [incident_id, coverage_id]
+      properties:
+        incident_id: { type: string }
+        coverage_id: { type: string }
+        claim_code: { type: string }
+        allocation_notes: { type: string }
+        loss_items:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string }
+              description: { type: string }
+              claimed_minor: { type: integer, minimum: 0 }
+              eligible_minor: { type: integer, minimum: 0 }
+              evidence_ref: { type: string }
+    EstimateRequest:
+      type: object
+      properties:
+        eligible_minor: { type: integer, minimum: 0 }
+        sublimit_category: { type: string }
+        deductible_mode: { type: string }
+        persist: { type: boolean, default: true }
+    SettlementDraftRequest:
+      type: object
+      required: [approved_minor, insurer_document_id]
+      properties:
+        approved_minor: { type: integer, minimum: 0 }
+        fee_minor: { type: integer, minimum: 0 }
+        insurer_document_id: { type: string }
+        deductions: { type: array, items: { type: object } }
+        reason: { type: string }
+    ReceiptCreateRequest:
+      type: object
+      required: [source_key, amount_minor]
+      properties:
+        source_key: { type: string }
+        bank_reference: { type: string }
+        received_on: { type: string, format: date }
+        amount_minor: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [payout, fee, recovery], default: payout }
+        settlement_id: { type: string }
+        evidence_ref: { type: string }
+        reason: { type: string }
+    ClosureRequest:
+      type: object
+      required: [closure_type, reason]
+      properties:
+        closure_type: { type: string, enum: [settled, denied, withdrawn] }
+        reason: { type: string }
+
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      security: []
+      summary: Service health check
+      responses:
+        "200": { description: Service healthy }
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user roles and isolated privacy scope (R)
+      responses:
+        "200": { description: Current user context }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Dashboard summary metrics (R)
+      responses:
+        "200": { description: Summary metrics }
+  /api/insurance-metrics:
+    get:
+      operationId: getInsuranceMetrics
+      summary: Insurance metrics separating confirmed settlements, net payouts, fees, receivables, and remaining limits by currency (R)
+      responses:
+        "200": { description: Insurance metrics }
+  /api/policies:
+    get:
+      operationId: listInsurancePolicies
+      summary: List policy terms and coverages with live remaining limits (R)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Policy list }
+    post:
+      operationId: createInsurancePolicyDraft
+      summary: Create a new policy term draft or renew an existing policy as a new term (D)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PolicyDraftRequest" }
+      responses:
+        "201": { description: Policy draft created }
+        "409": { description: Term conflict or idempotency payload mismatch }
+  /api/policies/{id}:
+    get:
+      operationId: getInsurancePolicy
+      summary: Get policy term detail, coverages, endorsements, and remaining limits within privacy scope (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Policy detail }
+        "404": { description: Not found }
+  /api/policies/{id}/verify:
+    post:
+      operationId: verifyInsurancePolicy
+      summary: Independent dual-review verification of policy wording and activation (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+                target_status: { type: string, enum: [verified, active, expired] }
+                reason: { type: string }
+      responses:
+        "200": { description: Policy verified }
+        "403": { description: Self-verification or unauthorized role forbidden }
+  /api/policies/{id}/endorsements:
+    post:
+      operationId: recordInsuranceEndorsement
+      summary: Record a versioned policy endorsement with effective date and coverage limit delta (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                coverage_id: { type: string }
+                endorsement_no: { type: string }
+                effective_at: { type: string, format: date-time }
+                aggregate_limit_delta_minor: { type: integer }
+                per_event_limit_delta_minor: { type: integer }
+                reason: { type: string }
+      responses:
+        "201": { description: Endorsement recorded }
+  /api/incidents:
+    get:
+      operationId: listInsuranceIncidents
+      summary: List incidents with privacy filtering on injury details (R)
+      responses:
+        "200": { description: Incident list }
+    post:
+      operationId: createInsuranceIncidentDraft
+      summary: Create incident draft with minimal facts and isolated injury partition (D)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IncidentDraftRequest" }
+      responses:
+        "201": { description: Incident created }
+  /api/incidents/{id}/coverage-preview:
+    post:
+      operationId: previewIncidentCoverage
+      summary: Match candidate policies (including expired policies covering incident date); out-of-term flagged for manual review without auto-denial (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Candidate coverage preview }
+  /api/claims:
+    get:
+      operationId: listInsuranceClaims
+      summary: List claims with financial summary and status filters (R)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: policy_id
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Claims list }
+    post:
+      operationId: createInsuranceClaim
+      summary: Create an insurance claim linking an incident and candidate coverage (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClaimCreateRequest" }
+      responses:
+        "201": { description: Claim created }
+  /api/claims/{id}:
+    get:
+      operationId: getInsuranceClaim
+      summary: Get claim detail, documents, deadlines, estimates, settlements, receipts, and privacy-filtered timeline (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Claim detail }
+        "404": { description: Not found }
+  /api/claims/{id}/report:
+    post:
+      operationId: recordInsuranceReport
+      summary: Record external insurer case number and reporting evidence (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Report recorded }
+        "409": { description: Duplicate external case number for insurer }
+  /api/claims/{id}/documents:
+    post:
+      operationId: addInsuranceClaimDocument
+      summary: Add a new claim document revision without overwriting previously submitted manifests (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Document revision added }
+  /api/claim-documents/{id}/check:
+    post:
+      operationId: checkInsuranceDocument
+      summary: Independent reviewer verification of a claim document revision (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Document checked }
+  /api/claims/{id}/submissions/preview:
+    post:
+      operationId: previewClaimSubmission
+      summary: Preview missing required checklist items, privacy scope, and candidate manifest (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Submission preview }
+  /api/claims/{id}/submissions:
+    post:
+      operationId: recordClaimSubmission
+      summary: Freeze an immutable submission receipt and document revision manifest (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Submission recorded }
+  /api/claims/{id}/supplements:
+    post:
+      operationId: recordClaimSupplementRequest
+      summary: Record insurer supplement request message, items, and linked deadline (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Supplement recorded }
+  /api/deadlines:
+    get:
+      operationId: listClaimDeadlines
+      summary: List manually verified deadlines with timezone, rule basis, and verification dates (R)
+      responses:
+        "200": { description: Deadlines list }
+  /api/claims/{id}/deadlines:
+    post:
+      operationId: configureClaimDeadline
+      summary: Configure timezone-aware manually verified deadline with rule basis (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Deadline configured }
+  /api/claims/{id}/deadlines/{deadlineId}/extend:
+    post:
+      operationId: extendClaimDeadline
+      summary: Extend a deadline while preserving original due date and approval rationale (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: deadlineId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Deadline extended }
+  /api/claims/{id}/estimate:
+    post:
+      operationId: previewInsuranceRecovery
+      summary: Transparent recovery calculation with formula, remaining limits, and manual-assessment boundary; never consumes limits (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EstimateRequest" }
+      responses:
+        "200": { description: Recovery estimate result }
+  /api/claims/{id}/settlements:
+    post:
+      operationId: recordInsurerSettlement
+      summary: Record insurer formal settlement draft with insurer document reference (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettlementDraftRequest" }
+      responses:
+        "201": { description: Settlement draft created }
+  /api/settlements/{id}/confirm:
+    post:
+      operationId: confirmInsurerSettlement
+      summary: Dual-review settlement confirmation with atomic limit ledger consumption; over-limit recorded as pending_limit_exception (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Settlement confirmed }
+        "409": { description: Limit exceeded anomaly preserved or version conflict }
+  /api/settlements/{id}/adjustments:
+    post:
+      operationId: adjustInsurerSettlement
+      summary: Dual-review settlement delta adjustment backed by insurer adjustment document (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Settlement adjusted }
+  /api/claims/{id}/receipts:
+    post:
+      operationId: recordInsuranceReceipt
+      summary: Record bank/finance payout or fee receipt with unique source_key deduplication (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReceiptCreateRequest" }
+      responses:
+        "201": { description: Receipt recorded }
+        "409": { description: Duplicate bank source_key }
+  /api/receipts/{id}/verify:
+    post:
+      operationId: verifyInsuranceReceipt
+      summary: Independent finance receipt verification settling receivable only without double-consuming limits (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Receipt verified }
+  /api/receipts/{id}/reverse:
+    post:
+      operationId: reverseInsuranceReceipt
+      summary: Bounded payout reversal with evidence and approval; never auto-restores policy limits (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Receipt reversed }
+  /api/claims/{id}/disputes:
+    post:
+      operationId: openInsuranceDispute
+      summary: Open claim dispute/reconsideration and activate evidence retention hold (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Dispute opened }
+  /api/claims/{id}/close:
+    post:
+      operationId: closeInsuranceClaim
+      summary: Close claim with distinct gates for settled, denied, and withdrawn closures (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClosureRequest" }
+      responses:
+        "200": { description: Claim closed }
+        "409": { description: Closure gate not satisfied }
+  /api/claims/{id}/reopen:
+    post:
+      operationId: reopenInsuranceClaim
+      summary: Reopen a closed claim linking original closure conclusion without releasing confirmed limits (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Claim reopened }
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview and validate CSV/JSON policy import batch without writing formal records (D)
+      responses:
+        "200": { description: Import preview result }
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Commit validated import batch atomically (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import committed }
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: Get import run status (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import status }
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: Export formula-safe CSV with strict privacy column redaction (H)
+      responses:
+        "200": { description: Export generated }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Get background job result (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Job status }
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: Upload controlled attachment with magic/size/quota validation and privacy classification (H)
+      responses:
+        "201": { description: File uploaded }
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: Authorized download of attachment; returns neutral 404 for unauthorized sensitive files (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: File binary stream }
+        "404": { description: Not found or unauthorized }
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List requirement checklist templates (R)
+      responses:
+        "200": { description: Template list }
+    post:
+      operationId: createTemplate
+      summary: Create new requirement checklist template version (H)
+      responses:
+        "201": { description: Template version created }
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: Add a new version to an existing requirement template (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Template version created }
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Get workspace insurance defaults (R)
+      responses:
+        "200": { description: Settings }
+    put:
+      operationId: updateSettings
+      summary: Update workspace insurance defaults (H)
+      responses:
+        "200": { description: Settings updated }
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List append-only audit events (H)
+      responses:
+        "200": { description: Audit events }
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete unreferenced draft object from strict whitelist (H)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [policy_term, claim, claim_document] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Draft deleted }

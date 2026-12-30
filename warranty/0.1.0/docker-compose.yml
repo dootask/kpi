@@ -1,0 +1,23 @@
+services:
+  warranty:
+    image: "dootask/warranty:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - WARRANTY_ADMIN_USER_IDS=${WARRANTY_ADMIN_USER_IDS}
+      - WARRANTY_MANAGER_USER_IDS=${WARRANTY_MANAGER_USER_IDS}
+      - WARRANTY_TECHNICIAN_USER_IDS=${WARRANTY_TECHNICIAN_USER_IDS}
+      - WARRANTY_AUDITOR_USER_IDS=${WARRANTY_AUDITOR_USER_IDS}
+      - WARRANTY_SKIP_SEED=${WARRANTY_SKIP_SEED:-false}
+      - WARRANTY_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-warranty}
+    volumes:
+      - warranty-data:/app/data
+
+volumes:
+  warranty-data:

@@ -1,0 +1,293 @@
+openapi: 3.0.3
+info:
+  title: 预约排期中心 Bookings
+  version: "0.1.1"
+  description: >-
+    DooTask「预约排期中心（bookings）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL 构建；鉴权说明：主程序会自动注入当前用户的 `Authorization: Bearer <appToken>`，后端据此识别用户身份与权限隔离（仅 `/api/health`、`/api/public/*` 与 60 秒一次性 `/api/downloads/{token}` 为公开免鉴权接口）。
+
+servers:
+  - url: http://bookings:3000
+    description: 容器内部服务地址（由 0.1.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: system
+    description: 服务健康检查
+  - name: identity
+    description: 当前用户身份与概览信息
+  - name: bookings
+    description: 预约日程查询、状态流转、改期、备注、日历与导出
+  - name: event-types
+    description: 预约类型配置与团队轮询管理
+  - name: availability
+    description: 个人每周可用时段与例外不可用日期
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务运行状态
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、管理员角色与预约概览
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与概览信息
+
+  /api/bookings:
+    get:
+      operationId: list-bookings
+      summary: 查询预约日程列表与 KPI 概览统计
+      tags: [bookings]
+      parameters:
+        - name: tab
+          in: query
+          schema:
+            type: string
+            enum: [upcoming, completed, cancelled, all]
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [mine, all]
+        - name: eventTypeId
+          in: query
+          schema:
+            type: string
+        - name: kpiFilter
+          in: query
+          schema:
+            type: string
+            enum: [all, today, next7, month, cancelled]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 预约列表、KPI 指标与各状态数量
+
+  /api/bookings/{id}:
+    get:
+      operationId: get-booking
+      summary: 获取预约记录详情
+      tags: [bookings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 预约详情
+    patch:
+      operationId: update-booking
+      summary: 标记完成、改期、取消预约或更新接待备注
+      tags: [bookings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [complete, cancel, reschedule, notes]
+                startTime:
+                  type: string
+                cancelReason:
+                  type: string
+                hostNotes:
+                  type: string
+      responses:
+        "200":
+          description: 更新后的预约详情
+
+  /api/bookings/{id}/ics:
+    get:
+      operationId: download-booking-ics
+      summary: 下载指定预约的 RFC 5545 标准 .ics 日历文件
+      tags: [bookings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: text/calendar 日历文件
+
+  /api/exports:
+    post:
+      operationId: create-export-link
+      summary: 接收前端 SheetJS 构造的 Base64 Excel（.xlsx）内容，换取 60 秒一次性短链下载地址
+      tags: [bookings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 60 秒一次性短链下载地址（/apps/bookings/api/downloads/{token}）
+
+  /api/bookings/export:
+    post:
+      operationId: export-bookings
+      summary: 生成预约导出 60 秒一次性下载短链（支持 CSV 或传入 SheetJS Base64 .xlsx）
+      tags: [bookings]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tab:
+                  type: string
+                  enum: [upcoming, completed, cancelled, all]
+                scope:
+                  type: string
+                  enum: [mine, all]
+                format:
+                  type: string
+                  enum: [xlsx, csv]
+      responses:
+        "200":
+          description: 60 秒一次性短链下载地址
+
+  /api/event-types:
+    get:
+      operationId: list-event-types
+      summary: 查询所有可见预约类型列表
+      tags: [event-types]
+      responses:
+        "200":
+          description: 预约类型列表
+    post:
+      operationId: create-event-type
+      summary: 新建对外预约类型
+      tags: [event-types]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, slug]
+              properties:
+                title:
+                  type: string
+                slug:
+                  type: string
+                description:
+                  type: string
+                durationMinutes:
+                  type: integer
+                  enum: [15, 30, 45, 60, 90]
+                bufferBeforeMinutes:
+                  type: integer
+                bufferAfterMinutes:
+                  type: integer
+                dailyLimit:
+                  type: integer
+                minNoticeHours:
+                  type: integer
+                meetingType:
+                  type: string
+                  enum: [online, phone, in_person]
+                meetingLocation:
+                  type: string
+                assignmentMode:
+                  type: string
+                  enum: [individual, round_robin]
+      responses:
+        "201":
+          description: 创建成功的预约类型
+
+  /api/event-types/{id}:
+    patch:
+      operationId: update-event-type
+      summary: 更新预约类型配置或启停状态
+      tags: [event-types]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: 更新后的预约类型
+    delete:
+      operationId: delete-event-type
+      summary: 删除预约类型
+      tags: [event-types]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/availability:
+    get:
+      operationId: get-availability
+      summary: 查询当前用户的每周可用时段与例外不可用日期
+      tags: [availability]
+      responses:
+        "200":
+          description: 可用时段配置与例外日期列表
+    put:
+      operationId: save-availability
+      summary: 保存当前用户的每周可用时段与时区配置
+      tags: [availability]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                timezone:
+                  type: string
+                weeklyHours:
+                  type: object
+      responses:
+        "200":
+          description: 保存后的可用时段配置

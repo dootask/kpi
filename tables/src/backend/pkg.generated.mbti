@@ -1,0 +1,295 @@
+// Generated file, DON'T EDIT IT
+package "dootask/tables_server"
+
+import {
+  "dootask/formula",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/aqueue",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.2.3"
+
+pub const AUTH_CACHE_TTL_MS : Int64 = 60_000
+
+pub const EXPORT_TTL_MS : Int64 = 60_000
+
+pub const MAX_EXPORT_BYTES : Int32 = 10485760
+
+pub const SSE_TOKEN_TTL_MS : Int64 = 60_000
+
+pub fn accepts_encoding(String, String) -> Bool
+
+pub fn api_fail_to_string(ApiFail) -> String
+
+pub fn apply_view_filters_and_sorts(Array[FieldDef], Array[RecordItem], @json.Json, String) -> Array[RecordItem]
+
+pub fn build_option_labels(@json.Json) -> Map[String, String]
+
+pub fn constant_time_eq(String, String) -> Bool
+
+pub fn create_blank_table(Store, String, String) -> (TableInfo, Array[FieldDef], Array[RecordItem]) raise ApiFail
+
+pub fn create_table_from_template(Store, String, String, custom_name? : String, user_id? : Int32) -> (TableInfo, Array[FieldDef], Array[RecordItem]) raise ApiFail
+
+pub fn create_workbook_with_template(Store, String, String, String, template_id? : String, user_id? : Int32) -> WorkbookInfo raise ApiFail
+
+pub fn decode_base64(String) -> Bytes?
+
+pub fn empty_share_config_json() -> @json.Json
+
+pub fn err_envelope(String, String, extra? : Map[String, @json.Json]) -> @json.Json
+
+pub fn evaluate_record_formulas(Array[FieldDef], Map[String, @json.Json], Int64) -> Map[String, @json.Json]
+
+pub fn execute_table_query(TableInfo, Array[FieldDef], Array[RecordItem], Map[String, @json.Json]) -> @json.Json raise ApiFail
+
+pub fn execute_unified_search(Store, UserContext, String, Int32, Int32, Bool) -> @json.Json raise ApiFail
+
+pub fn extract_formula_expression(@json.Json) -> String
+
+pub fn extract_linked_task_id(Array[FieldDef], Map[String, @json.Json]) -> Int32?
+
+pub fn formula_value_to_computed_json(@formula.Value) -> @json.Json
+
+pub fn generate_id(String) -> String
+
+pub fn generate_token() -> String
+
+pub fn hash_share_password(String) -> String
+
+pub fn is_safe_relative_path(String) -> Bool
+
+pub fn is_valid_field_type(String) -> Bool
+
+pub fn list_templates() -> Array[TemplateMeta]
+
+pub fn normalize_cells_for_write(Array[FieldDef], Map[String, @json.Json]) -> Map[String, @json.Json]
+
+pub fn normalize_image_cell(@json.Json) -> @json.Json
+
+pub fn ok_envelope(@json.Json) -> @json.Json
+
+pub fn parse_admin_ids(String) -> Array[Int32]
+
+pub fn parse_json_object(String) -> Map[String, @json.Json]
+
+pub fn parse_json_or(String, @json.Json) -> @json.Json
+
+pub fn parse_non_neg_int(String, Int32) -> Int32
+
+pub fn resolve_field_ref(Array[FieldDef], String) -> FieldDef?
+
+pub fn sanitize_filename(String) -> String
+
+pub fn sanitize_record_for_public(Array[FieldDef], RecordItem) -> @json.Json
+
+pub fn seed_initial_workbooks(Store, Bool) -> Unit raise ApiFail
+
+pub async fn serve_static(String, String, Bool, @http.ServerConnection, accept_encoding? : String) -> Unit
+
+pub async fn serve_static_with_headers(String, String, Bool, Map[@http.CaseInsensitiveString, String], @http.ServerConnection) -> Unit
+
+pub fn sha256_hex(String) -> String
+
+pub fn split_path_query(String) -> (String, Map[String, String])
+
+pub fn url_decode(String) -> String
+
+pub fn validate_table_formula(Array[FieldDef], String, String, exclude_field_id? : String) -> Result[Unit, (String, String)]
+
+pub fn verify_share_password(String, String) -> Bool
+
+// Errors
+pub(all) suberror ApiFail {
+  BadRequest(String, String)
+  Unauthorized(String)
+  Forbidden(String)
+  NotFound(String)
+  Conflict(String, String, @json.Json?)
+  PayloadTooLarge(String)
+  InternalError(String)
+}
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  static_dir : String
+  dootask_server : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+pub fn AppConfig::default() -> Self
+
+type AppState
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise ApiFail
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+
+type AuthStore
+pub async fn AuthStore::authenticate(Self, Map[@http.CaseInsensitiveString, String]) -> UserContext raise ApiFail
+pub fn AuthStore::get_export(Self, String, consume? : Bool) -> ExportEntry?
+pub fn AuthStore::issue_sse_token(Self, UserContext) -> String
+pub fn AuthStore::new(AppConfig) -> Self
+pub fn AuthStore::store_export(Self, String, String, String) -> String raise ApiFail
+pub fn AuthStore::verify_sse_token(Self, String) -> UserContext?
+
+pub(all) struct ExportEntry {
+  filename : String
+  mime : String
+  data : Bytes
+  expires_at : Int64
+}
+
+pub(all) struct FieldDef {
+  id : String
+  table_id : String
+  name : String
+  field_type : String
+  config : @json.Json
+  width : Int32
+  sort_order : Int32
+  is_primary : Bool
+}
+pub fn FieldDef::to_json(Self) -> @json.Json
+
+pub(all) struct RecordItem {
+  id : String
+  table_id : String
+  cells : Map[String, @json.Json]
+  computed : Map[String, @json.Json]
+  linked_task_id : Int32
+  version : Int32
+  sort_order : Int32
+  created_by : Int32
+  updated_by : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn RecordItem::to_json(Self) -> @json.Json
+
+pub(all) struct ShareRecord {
+  id : String
+  table_id : String
+  token : String
+  enabled : Bool
+  password_hash : String
+  expires_at : String
+  view_id : String
+  allow_export : Bool
+  created_by : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn ShareRecord::to_config_json(Self) -> @json.Json
+
+pub struct SseHub {
+  mut next_id : Int64
+  channels : Map[String, Map[Int64, @aqueue.Queue[String]]]
+}
+pub fn SseHub::broadcast(Self, String, String, @json.Json) -> Unit
+pub fn SseHub::new() -> Self
+pub async fn SseHub::stream_table(Self, String, @http.ServerConnection, keepalive_ms? : Int32) -> Unit
+pub fn SseHub::subscribe(Self, String) -> (Int64, @aqueue.Queue[String])
+pub fn SseHub::unsubscribe(Self, String, Int64) -> Unit
+
+pub struct Store {
+  conn : @sqlite3.Connection
+}
+pub fn Store::close(Self) -> Unit
+pub fn Store::count_workbooks(Self) -> Int32 raise ApiFail
+pub fn Store::delete_field(Self, String) -> String raise ApiFail
+pub fn Store::delete_record(Self, String) -> String raise ApiFail
+pub fn Store::delete_records_batch(Self, String, Array[String]) -> Int32 raise ApiFail
+pub fn Store::delete_table(Self, String) -> Unit raise ApiFail
+pub fn Store::delete_workbook(Self, String) -> Unit raise ApiFail
+pub fn Store::get_field(Self, String) -> FieldDef? raise ApiFail
+pub fn Store::get_record(Self, String) -> RecordItem? raise ApiFail
+pub fn Store::get_share_by_table(Self, String) -> ShareRecord? raise ApiFail
+pub fn Store::get_share_by_token(Self, String) -> ShareRecord? raise ApiFail
+pub fn Store::get_table(Self, String) -> TableInfo? raise ApiFail
+pub fn Store::get_workbook(Self, String) -> WorkbookInfo? raise ApiFail
+pub fn Store::insert_field(Self, String, String, String, @json.Json, width? : Int32, is_primary? : Bool, skip_validation? : Bool) -> FieldDef raise ApiFail
+pub fn Store::insert_record(Self, String, Map[String, @json.Json], Int32, linked_task_id? : Int32) -> RecordItem raise ApiFail
+pub fn Store::insert_records_batch(Self, String, Array[Map[String, @json.Json]], Int32) -> Int32 raise ApiFail
+pub fn Store::insert_table(Self, String, String, views? : @json.Json, format_rules? : @json.Json) -> TableInfo raise ApiFail
+pub fn Store::insert_workbook(Self, String, String, String, Int32) -> WorkbookInfo raise ApiFail
+pub fn Store::journal_mode(Self) -> String raise ApiFail
+pub fn Store::list_fields(Self, String) -> Array[FieldDef] raise ApiFail
+pub fn Store::list_records(Self, String, Array[FieldDef]) -> Array[RecordItem] raise ApiFail
+pub fn Store::list_table_summaries(Self, String) -> Array[TableSummary] raise ApiFail
+pub fn Store::list_tables(Self, String) -> Array[TableInfo] raise ApiFail
+pub fn Store::list_workbooks(Self) -> Array[WorkbookInfo] raise ApiFail
+pub fn Store::now_utc(Self) -> (Int64, String) raise ApiFail
+pub fn Store::open(String) -> Self raise ApiFail
+pub fn Store::reorder_fields(Self, String, Array[String]) -> Array[FieldDef] raise ApiFail
+pub fn Store::rotate_share_token(Self, String, user_id? : Int32) -> ShareRecord raise ApiFail
+pub fn Store::update_field(Self, String, name? : String, field_type? : String, config? : @json.Json, width? : Int32, sort_order? : Int32) -> FieldDef raise ApiFail
+pub fn Store::update_record(Self, String, Map[String, @json.Json], Int32, expected_version? : Int32, linked_task_id? : Int32) -> RecordItem raise ApiFail
+pub fn Store::update_table(Self, String, name? : String, views? : @json.Json, format_rules? : @json.Json) -> TableInfo raise ApiFail
+pub fn Store::update_workbook(Self, String, name? : String, icon? : String, description? : String) -> WorkbookInfo raise ApiFail
+pub fn Store::upsert_share(Self, String, enabled? : Bool, password? : String, clear_password? : Bool, expires_at? : String, view_id? : String, allow_export? : Bool, user_id? : Int32) -> ShareRecord raise ApiFail
+
+pub(all) struct TableInfo {
+  id : String
+  workbook_id : String
+  name : String
+  views : @json.Json
+  format_rules : @json.Json
+  sort_order : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn TableInfo::to_json(Self) -> @json.Json
+
+pub(all) struct TableSummary {
+  id : String
+  workbook_id : String
+  name : String
+  record_count : Int32
+  sort_order : Int32
+}
+pub fn TableSummary::to_json(Self) -> @json.Json
+
+pub(all) struct TemplateMeta {
+  id : String
+  name : String
+  name_en : String
+  description : String
+  description_en : String
+  icon : String
+  field_count : Int32
+  formula_count : Int32
+  sample_rows : Int32
+}
+pub fn TemplateMeta::to_json(Self) -> @json.Json
+
+pub(all) struct UserContext {
+  userid : Int32
+  nickname : String
+  userimg : String
+  is_admin : Bool
+  token : String
+}
+pub fn UserContext::to_json(Self) -> @json.Json
+
+pub(all) struct WorkbookInfo {
+  id : String
+  name : String
+  icon : String
+  description : String
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  tables : Array[TableSummary]
+}
+pub fn WorkbookInfo::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

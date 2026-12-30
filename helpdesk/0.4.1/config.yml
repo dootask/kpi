@@ -1,0 +1,69 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/lists
+  - project/task/one
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: HELPDESK_AGENT_USER_IDS
+    label:
+      en: Support Agents / Admins
+      zh: 坐席与管理员
+    placeholder:
+      en: Select users who can handle all tickets and manage SLA rules
+      zh: 选择可受理全部工单及管理分类与 SLA 规则的成员
+    description:
+      en: Leave empty to let DooTask system administrators act as agents. Regular members can submit and track their own tickets.
+      zh: 留空时默认所有 DooTask 系统管理员为坐席；普通成员可提交内部工单并查看自己提交的工单；修改后需重启应用生效
+    type: user_select
+  - name: HELPDESK_SKIP_SEED
+    label:
+      en: Sample Tickets
+      zh: 预置示例数据
+    description:
+      en: Only takes effect on first startup when no tickets exist.
+      zh: 仅在首次启动且尚无工单数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample queues, canned responses, and tickets
+          zh: 创建示例队列、快捷回复与演示工单
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Helpdesk
+      zh: 工单中心
+    url: "apps/helpdesk/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: helpdesk
+  port: 3000
+
+knowledge_base: ./ai-kb

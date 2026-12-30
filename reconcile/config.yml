@@ -1,0 +1,19 @@
+name:
+  en: Bank Reconciliation
+  zh: 银行对账
+description:
+  en: Multi-account bank and payment statement reconciliation with CSV/XLSX import, smart matching, claiming, balance reconciliation statements, and period close controls.
+  zh: 多账户银行与支付流水对账工作台，支持 CSV/XLSX 导入校验、智能匹配核销、待认领分派、余额调节表与关账锁期复核。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/reconcile
+tags:
+  - 银行对账
+  - 财务核销
+  - 流水导入
+  - 余额调节表
+  - reconciliation
+  - finance
+categories:
+  - finance
+  - business

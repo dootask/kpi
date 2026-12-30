@@ -1,0 +1,90 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - project/lists
+  - project/task/lists
+  - project/task/add
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: ONBOARDING_ADMIN_USER_IDS
+    label:
+      en: HR & Onboarding Administrators
+      zh: HR / 入离职管理员
+    placeholder:
+      en: Select HR or admins who can manage templates, processes, and reports
+      zh: 选择可管理入离职模板、全部员工档案与报表的 HR / 管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as HR admins. Restart the app after changing.
+      zh: 留空时默认 DooTask 系统管理员担任 HR 管理员；修改后需重启应用生效
+    type: user_select
+  - name: ONBOARDING_IT_USER_IDS
+    label:
+      en: Default IT Owners
+      zh: 默认 IT 负责人
+    placeholder:
+      en: Select default IT staff responsible for laptop, account, and Vault revocation items
+      zh: 选择默认负责设备配发、账号开通/注销与密钥轮换回收的 IT 负责人
+    description:
+      en: Automatically pre-filled when creating new onboarding or offboarding processes.
+      zh: 发起新员工入职或离职流程时自动预填为默认 IT 负责人
+    type: user_select
+  - name: ONBOARDING_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示模板与档案
+    description:
+      en: Only takes effect on first startup when no templates exist.
+      zh: 仅在首次启动且尚无模板时生效
+    type: select
+    options:
+      - label:
+          en: Create 3 templates and 3 realistic sample processes
+          zh: 创建 3 套专业模板与 3 份演示流程档案（新入职、即将转正、离职回收）
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Onboarding
+      zh: 入离职中心
+    url: "apps/onboarding/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: onboarding
+  port: 3000
+
+knowledge_base: ./ai-kb

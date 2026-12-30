@@ -1,0 +1,8 @@
+**/node_modules
+**/_build
+**/.mooncakes
+**/dist
+**/*.db
+**/*.db-shm
+**/*.db-wal
+.git

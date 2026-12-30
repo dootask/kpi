@@ -1,0 +1,544 @@
+openapi: 3.1.0
+info:
+  title: Safety Incident API
+  version: 0.1.0
+  description: >
+    Field safety incident management API covering rapid reporting, emergency isolation dispatch,
+    restricted injured personnel isolation (incident_people + incident_people_acl), severity
+    upgrade/downgrade governance, 5-Why and barrier root-cause investigation, four-tier corrective
+    actions with auto-reopen verification, independent closure review, append-only post-close
+    amendments, regulatory report packets, and workhour-denominated HSE metrics.
+    Global `search:` protocol is intentionally omitted; all queries use explicit filter parameters.
+servers:
+  - url: /apps/safety/api
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Application token issued by the host workspace platform.
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        error: { type: string }
+    Incident:
+      type: object
+      properties:
+        id: { type: string }
+        incidentNo: { type: string, example: SI-TH-260503-004 }
+        projectId: { type: string }
+        projectName: { type: string }
+        projectTimezone: { type: string }
+        crewName: { type: string }
+        title: { type: string }
+        incidentType:
+          type: string
+          enum: [near_miss, injury, environmental, property_damage, equipment_failure]
+        severity:
+          type: string
+          enum: [minor, moderate, major, critical, emergency]
+        status:
+          type: string
+          enum: [reported, triaged, controlled, investigating, actions_open, verifying, closed, reopened]
+        location: { type: string }
+        occurredAt: { type: string, format: date-time }
+        description: { type: string }
+        immediateAction: { type: string }
+        peopleCount: { type: integer }
+        injuryLevel:
+          type: string
+          enum: [none, first_aid, medical_treatment, restricted_work, lost_time, fatality]
+        recordable: { type: boolean }
+        reporterId: { type: integer }
+        reporterName: { type: string }
+        safetyManagerId: { type: integer }
+        safetyManagerName: { type: string }
+        relatedIncidentId: { type: string }
+        relatedIncidentNo: { type: string }
+        isRepeat: { type: boolean }
+        version: { type: integer }
+        closedAt: { type: string }
+        closedBy: { type: integer }
+        closedByName: { type: string }
+        closeNote: { type: string }
+
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member identity and safety roles
+      responses:
+        '200':
+          description: Current member profile and role flags
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get anonymized safety dashboard overview and KPIs
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - name: dateFrom
+          in: query
+          schema: { type: string }
+        - name: dateTo
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Anonymized counts, distributions, recent incidents, and metrics
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Get HSE metrics (TRIR, near-miss rate, on-time action rate, repeat incidents)
+      description: >
+        Rates use recorded available workhours as denominator. When workhours are missing
+        for a project or scope, rate values return null with display string "—" rather than 0.
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - name: crewName
+          in: query
+          schema: { type: string }
+        - name: dateFrom
+          in: query
+          schema: { type: string }
+        - name: dateTo
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Workhour-denominated safety metrics breakdown
+  /projects:
+    get:
+      operationId: listProjects
+      summary: List configured projects and recorded workhour totals
+      responses:
+        '200': { description: Project list }
+    post:
+      operationId: createProject
+      summary: Create a new project (Safety Manager or Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                code: { type: string }
+                location: { type: string }
+                timezone: { type: string }
+                crews:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201': { description: Created project }
+  /workhours:
+    get:
+      operationId: listWorkhours
+      summary: List recorded workhour denominator entries
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Workhour records }
+    post:
+      operationId: createWorkhourRecord
+      summary: Record available workhours denominator for a project/period
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, periodMonth, hoursWorked]
+              properties:
+                projectId: { type: string }
+                periodMonth: { type: string, example: '2026-05' }
+                crewName: { type: string }
+                hoursWorked: { type: number }
+                headcount: { type: integer }
+                note: { type: string }
+      responses:
+        '201': { description: Created workhour record }
+  /incidents:
+    get:
+      operationId: listIncidents
+      summary: List safety incidents using explicit filters only (no global search protocol)
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [all, minor, moderate, major, critical, emergency]
+        - name: incidentType
+          in: query
+          schema:
+            type: string
+            enum: [all, near_miss, injury, environmental, property_damage, equipment_failure]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, reported, triaged, controlled, investigating, actions_open, verifying, closed, reopened]
+        - name: dateFrom
+          in: query
+          schema: { type: string }
+        - name: dateTo
+          in: query
+          schema: { type: string }
+        - name: crewName
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Paginated list of incidents
+    post:
+      operationId: createIncident
+      summary: Report a new safety incident (Emergency auto-generates isolation task)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, location]
+              properties:
+                projectId: { type: string }
+                title: { type: string }
+                incidentType: { type: string }
+                severity: { type: string }
+                location: { type: string }
+                crewName: { type: string }
+                occurredAt: { type: string }
+                description: { type: string }
+                immediateAction: { type: string }
+                peopleCount: { type: integer }
+                injuryLevel: { type: string }
+                relatedIncidentId: { type: string }
+                clientSeq: { type: string }
+      responses:
+        '201': { description: Incident created }
+  /incidents/{id}:
+    get:
+      operationId: getIncident
+      summary: Get full incident details (injured person identities masked unless ACL authorized)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Incident detail bundle }
+  /incidents/{id}/triage:
+    post:
+      operationId: triageIncident
+      summary: Confirm severity triage (upgrade requires basis; downgrade requires safety manager approval)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                severity: { type: string }
+                severityReason: { type: string }
+                injuryLevel: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        '200': { description: Triaged incident }
+        '403': { description: Downgrade requires safety manager approval }
+        '409': { description: Closed incident read-only or version conflict }
+  /incidents/{id}/controls:
+    post:
+      operationId: addSceneControl
+      summary: Add rescue, isolation, barricade, or lockout control task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                controlType: { type: string }
+                title: { type: string }
+                zone: { type: string }
+                priority: { type: string }
+                notes: { type: string }
+      responses:
+        '201': { description: Scene control created }
+  /incidents/{id}/people:
+    post:
+      operationId: addIncidentPerson
+      summary: Record sensitive injured/witness person identity in isolated restricted table
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName]
+              properties:
+                fullName: { type: string }
+                personRole: { type: string }
+                injuryLevel: { type: string }
+                contactPhone: { type: string }
+                medicalNotes: { type: string }
+      responses:
+        '201': { description: Restricted person recorded }
+  /incidents/{id}/people-acl:
+    get:
+      operationId: listPeopleAcl
+      summary: List privacy authorization entries for incident_people
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: ACL entries }
+    post:
+      operationId: grantPeopleAcl
+      summary: Grant per-incident privacy access to medical/HR staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userid, reason]
+              properties:
+                userid: { type: integer }
+                userName: { type: string }
+                roleScope: { type: string }
+                reason: { type: string }
+      responses:
+        '201': { description: ACL granted }
+  /incidents/{id}/evidence:
+    post:
+      operationId: uploadEvidence
+      summary: Upload photo or document evidence (multipart or base64 with magic-byte verification)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Evidence uploaded }
+  /incidents/{id}/investigation:
+    post:
+      operationId: saveInvestigation
+      summary: Save timeline, 5-Why, barrier analysis, and root causes (rejects non_compliance-only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                methodology: { type: string }
+                timeline: { type: array, items: { type: object } }
+                fiveWhy: { type: array, items: { type: object } }
+                barriers: { type: array, items: { type: object } }
+                findingsSummary: { type: string }
+                rootCauses: { type: array, items: { type: object } }
+      responses:
+        '200': { description: Investigation saved }
+  /incidents/{id}/actions:
+    post:
+      operationId: createCorrectiveAction
+      summary: Create a four-tier corrective action (engineering/administrative/training/ppe)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, verificationCriteria, dueDate]
+              properties:
+                hierarchyType:
+                  type: string
+                  enum: [engineering, administrative, training, ppe]
+                title: { type: string }
+                verificationCriteria: { type: string }
+                dueDate: { type: string }
+                ownerId: { type: integer }
+                ownerName: { type: string }
+      responses:
+        '201': { description: Corrective action created }
+  /actions/{id}/verify:
+    post:
+      operationId: verifyCorrectiveAction
+      summary: Record verification result (pass/fail/waived with mandatory reason; fail auto-reopens)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result, reason]
+              properties:
+                result:
+                  type: string
+                  enum: [pass, fail, waived]
+                reason: { type: string }
+                evidenceRef: { type: string }
+      responses:
+        '200': { description: Verification recorded }
+  /incidents/{id}/close:
+    post:
+      operationId: closeIncident
+      summary: Close incident after independent reviewer check and verification of all corrective actions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [closeNote]
+              properties:
+                closeNote: { type: string }
+                expectedVersion: { type: integer }
+      responses:
+        '200': { description: Incident closed and original facts locked read-only }
+        '403': { description: Reporter cannot self-close }
+        '409': { description: Unverified corrective actions remain }
+  /incidents/{id}/reopen:
+    post:
+      operationId: reopenIncident
+      summary: Reopen a closed or verifying incident with mandatory reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: Incident reopened }
+  /incidents/{id}/addenda:
+    post:
+      operationId: appendIncidentAddendum
+      summary: Append supplemental version after close without mutating original facts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, content]
+              properties:
+                reason: { type: string }
+                content: { type: string }
+      responses:
+        '201': { description: Addendum version appended }
+  /incidents/{id}/regulatory-packets:
+    post:
+      operationId: generateRegulatoryPacket
+      summary: Generate anonymized regulatory report preparation packet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Regulatory packet generated }
+  /regulatory-packets/{id}:
+    get:
+      operationId: getRegulatoryPacket
+      summary: Retrieve an anonymized regulatory report packet by ID or packet number
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Regulatory packet detail }
+  /offline/sync:
+    post:
+      operationId: syncOfflineEvents
+      summary: Sync queued offline quick reports and evidence summaries with clientSeq dedup
+      responses:
+        '200': { description: Offline sync batch summary }
+  /export/incidents.csv:
+    get:
+      operationId: exportIncidentsCsv
+      summary: Export filtered incidents as anonymized, formula-safe UTF-8 BOM CSV
+      responses:
+        '200': { description: CSV file }

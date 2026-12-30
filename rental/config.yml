@@ -1,0 +1,22 @@
+name:
+  en: Item Rental
+  zh: 物品借还
+description:
+  en: Equipment, test-device, prototype, and kit rental workspace featuring half-open interval scheduling with turnaround buffers, atomic bundle component locking, quantity pool peak concurrency, QR checkout/return inspection with dual signatures and per-accessory tracking, non-negative deposit ledger, overdue handoff blocking with replacement suggestions, and guest-safe external portal embedding.
+  zh: 面向测试机、影像器材、工程样机与共享工具的物品借还工作台，覆盖左闭右开档期与取还缓冲、套装共享组件全件原子锁、数量池峰值并发、扫码点检与双签封存、主机先还不释放未还配件、押金收退抵零负数账本、超期实物阻断下一单交接与替换机建议、以及外客脱敏预约门户嵌入。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/rental
+tags:
+  - 物品借还
+  - 器材租赁
+  - 档期预约
+  - 套装周转
+  - 押金台账
+  - rental
+  - equipment
+  - booking
+  - handoff
+categories:
+  - operations
+  - administration

@@ -1,0 +1,23 @@
+services:
+  proof:
+    image: "dootask/proof:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - PROOF_ADMIN_USER_IDS=${PROOF_ADMIN_USER_IDS}
+      - PROOF_MAX_FILE_MB=${PROOF_MAX_FILE_MB:-200}
+      - PROOF_VIDEO_MAX_MB=${PROOF_VIDEO_MAX_MB:-500}
+      - PROOF_WORKSPACE_QUOTA_MB=${PROOF_WORKSPACE_QUOTA_MB:-2048}
+      - PROOF_SKIP_SEED=${PROOF_SKIP_SEED:-false}
+      - PROOF_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-proof}
+    volumes:
+      - proof-data:/app/data
+
+volumes:
+  proof-data:

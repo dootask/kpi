@@ -1,0 +1,23 @@
+services:
+  clinic:
+    image: "dootask/clinic:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CLINIC_NAME=${CLINIC_NAME:-康宁门诊部}
+      - CLINIC_TIMEZONE=${CLINIC_TIMEZONE:-Asia/Shanghai}
+      - CLINIC_MAX_UPLOAD_MB=${CLINIC_MAX_UPLOAD_MB:-20}
+      - CLINIC_ADMIN_USER_IDS=${CLINIC_ADMIN_USER_IDS}
+      - CLINIC_SKIP_SEED=${CLINIC_SKIP_SEED:-false}
+      - CLINIC_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-clinic}
+    volumes:
+      - clinic-data:/app/data
+
+volumes:
+  clinic-data:

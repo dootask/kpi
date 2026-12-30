@@ -1,0 +1,11 @@
+node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/vuln-server
+src/backend/data/
+src/backend/internal/static/webdist/*
+!src/backend/internal/static/webdist/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

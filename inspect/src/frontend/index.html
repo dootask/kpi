@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>巡检维保中心 · Inspect</title>
+    <style>
+      html {
+        background-color: #f2f3f5;
+        color: #1f2329;
+      }
+      html.dark {
+        background-color: #0f0f11;
+        color: #f2f2f2;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      #ins-boot-shell {
+        min-height: 100vh;
+        padding: 12px 16px 24px;
+        box-sizing: border-box;
+      }
+      @media (min-width: 768px) {
+        #ins-boot-shell {
+          padding: 14px 24px 24px;
+        }
+      }
+      .ins-boot-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 36px;
+        margin-bottom: 16px;
+      }
+      .ins-boot-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ins-boot-pill {
+        border-radius: 999px;
+        background: rgba(8, 20, 56, 0.06);
+        animation: ins-boot-pulse 1.4s ease-in-out infinite;
+      }
+      .ins-boot-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      @media (min-width: 1024px) {
+        .ins-boot-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+        }
+      }
+      .ins-boot-card {
+        height: 88px;
+        border-radius: 16px;
+        background: #ffffff;
+        animation: ins-boot-pulse 1.4s ease-in-out infinite;
+      }
+      .ins-boot-row {
+        height: 76px;
+        border-radius: 16px;
+        background: #ffffff;
+        margin-bottom: 10px;
+        animation: ins-boot-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .ins-boot-pill {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      html.dark .ins-boot-card,
+      html.dark .ins-boot-row {
+        background: #1c1c1e;
+      }
+      @keyframes ins-boot-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.52;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="ins-boot-shell" aria-hidden="true">
+        <div class="ins-boot-bar">
+          <div class="ins-boot-left">
+            <div
+              class="ins-boot-pill"
+              style="width: 28px; height: 28px; border-radius: 8px"
+            ></div>
+            <div
+              class="ins-boot-pill"
+              style="width: 118px; height: 18px"
+            ></div>
+          </div>
+          <div class="ins-boot-pill" style="width: 92px; height: 30px"></div>
+        </div>
+        <div class="ins-boot-grid">
+          <div class="ins-boot-card"></div>
+          <div class="ins-boot-card"></div>
+          <div class="ins-boot-card"></div>
+          <div class="ins-boot-card"></div>
+        </div>
+        <div class="ins-boot-row"></div>
+        <div class="ins-boot-row"></div>
+        <div class="ins-boot-row"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+
+fields:
+  - name: BOM_ADMIN_USER_IDS
+    label:
+      en: BOM Administrators
+      zh: 物料清单管理员
+    placeholder:
+      en: Select administrators with full access to BOMs, effectivity, cost data, and configuration
+      zh: 选择具备全量 BOM 管理、生效控制、成本查看与审计权限的管理员
+    description:
+      en: Leave empty to grant administrator access to workspace administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: BOM_ENGINEER_USER_IDS
+    label:
+      en: R&D / Process Engineers
+      zh: 研发与工艺工程师
+    placeholder:
+      en: Select engineers who manage items, draft BOMs, run validations, and submit revisions
+      zh: 选择负责物料主数据、草稿 BOM 编制、校验与提审的工程师
+    type: user_select
+  - name: BOM_QUALITY_USER_IDS
+    label:
+      en: Quality Reviewers
+      zh: 质量会签人员
+    placeholder:
+      en: Select quality engineers for parallel BOM review sign-off
+      zh: 选择负责 BOM 质量维度并行会签的工程师
+    type: user_select
+  - name: BOM_MFG_USER_IDS
+    label:
+      en: Manufacturing Reviewers
+      zh: 制造会签人员
+    placeholder:
+      en: Select manufacturing engineers for MBOM and manufacturability sign-off
+      zh: 选择负责工艺制造维度并行会签的工程师
+    type: user_select
+  - name: BOM_COST_USER_IDS
+    label:
+      en: Cost Engineers
+      zh: 成本工程师
+    placeholder:
+      en: Select cost engineers authorized to view unit costs and perform cost review sign-off
+      zh: 选择有权查看物料单价成本并执行成本会签的工程师
+    type: user_select
+  - name: BOM_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample BOMs (P-DRONE-01 R3, Shenzhen Plant 1, 2% scrap, M3-SS304/M3-TI alternatives)
+          zh: 预置演示数据（含 P-DRONE-01 无人机机架 R3、深圳一厂、2% 损耗与替代组示例）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Bill of Materials
+      zh: 物料清单
+    url: "apps/bom/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: bom
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: bom
+    name:
+      en: Bill of Materials
+      zh: 物料清单
+    endpoint: apps/bom/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 90

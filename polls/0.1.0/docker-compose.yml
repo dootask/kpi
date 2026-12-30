@@ -1,0 +1,20 @@
+services:
+  polls:
+    image: "dootask/polls:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - POLLS_ADMIN_USER_IDS=${POLLS_ADMIN_USER_IDS}
+      - POLLS_SKIP_SEED=${POLLS_SKIP_SEED:-false}
+      - POLLS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-polls}
+    volumes:
+      - polls-data:/app/data
+
+volumes:
+  polls-data:

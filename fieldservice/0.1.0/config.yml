@@ -1,0 +1,108 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+fields:
+  - name: FS_ORG_NAME
+    label:
+      en: Service Organization Name
+      zh: 服务机构名称
+    description:
+      en: Displayed on generated service report PDF snapshots and customer sign-off receipts.
+      zh: 显示在生成的服务报告 PDF 快照与客户签字回执中
+    type: text
+    default: "Field Service Operations"
+  - name: FS_DEFAULT_TIMEZONE
+    label:
+      en: Default Project Timezone
+      zh: 默认项目时区
+    description:
+      en: Used to format service timestamps and CSV exports when an order does not specify a custom timezone.
+      zh: 工单未单独指定时区时，用于页面显示与 CSV 导出的时间格式化
+    type: select
+    options:
+      - label:
+          en: Asia/Shanghai (UTC+8)
+          zh: 亚洲/上海 (UTC+8)
+        value: "Asia/Shanghai"
+      - label:
+          en: UTC
+          zh: UTC 协调世界时
+        value: "UTC"
+      - label:
+          en: Asia/Singapore (UTC+8)
+          zh: 亚洲/新加坡 (UTC+8)
+        value: "Asia/Singapore"
+      - label:
+          en: Asia/Tokyo (UTC+9)
+          zh: 亚洲/东京 (UTC+9)
+        value: "Asia/Tokyo"
+    default: "Asia/Shanghai"
+  - name: FS_MAX_UPLOAD_MB
+    label:
+      en: Max Attachment Size (MB)
+      zh: 单份现场附件大小上限 (MB)
+    description:
+      en: Maximum size per uploaded before/after photo or PDF inspection attachment.
+      zh: 单张前后对比照片或巡检附件允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: 10 MB (Recommended)
+          zh: 10 MB（推荐）
+        value: "10"
+      - label:
+          en: 20 MB
+          zh: 20 MB
+        value: "20"
+      - label:
+          en: 50 MB
+          zh: 50 MB
+        value: "50"
+    default: "10"
+  - name: FS_ADMIN_USER_IDS
+    label:
+      en: Dispatchers & Administrators
+      zh: 调度主管与管理员
+    placeholder:
+      en: Select users who can dispatch, approve extra materials, and manage SLA escalations
+      zh: 选择可派工改派、审批超额材料与处理 SLA 升级的成员
+    description:
+      en: Leave empty to grant dispatcher/admin capabilities to system administrators.
+      zh: 留空时默认系统管理员具备调度与审批权限
+    type: user_select
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Field Service
+      zh: 外勤服务
+    url: "apps/fieldservice/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: fieldservice
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: fieldservice
+    name:
+      en: Field Service
+      zh: 外勤服务
+    endpoint: apps/fieldservice/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 86

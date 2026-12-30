@@ -1,0 +1,10 @@
+.DS_Store
+*.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+src/backend/data/
+src/backend/newsletter-server
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/.vite/

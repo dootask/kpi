@@ -1,0 +1,22 @@
+services:
+  site-log:
+    image: "dootask/site-log:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SITE_LOG_ADMIN_USER_IDS=${SITE_LOG_ADMIN_USER_IDS}
+      - SITE_LOG_SUPERVISOR_USER_IDS=${SITE_LOG_SUPERVISOR_USER_IDS}
+      - SITE_LOG_WEATHER_STOP_USER_IDS=${SITE_LOG_WEATHER_STOP_USER_IDS}
+      - SITE_LOG_SKIP_SEED=${SITE_LOG_SKIP_SEED:-false}
+      - SITE_LOG_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-site-log}
+    volumes:
+      - site-log-data:/app/data
+
+volumes:
+  site-log-data:

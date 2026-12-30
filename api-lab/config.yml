@@ -1,0 +1,21 @@
+name:
+  en: API Lab
+  zh: 接口调试
+description:
+  en: Team API collaboration, controlled browser-direct & admin-whitelisted debugging, zero-persistence personal credentials, OpenAPI 3.0/3.1 & Postman v2.1 import, and isolated static Mock routing.
+  zh: 面向研发与联调团队的接口协作与静态 Mock 工作台：支持集合与修订管理、OpenAPI 3.0/3.1 与 Postman v2.1 导入、环境变量继承与个人敏感值零落库、默认浏览器直连与管理员白名单受控转发，以及独立命名空间静态 Mock 引擎。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/api-lab
+tags:
+  - 接口调试
+  - API协作
+  - 接口文档
+  - 静态Mock
+  - OpenAPI
+  - api-lab
+  - openapi
+  - mock
+  - devops
+categories:
+  - development
+  - automation

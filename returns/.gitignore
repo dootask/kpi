@@ -1,0 +1,10 @@
+node_modules/
+_build/
+.mooncakes/
+*.db
+*.db-wal
+*.db-shm
+dist/
+.DS_Store
+*.log
+tmp/

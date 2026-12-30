@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: Team Lunch API
+  version: 0.1.0
+  description: >
+    REST API for Team Lunch: read-only menu browsing, dry-run order price/subsidy preview,
+    personal subsidy balance lookup, and scoped vendor prep batch totals.
+    High-impact write actions (locking, halting, pickup verification, settlement changes)
+    are performed by authorized operators in the UI.
+servers:
+  - url: /apps/lunch
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Platform application token (Authorization: Bearer dta_...)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        error: { type: string }
+        message: { type: string }
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user, scoped roles, capabilities, sites, and reminder preferences
+      responses:
+        '200':
+          description: Current user context
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get today's meal slots, active user orders, and monthly summary snapshot
+      parameters:
+        - name: siteId
+          in: query
+          schema: { type: string }
+          description: Optional campus site ID filter
+      responses:
+        '200':
+          description: Dashboard summary
+        '401':
+          description: Unauthorized
+  /api/menus:
+    get:
+      operationId: listMenus
+      summary: List meal slots and available menu items for a campus and date range
+      parameters:
+        - name: siteId
+          in: query
+          schema: { type: string }
+          example: site_hq
+        - name: fromDate
+          in: query
+          schema: { type: string, format: date }
+          example: '2026-12-29'
+        - name: toDate
+          in: query
+          schema: { type: string, format: date }
+          example: '2027-01-04'
+        - name: mealType
+          in: query
+          schema:
+            type: string
+            enum: [all, breakfast, lunch, dinner, supper]
+      responses:
+        '200':
+          description: Meal slots, items with live remaining stock, and user's orders
+        '401':
+          description: Unauthorized
+  /api/orders/preview:
+    post:
+      operationId: previewMealOrder
+      summary: Dry-run meal order calculation showing subtotal, subsidy split, self-pay, remaining subsidy, and cutoff status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotId, items]
+              properties:
+                slotId:
+                  type: string
+                  example: slot_hq_2026-12-29_lunch
+                ownerUserid:
+                  type: integer
+                ownerDeptId:
+                  type: integer
+                payerType:
+                  type: string
+                  enum: [employee, department, company_guest]
+                  default: employee
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [menuItemId, qty]
+                    properties:
+                      menuItemId: { type: string }
+                      optionSelected: { type: string }
+                      qty: { type: integer, minimum: 1, maximum: 10 }
+      responses:
+        '200':
+          description: Calculated preview with subsidy split in integer cents
+        '401':
+          description: Unauthorized
+        '404':
+          description: Meal slot not found
+        '422':
+          description: Validation error
+  /api/subsidy/me:
+    get:
+      operationId: getMySubsidy
+      summary: Get current user's active subsidy policy, remaining balance (in integer cents), and recent ledger entries
+      parameters:
+        - name: serviceDate
+          in: query
+          schema: { type: string, format: date }
+          example: '2026-12-29'
+        - name: mealType
+          in: query
+          schema:
+            type: string
+            enum: [breakfast, lunch, dinner, supper]
+          default: lunch
+        - name: siteId
+          in: query
+          schema: { type: string }
+          default: site_hq
+        - name: slotId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Subsidy balance and ledger entries
+        '401':
+          description: Unauthorized
+  /api/batches:
+    get:
+      operationId: getBatchTotals
+      summary: List frozen vendor prep batches and aggregated portion counts within the caller's authorized site or vendor scope
+      parameters:
+        - name: slotId
+          in: query
+          schema: { type: string }
+        - name: vendorId
+          in: query
+          schema: { type: string }
+        - name: fromDate
+          in: query
+          schema: { type: string, format: date }
+        - name: toDate
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Authorized vendor prep batch totals
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden outside caller's vendor or site scope
+  /api/orders:
+    get:
+      operationId: listMyOrders
+      summary: List the current user's meal orders (or all orders for catering admins when scope=all)
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [mine, all]
+          default: mine
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, locked, ready, partial_picked, picked, unclaimed, cancelled, halted_refunded]
+        - name: fromDate
+          in: query
+          schema: { type: string, format: date }
+        - name: toDate
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: List of orders with portions and pickup codes
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden when requesting scope=all without admin permission

@@ -1,0 +1,23 @@
+name:
+  en: Permit to Work
+  zh: 作业许可
+description:
+  en: High-risk work permit management workspace covering hot work, working at height, confined space, temporary electrical, lifting, and excavation with area-time conflict detection, LOTO isolation tracking, gas test validity checks, multi-role sign-off, suspension reconfirmation, versioned extensions & handovers, QR verification, and A4 audit printing.
+  zh: 面向施工与外勤现场的高风险作业许可工作台，覆盖动火、高处、有限空间、临时用电、吊装与挖掘全流程，支持同区域互斥冲突检测、隔离挂牌（LOTO）守恒、气体检测有效期校验、多角色联签、超时暂停复核、版本化延期与交接、二维码核验及 A4 审计打印。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/permits
+tags:
+  - 作业许可
+  - 动火许可
+  - 有限空间
+  - 隔离挂牌
+  - 气体检测
+  - 安全联签
+  - permit-to-work
+  - ptw
+  - loto
+  - safety
+categories:
+  - project
+  - productivity

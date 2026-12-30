@@ -1,0 +1,63 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - dialog/lists
+  - dialog/msg/sendtext
+
+fields:
+  - name: TABLES_ADMIN_USER_IDS
+    label:
+      en: Administrators
+      zh: 管理员
+    placeholder:
+      en: Select users who can manage all workbooks and templates
+      zh: 选择可管理全部工作簿与模板的管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as admins. Restart the app after changing.
+      zh: 留空时默认由 DooTask 系统管理员担任；修改后需重启应用生效。
+    type: user_select
+  - name: TABLES_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 示例工作簿
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效。
+    type: select
+    options:
+      - label:
+          en: Create sample workbooks with live formula columns
+          zh: 预置带实时公式列的示例工作簿（采购台账、轻量进销存等）
+        value: "false"
+      - label:
+          en: Start with an empty workspace
+          zh: 以空白工作区启动
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Tables
+      zh: 多维表格
+    url: "apps/tables/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: tables
+  port: 3000
+
+knowledge_base: ./ai-kb

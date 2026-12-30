@@ -1,0 +1,22 @@
+services:
+  safety:
+    image: "dootask/safety:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SAFETY_ADMIN_USER_IDS=${SAFETY_ADMIN_USER_IDS}
+      - SAFETY_MEDICAL_HR_USER_IDS=${SAFETY_MEDICAL_HR_USER_IDS}
+      - SAFETY_INVESTIGATOR_USER_IDS=${SAFETY_INVESTIGATOR_USER_IDS}
+      - SAFETY_SKIP_SEED=${SAFETY_SKIP_SEED:-false}
+      - SAFETY_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-safety}
+    volumes:
+      - safety-data:/app/data
+
+volumes:
+  safety-data:

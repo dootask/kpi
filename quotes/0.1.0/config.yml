@@ -1,0 +1,79 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/add
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: QUOTES_ADMIN_USER_IDS
+    label:
+      en: Commercial Administrators
+      zh: 商务管理员
+    placeholder:
+      en: Select users who can view all quotes, manage catalog pricing, and configure company templates
+      zh: 选择可查看全公司报价单、管理产品价格目录与企业抬头模板的商务管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as commercial admins. Changes take effect after app restart.
+      zh: 留空时默认 DooTask 系统管理员具备商务管理权限；修改后需重启应用生效
+    type: user_select
+  - name: QUOTES_COMPANY_NAME
+    label:
+      en: Default Company Header
+      zh: 默认报价抬头公司名
+    placeholder:
+      en: e.g. DooTask Cloud Technology Co., Ltd.
+      zh: 例如：星辰云科信息技术有限公司
+    description:
+      en: Used as the default seller title on new quotes, statements, and A4 print PDFs.
+      zh: 新建报价单、对账单及 A4 打印 PDF 时默认展示的卖方公司抬头
+    type: text
+    default: "星辰云科信息技术有限公司"
+  - name: QUOTES_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且台账为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize 6 catalog items and 4 sample quotes/statements
+          zh: 初始化 6 项产品目录与 4 张全状态演示单据
+        value: "false"
+      - label:
+          en: Skip sample data (start empty)
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Quotes
+      zh: 报价对账
+    url: "apps/quotes/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: quotes
+  port: 3000
+
+knowledge_base: ./ai-kb

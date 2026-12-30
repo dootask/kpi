@@ -1,0 +1,373 @@
+openapi: 3.0.3
+info:
+  title: 跨项目效能与负荷 BI 驾驶舱（BI Insights）
+  version: "0.1.3"
+  description: >-
+    DooTask「跨项目效能与负荷 BI 驾驶舱（bi-insights）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL（`${DATA_DIR}/bi-insights.db`）构建。所有内部接口（除 `/api/health` 与 60 秒一次性 `/api/downloads/{token}` 外）均强制校验 `Authorization: Bearer <appToken>`，缺失或无效返回 HTTP 401。
+
+servers:
+  - url: http://bi-insights:3000
+    description: 容器内部服务地址（由 0.1.0/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: system
+    description: 服务健康检查、同步状态与一次性导出短链
+  - name: analytics
+    description: 组合健康度、交付趋势、成员负荷与延期停滞风险分析
+  - name: views
+    description: 自定义报表视图书签管理
+  - name: weekly-reports
+    description: 每周定时管理周报推送配置与测试发送
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（免鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务状态与版本号
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 获取当前用户身份、BI 管理员权限、阈值配置、实时风险角标计数与上次同步状态
+      tags: [system]
+      responses:
+        "200":
+          description: 用户与 BI 概览配置
+
+  /api/sync:
+    post:
+      operationId: trigger-sync
+      summary: 立即从 DooTask 增量同步当前用户可见的项目与任务并记录当日快照
+      tags: [system]
+      responses:
+        "200":
+          description: 本次同步执行记录
+
+  /api/sync/status:
+    get:
+      operationId: get-sync-status
+      summary: 查询最近同步历史与本地缓存规模
+      tags: [system]
+      responses:
+        "200":
+          description: 同步历史与缓存统计
+
+  /api/analytics/overview:
+    get:
+      operationId: get-portfolio-overview
+      summary: 获取组合总览 KPI、项目健康度红绿灯榜与交付趋势数据
+      tags: [analytics]
+      parameters:
+        - name: projectIds
+          in: query
+          description: 逗号分隔的项目 ID 集合，留空表示全部可见项目
+          schema:
+            type: string
+        - name: range
+          in: query
+          description: 时间窗口预设（7d / 14d / 30d / custom）
+          schema:
+            type: string
+            enum: [7d, 14d, 30d, custom]
+            default: 30d
+        - name: startDate
+          in: query
+          description: 自定义区间开始日期 YYYY-MM-DD
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          description: 自定义区间结束日期 YYYY-MM-DD
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 组合总览、项目健康榜与交付趋势
+
+  /api/analytics/workload:
+    get:
+      operationId: get-member-workload
+      summary: 获取跨项目成员工作负荷分布与超负荷标记，支持传 userid 穿透该成员进行中任务
+      tags: [analytics]
+      parameters:
+        - name: projectIds
+          in: query
+          schema:
+            type: string
+        - name: onlyOverloaded
+          in: query
+          schema:
+            type: boolean
+        - name: userid
+          in: query
+          description: 指定成员 ID 以返回该成员名下进行中任务明细
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 成员负荷列表与可选任务明细
+
+  /api/analytics/risks:
+    get:
+      operationId: list-risk-tasks
+      summary: 获取逾期任务与超阈值未更新的停滞风险任务清单
+      tags: [analytics]
+      parameters:
+        - name: projectIds
+          in: query
+          schema:
+            type: string
+        - name: assigneeId
+          in: query
+          schema:
+            type: integer
+        - name: priority
+          in: query
+          schema:
+            type: string
+        - name: riskType
+          in: query
+          schema:
+            type: string
+            enum: [all, overdue, stale, both]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 风险任务清单
+
+  /api/risks/{taskId}/nudge:
+    post:
+      operationId: nudge-risk-task
+      summary: 向逾期或停滞任务的负责人发送一键催办消息
+      tags: [analytics]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+      responses:
+        "200":
+          description: 催办发送结果
+
+  /api/analytics/export-data:
+    get:
+      operationId: get-export-data
+      summary: 获取三工作表 Excel（项目健康度、成员负荷、风险任务）结构化导出数据
+      tags: [analytics]
+      parameters:
+        - name: projectIds
+          in: query
+          schema:
+            type: string
+        - name: range
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 完整导出数据集
+
+  /api/views:
+    get:
+      operationId: list-saved-views
+      summary: 查询当前用户个人及团队共享的自定义报表视图书签
+      tags: [views]
+      responses:
+        "200":
+          description: 自定义视图列表
+    post:
+      operationId: create-saved-view
+      summary: 保存当前筛选条件为自定义报表视图书签
+      tags: [views]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                isShared:
+                  type: boolean
+                projectIds:
+                  type: array
+                  items:
+                    type: integer
+                dateRangePreset:
+                  type: string
+                startDate:
+                  type: string
+                endDate:
+                  type: string
+                groupBy:
+                  type: string
+      responses:
+        "201":
+          description: 新建视图书签
+
+  /api/views/{id}:
+    patch:
+      operationId: update-saved-view
+      summary: 更新自定义报表视图书签
+      tags: [views]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的视图
+    delete:
+      operationId: delete-saved-view
+      summary: 删除自定义报表视图书签
+      tags: [views]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/weekly-reports:
+    get:
+      operationId: list-weekly-reports
+      summary: 列出所有每周定时管理周报推送配置
+      tags: [weekly-reports]
+      responses:
+        "200":
+          description: 定时周报配置列表
+    post:
+      operationId: create-weekly-report
+      summary: 新建每周定时管理周报推群任务
+      tags: [weekly-reports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                enabled:
+                  type: boolean
+                dayOfWeek:
+                  type: integer
+                  minimum: 1
+                  maximum: 7
+                sendTime:
+                  type: string
+                  example: "17:00"
+                targetDialogIds:
+                  type: array
+                  items:
+                    type: integer
+                targetUserIds:
+                  type: array
+                  items:
+                    type: integer
+                projectIds:
+                  type: array
+                  items:
+                    type: integer
+                includeOverload:
+                  type: boolean
+                includeRisks:
+                  type: boolean
+      responses:
+        "201":
+          description: 新建的定时周报配置
+
+  /api/weekly-reports/{id}:
+    patch:
+      operationId: update-weekly-report
+      summary: 修改定时周报推送配置或启停开关
+      tags: [weekly-reports]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的周报配置
+    delete:
+      operationId: delete-weekly-report
+      summary: 删除定时周报推送配置
+      tags: [weekly-reports]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/weekly-reports/{id}/send-test:
+    post:
+      operationId: send-test-weekly-report
+      summary: 立即生成并发送一次测试管理周报至目标群聊/成员
+      tags: [weekly-reports]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 发送结果与周报 Markdown 预览
+
+  /api/exports:
+    post:
+      operationId: create-export-short-link
+      summary: 提交前端 SheetJS 构造的三工作表 .xlsx Base64 换取 60 秒一次性安全下载短链
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 一次性下载短链地址与令牌

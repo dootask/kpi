@@ -1,0 +1,18 @@
+name:
+  en: Announcements
+  zh: 企业公告与必达回执
+description:
+  en: Send scheduled notices by department—see who has read them at a glance and nudge the rest in one click.
+  zh: 按部门定时发重要通知，谁读了谁没读清清楚楚，未读名单一键催读不遗漏。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/announcements
+tags:
+  - 公告
+  - 通知
+  - 回执
+  - announcements
+  - notice
+categories:
+  - collaboration
+  - admin

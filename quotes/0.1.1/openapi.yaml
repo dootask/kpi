@@ -1,0 +1,164 @@
+openapi: 3.0.3
+info:
+  title: DooTask Quotes & Statements API
+  version: 0.1.0
+  description: REST API for the DooTask Quotes & Customer Statements plugin (100% MoonBit Native backend).
+servers:
+  - url: /apps/quotes
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /api/me:
+    get:
+      summary: Current authenticated user, admin flag, company defaults, and badge count
+      responses:
+        '200':
+          description: User profile and workspace settings
+        '401':
+          description: Unauthorized
+  /api/catalog:
+    get:
+      summary: List product and service price catalog items
+      responses:
+        '200':
+          description: Catalog item list
+    post:
+      summary: Create a catalog item
+      responses:
+        '201':
+          description: Created catalog item
+  /api/catalog/{id}:
+    put:
+      summary: Update a catalog item
+      responses:
+        '200':
+          description: Updated catalog item
+    delete:
+      summary: Delete a catalog item
+      responses:
+        '200':
+          description: Deleted
+  /api/catalog/import:
+    post:
+      summary: Bulk upsert catalog items parsed from Excel (.xlsx)
+      responses:
+        '200':
+          description: Import result summary
+  /api/quotes:
+    get:
+      summary: List quotes and statements with KPI metrics and filters
+      responses:
+        '200':
+          description: Quotes list and KPI summary
+    post:
+      summary: Create a new quote or statement
+      responses:
+        '201':
+          description: Created quote
+  /api/quotes/{id}:
+    get:
+      summary: Get full quote details, line items, version history with diffs, and audit events
+      responses:
+        '200':
+          description: Quote detail
+    put:
+      summary: Update quote (blocked with 409 QUOTE_LOCKED if already confirmed by customer)
+      responses:
+        '200':
+          description: Updated quote
+        '409':
+          description: Confirmed quote is tamper-locked (QUOTE_LOCKED)
+    delete:
+      summary: Delete draft or void quote (blocked with 409 QUOTE_LOCKED if confirmed)
+      responses:
+        '200':
+          description: Deleted
+        '409':
+          description: Confirmed quote cannot be deleted (QUOTE_LOCKED)
+  /api/quotes/{id}/send:
+    post:
+      summary: Mark quote as sent and generate cryptographic login-free customer share link
+      responses:
+        '200':
+          description: Sent quote with share link metadata
+  /api/quotes/{id}/share-settings:
+    post:
+      summary: Update share passcode, expiration time, or regenerate cryptographic token
+      responses:
+        '200':
+          description: Updated share settings
+  /api/quotes/{id}/revise:
+    post:
+      summary: Save as a new revision (v1 -> v2 -> v3) keeping previous versions intact
+      responses:
+        '201':
+          description: New revision quote
+  /api/quotes/{id}/void:
+    post:
+      summary: Void a quote (blocked with 409 QUOTE_LOCKED if already confirmed)
+      responses:
+        '200':
+          description: Voided quote
+        '409':
+          description: Confirmed quote cannot be voided (QUOTE_LOCKED)
+  /api/public/quotes/{token}:
+    get:
+      summary: Login-free customer quote view (strictly strips internal cost, gross profit, margin, and internal notes)
+      responses:
+        '200':
+          description: Sanitized customer quote view
+        '404':
+          description: Invalid share link
+        '410':
+          description: Expired or voided quote
+  /api/public/quotes/{token}/confirm:
+    post:
+      summary: Customer online confirmation with handwritten Canvas signature or stamp; writes SHA-256 tamper-proof digest and notifies sales owner
+      responses:
+        '200':
+          description: Confirmed quote with SHA-256 certificate
+        '409':
+          description: Already confirmed or locked
+        '410':
+          description: Expired or voided
+  /api/public/quotes/{token}/request-revision:
+    post:
+      summary: Customer submits revision feedback and notifies sales owner
+      responses:
+        '200':
+          description: Revision feedback recorded
+  /api/settings:
+    get:
+      summary: Get company header, bank transfer info, and default terms
+      responses:
+        '200':
+          description: Company settings
+    put:
+      summary: Update company header, bank transfer info, and default terms
+      responses:
+        '200':
+          description: Updated settings
+  /api/projects:
+    get:
+      summary: List DooTask projects for follow-up task creation
+      responses:
+        '200':
+          description: Project list
+  /api/exports:
+    post:
+      summary: Register generated .xlsx base64 payload and return 60s one-time download link
+      responses:
+        '200':
+          description: One-time short link URL
+  /api/downloads/{token}:
+    get:
+      summary: Consume 60s one-time download link (second GET returns 404)
+      responses:
+        '200':
+          description: Binary file stream
+        '404':
+          description: Expired or already consumed

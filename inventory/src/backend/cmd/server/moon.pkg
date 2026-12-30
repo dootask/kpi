@@ -1,0 +1,13 @@
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/http",
+  "moonbitlang/async/socket",
+  "dootask/plugin_kit",
+  "dootask/inventory_server",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

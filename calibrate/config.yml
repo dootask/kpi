@@ -1,0 +1,21 @@
+name:
+  en: Calibration Control
+  zh: 量检校准
+description:
+  en: Metrology and calibration control workspace for gauges, calipers, and measuring instruments covering asset ledgers, time/usage/event calibration plans with 30/7/1-day alerts, internal and external lab calibration jobs, multi-point error and uncertainty records, unique certificate validation, out-of-tolerance impact assessments, QR label printing and scoped scan verification, and overdue audit reports.
+  zh: 面向计量工程师、质量负责人与现场操作员的量检具校准工作台，覆盖设备台账与量程分辨率、按周期/频次/事件触发的 30/7/1 天到期提醒、内校与外送校准流程、多点误差与扩展不确定度录入、证书唯一性与防倒序校验、超差自动隔离与影响评估、二维码标签打印与扫码权限隔离，以及逾期与年度审计报表。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/calibrate
+tags:
+  - 量检校准
+  - 计量管理
+  - 校准证书
+  - 超差评估
+  - 制造质量
+  - calibration
+  - metrology
+  - quality
+categories:
+  - operations
+  - manufacturing

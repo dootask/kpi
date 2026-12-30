@@ -1,0 +1,18 @@
+name:
+  en: Test Hub & QA
+  zh: 测试用例与发版质检
+description:
+  en: Freeze test plans before release, track pass rates live, and escalate failures into bug tasks.
+  zh: 发版前从用例库冻结回归清单，边测边算通过率，遇到问题当场转缺陷任务。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/test-hub
+tags:
+  - 测试用例
+  - 质量保障
+  - 发版质检
+  - 缺陷追踪
+  - test-hub
+  - qa
+categories:
+  - project

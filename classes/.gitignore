@@ -1,0 +1,11 @@
+# Build artifacts & dependencies
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/*/_build/
+src/packages/*/.mooncakes/
+src/frontend/node_modules/
+src/frontend/dist/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store

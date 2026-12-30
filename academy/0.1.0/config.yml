@@ -1,0 +1,73 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/bot/list
+  - users/bot/edit
+  - users/search
+  - users/department/lists
+  - dialog/lists
+  - dialog/search
+  - dialog/open/user
+  - dialog/group/adduser
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+  - project/lists
+  - project/task/add
+
+fields:
+  - name: ACADEMY_ADMIN_USER_IDS
+    label:
+      en: Training Administrators
+      zh: 培训管理员
+    placeholder:
+      en: Select users who can manage courses, question banks, exams, manual grading, and certificates
+      zh: 选择可管理课程、题库、试卷、人工阅卷与电子证书台账的成员
+    description:
+      en: Leave empty to let system administrators act as training admins. Restart the app after changing.
+      zh: 留空时默认系统管理员为培训管理员；修改后需重启应用生效
+    type: user_select
+  - name: ACADEMY_SKIP_SEED
+    label:
+      en: Sample Training Data
+      zh: 预置演示课程与题库数据
+    description:
+      en: Only takes effect on first startup when no courses or questions exist.
+      zh: 仅在首次启动且尚无课程与题库数据时生效
+    type: select
+    options:
+      - label:
+          en: Create 2 demo courses, 12 questions (all 5 types), 2 exams, and 1 verifiable certificate
+          zh: 创建 2 门企业示范课程、12 道五类题型题库、2 场考试（含学考联动）与 1 张可验真电子证书
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Academy
+      zh: 培训考试
+    url: "apps/academy/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: academy
+  port: 3000
+
+knowledge_base: ./ai-kb

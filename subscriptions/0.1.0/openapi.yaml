@@ -1,0 +1,515 @@
+openapi: 3.0.3
+info:
+  title: Subscriptions Billing & Renewal Ledger API
+  version: 0.1.0
+  description: REST API for managing recurring business subscriptions, software seats & idle waste reclaim, department annual budgets, renewal price-change trends, multi-department cost allocation, batch CSV/Excel import, renewal calendars, payment receipts, and 30/7/1-day automated alerts.
+servers:
+  - url: /apps/subscriptions
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Current authenticated user, admin flag, and expiring badge count
+      responses:
+        '200':
+          description: Current user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Fixed cost overview with monthly/annual totals, department & category breakdowns, expiring summary, and auto-renew warnings
+      responses:
+        '200':
+          description: Fixed cost analytics payload
+  /api/subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: List subscriptions with optional status, category, department, cycle, autoRenew, and keyword filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, expiring, paused, archived]
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [all, domain, ssl, cloud, saas, ai_api, broadband_rent, other]
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: cycle
+          in: query
+          schema:
+            type: string
+            enum: [all, monthly, quarterly, semiannual, annual, custom]
+        - name: autoRenew
+          in: query
+          schema:
+            type: string
+            enum: [all, "true", "false"]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered subscriptions list and KPI summary
+    post:
+      operationId: createSubscription
+      summary: Create a new recurring subscription item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category, amount, billingCycle, nextBillingDate]
+              properties:
+                name:
+                  type: string
+                vendor:
+                  type: string
+                category:
+                  type: string
+                department:
+                  type: string
+                billingCycle:
+                  type: string
+                  enum: [monthly, quarterly, semiannual, annual, custom]
+                customCycleDays:
+                  type: integer
+                amount:
+                  type: number
+                currency:
+                  type: string
+                exchangeRate:
+                  type: number
+                autoRenew:
+                  type: boolean
+                startDate:
+                  type: string
+                nextBillingDate:
+                  type: string
+                ownerId:
+                  type: integer
+                ownerName:
+                  type: string
+                notifyDialogId:
+                  type: integer
+                notifyDialogName:
+                  type: string
+                accountInfo:
+                  type: string
+                notes:
+                  type: string
+                seatManaged:
+                  type: boolean
+                seatTotal:
+                  type: integer
+                seatUnitPrice:
+                  type: number
+                allocations:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      department:
+                        type: string
+                      percent:
+                        type: number
+      responses:
+        '201':
+          description: Created subscription
+  /api/subscriptions/import:
+    post:
+      operationId: importSubscriptions
+      summary: Batch import subscriptions from parsed CSV/Excel rows with optional duplicate skipping
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                skipDuplicates:
+                  type: boolean
+                items:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Batch import report with imported, skipped, and error row counts
+  /api/subscriptions/{id}:
+    get:
+      operationId: getSubscription
+      summary: Get full subscription details, renewal history, receipts, and alert logs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subscription detail
+        '404':
+          description: Not found
+    put:
+      operationId: updateSubscription
+      summary: Update subscription details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated subscription
+    delete:
+      operationId: deleteSubscription
+      summary: Permanently delete an archived subscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/subscriptions/{id}/renew:
+    post:
+      operationId: recordRenewal
+      summary: Record a renewal payment with optional receipt attachments and advance the next due date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paidDate:
+                  type: string
+                amount:
+                  type: number
+                currency:
+                  type: string
+                exchangeRate:
+                  type: number
+                nextBillingDate:
+                  type: string
+                invoiceNo:
+                  type: string
+                note:
+                  type: string
+                attachmentIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Recorded renewal and updated subscription
+  /api/subscriptions/{id}/status:
+    post:
+      operationId: changeSubscriptionStatus
+      summary: Change subscription lifecycle status (pause, resume, archive)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [pause, resume, archive]
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Updated subscription
+  /api/subscriptions/{id}/seats:
+    get:
+      operationId: listSubscriptionSeats
+      summary: List software seat assignments and idle waste summary for a subscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Seat list and occupancy/waste summary
+    post:
+      operationId: createSubscriptionSeat
+      summary: Assign a software seat to a member or account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userid:
+                  type: integer
+                userName:
+                  type: string
+                userAvatar:
+                  type: string
+                accountEmail:
+                  type: string
+                assignedDate:
+                  type: string
+                lastActiveDate:
+                  type: string
+                status:
+                  type: string
+                  enum: [active, idle, reclaimed]
+                note:
+                  type: string
+      responses:
+        '201':
+          description: Created seat assignment and updated subscription summary
+  /api/subscriptions/{id}/seats/{seatId}:
+    put:
+      operationId: updateSubscriptionSeat
+      summary: Update seat status (active/idle/reclaimed), last active date, or notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: seatId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated seat assignment
+    delete:
+      operationId: deleteSubscriptionSeat
+      summary: Delete a seat assignment record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: seatId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/subscriptions/{id}/seats/{seatId}/reclaim:
+    post:
+      operationId: reclaimSubscriptionSeat
+      summary: One-click reclaim an idle or unused seat and free license occupancy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: seatId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Reclaimed seat and updated subscription summary
+  /api/budgets:
+    get:
+      operationId: listDepartmentBudgets
+      summary: List department annual budget caps merged with post-allocation annualized spend and alert status
+      responses:
+        '200':
+          description: Department budget execution list
+    put:
+      operationId: upsertDepartmentBudget
+      summary: Create or update a department annual budget limit and warning threshold percentage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department, annualLimitCny]
+              properties:
+                department:
+                  type: string
+                annualLimitCny:
+                  type: number
+                warningThresholdPct:
+                  type: integer
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Saved department budget
+    delete:
+      operationId: deleteDepartmentBudget
+      summary: Remove a department annual budget limit by query parameter
+      parameters:
+        - name: department
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/budgets/delete:
+    post:
+      operationId: deleteDepartmentBudgetPost
+      summary: Remove a department annual budget limit via JSON payload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department]
+              properties:
+                department:
+                  type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/calendar:
+    get:
+      operationId: getRenewalCalendar
+      summary: Get renewal schedule items for a specific month (YYYY-MM)
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+            description: Month in YYYY-MM format
+      responses:
+        '200':
+          description: Monthly renewal calendar data
+  /api/settings/alerts:
+    get:
+      operationId: getAlertSettings
+      summary: Get renewal reminder rules and recent alert logs
+      responses:
+        '200':
+          description: Alert settings and recent logs
+    put:
+      operationId: updateAlertSettings
+      summary: Update renewal reminder rules (tiers, channels, default group, zombie warning days)
+      responses:
+        '200':
+          description: Updated alert settings
+  /api/alerts/scan:
+    post:
+      operationId: runAlertScan
+      summary: Trigger an immediate renewal alert scan across all active subscriptions
+      responses:
+        '200':
+          description: Scan result summary
+  /api/alerts/test:
+    post:
+      operationId: sendTestAlert
+      summary: Send a test renewal reminder notification to current user or configured group
+      responses:
+        '200':
+          description: Test notification result
+  /api/departments:
+    get:
+      operationId: listDepartments
+      summary: Fetch organization departments for subscription attribution
+      responses:
+        '200':
+          description: Department list
+  /api/uploads:
+    post:
+      operationId: uploadReceipt
+      summary: Upload renewal invoice or payment receipt (JPG/PNG/WebP/PDF)
+      responses:
+        '201':
+          description: Uploaded file metadata
+  /api/uploads/{id}/link:
+    post:
+      operationId: createUploadLink
+      summary: Create a 60-second one-time link for previewing or downloading an uploaded receipt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Short link URL
+  /api/exports:
+    post:
+      operationId: createExportLink
+      summary: Register generated CSV or Excel export payload and obtain a 60-second download link
+      responses:
+        '200':
+          description: Download link URL
+  /api/downloads/{token}:
+    get:
+      operationId: downloadShortLink
+      x-doo-cli: false
+      summary: Consume a 60-second one-time download short link
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File binary stream
+        '404':
+          description: Expired or already consumed

@@ -1,0 +1,233 @@
+openapi: 3.1.0
+info:
+  title: Bank Reconciliation API (银行对账)
+  version: "0.1.0"
+  description: >-
+    Multi-entity, multi-account bank and payment statement reconciliation API.
+    All `/api/*` endpoints (except `/api/health`) require `Authorization: Bearer <appToken>`.
+    Per governance policy, AI tools are scoped to read, inspection, matching suggestion, and dry-run simulation;
+    posting allocations, confirming adjustments, period locking, and reversals must be confirmed in the UI.
+
+servers:
+  - url: /apps/reconcile
+    description: Application base path
+
+tags:
+  - name: system
+    description: Health, authenticated profile, roles, and dashboard KPIs
+  - name: reconciliation
+    description: Unmatched bank lines, open items, matching suggestions, and allocation dry-run preview
+  - name: periods
+    description: Period balance reconciliation statements, variance analysis, and close readiness
+  - name: accounts
+    description: Multi-entity accounts, matching rules, and import templates
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: Service health check (no authentication required)
+      tags: [system]
+      responses:
+        "200":
+          description: Service status, version, and SQLite WAL status
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user, finance roles, permissions, and workspace summary
+      tags: [system]
+      responses:
+        "200":
+          description: User profile, role flags, and unmatched/claiming counts
+        "401":
+          description: Unauthorized (missing or invalid bearer token)
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get reconciliation KPI summary (unmatched counts, claiming counts, reconciled totals, periods)
+      tags: [system]
+      parameters:
+        - name: account_id
+          in: query
+          required: false
+          description: Optional account ID filter
+          schema: { type: string }
+        - name: period_key
+          in: query
+          required: false
+          description: Optional accounting period filter (YYYY-MM)
+          schema: { type: string, example: "2026-12" }
+      responses:
+        "200":
+          description: Aggregated reconciliation dashboard metrics
+        "401":
+          description: Unauthorized
+
+  /api/accounts:
+    get:
+      operationId: listAccounts
+      summary: List configured multi-entity accounts with masked account numbers
+      tags: [accounts]
+      responses:
+        "200":
+          description: List of accounts (bank account numbers middle-masked)
+        "401":
+          description: Unauthorized
+
+  /api/unmatched:
+    get:
+      operationId: listUnmatched
+      summary: List unmatched/partial bank lines and unsettled business open items within authorized scope
+      tags: [reconciliation]
+      parameters:
+        - name: account_id
+          in: query
+          required: false
+          schema: { type: string }
+        - name: period_key
+          in: query
+          required: false
+          schema: { type: string, example: "2026-12" }
+      responses:
+        "200":
+          description: Unmatched bank lines and open items with counts
+        "401":
+          description: Unauthorized
+
+  /api/matches/suggest:
+    get:
+      operationId: suggestMatches
+      summary: Compute explainable 1:1, 1:N, fee-adjusted, and internal-transfer match candidates without posting
+      tags: [reconciliation]
+      parameters:
+        - name: bank_line_id
+          in: query
+          required: false
+          description: Specific bank line ID to evaluate
+          schema: { type: string, example: "bl-1001" }
+        - name: account_id
+          in: query
+          required: false
+          schema: { type: string }
+        - name: period_key
+          in: query
+          required: false
+          schema: { type: string, example: "2026-12" }
+        - name: date_window_days
+          in: query
+          required: false
+          description: Cross-day matching window in days (default 14)
+          schema: { type: integer, minimum: 1, maximum: 90, default: 14 }
+      responses:
+        "200":
+          description: Ranked match suggestions with score breakdown, ambiguity flags, and variance indicators
+        "401":
+          description: Unauthorized
+
+  /api/allocations/preview:
+    post:
+      operationId: previewAllocation
+      summary: Dry-run simulation of a proposed allocation and adjustment set (no database mutation)
+      tags: [reconciliation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bank_line_id]
+              properties:
+                bank_line_id:
+                  type: string
+                  example: "bl-1001"
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [open_item_id, amount_cents]
+                    properties:
+                      open_item_id: { type: string, example: "oi-1001-a" }
+                      amount_cents: { type: integer, example: 60000 }
+                adjustments:
+                  type: array
+                  items:
+                    type: object
+                    required: [category, signed_amount_cents]
+                    properties:
+                      category:
+                        type: string
+                        enum: [bank_fee, refund, rounding, fx_diff, interest, other]
+                      signed_amount_cents: { type: integer, example: -300 }
+                      reason: { type: string, example: "Channel handling fee" }
+                fx_rate_num:
+                  type: integer
+                  description: Optional exact FX numerator (math/big.Rat)
+                fx_rate_den:
+                  type: integer
+                  description: Optional exact FX denominator (math/big.Rat)
+      responses:
+        "200":
+          description: Exact dry-run balance math and validation errors
+        "401":
+          description: Unauthorized
+        "404":
+          description: Bank line not found
+        "422":
+          description: Invalid simulation payload
+
+  /api/periods:
+    get:
+      operationId: listPeriods
+      summary: List accounting periods with live balance reconciliation figures and close readiness
+      tags: [periods]
+      parameters:
+        - name: account_id
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Periods with balance reconciliation statements
+        "401":
+          description: Unauthorized
+
+  /api/periods/{id}/variance:
+    get:
+      operationId: getPeriodVariance
+      summary: Inspect period balance reconciliation statement, opening continuity check, aging buckets, and close blockers
+      tags: [periods]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, example: "per-icbc-2026-12" }
+      responses:
+        "200":
+          description: Detailed period variance report, close blockers, and unmatched snapshot
+        "401":
+          description: Unauthorized
+        "404":
+          description: Period not found
+
+  /api/rules/test:
+    post:
+      operationId: testRules
+      summary: Dry-run active matching and cleaning rules against sample counterparty and memo text
+      tags: [accounts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                counterparty: { type: string, example: "宏达商贸(支付宝)" }
+                memo: { type: string, example: "订单ORD-202612-1001渠道实收(已扣手续费3.00)" }
+                bank_tx_no: { type: string, example: "ALI202612100001" }
+      responses:
+        "200":
+          description: Normalized counterparty/memo, extracted business reference, and matched rules
+        "401":
+          description: Unauthorized

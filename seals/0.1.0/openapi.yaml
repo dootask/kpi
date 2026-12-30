@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: DooTask Seals & Stamping Ledger API
+  version: 0.1.0
+  description: Enterprise seal registry, stamping approval, outing mutex lock, mandatory proof archiving, overdue alert scanning, and compliance audit ledger API.
+servers:
+  - url: /apps/seals
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Service status and version
+  /api/me:
+    get:
+      summary: Current authenticated user, roles, and live badge counts
+      responses:
+        "200":
+          description: User context and permissions
+  /api/seals:
+    get:
+      summary: List all enterprise seals with usage counters and outing status
+      responses:
+        "200":
+          description: Seal list
+    post:
+      summary: Create a seal record (admin only)
+      responses:
+        "201":
+          description: Created seal
+  /api/seals/{id}:
+    put:
+      summary: Update a seal record (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated seal
+  /api/seals/{id}/status:
+    post:
+      summary: Disable (report lost) or re-enable a seal (admin/keeper)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated seal status
+  /api/requests:
+    get:
+      summary: List stamping requests with KPI summary and filters
+      responses:
+        "200":
+          description: Request list and dashboard KPIs
+    post:
+      summary: Create a new stamping or outing request (enforces disabled & outing mutex locks)
+      responses:
+        "201":
+          description: Created request
+        "409":
+          description: SEAL_DISABLED or SEAL_CHECKED_OUT conflict
+  /api/requests/{id}:
+    get:
+      summary: Get stamping request detail with attachments and audit logs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Request detail
+  /api/requests/{id}/approve:
+    post:
+      summary: Approve current approval step
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated request
+  /api/requests/{id}/reject:
+    post:
+      summary: Reject stamping request with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rejected request
+  /api/requests/{id}/execute:
+    post:
+      summary: Custodian confirms stamping or outing checkout and issues sequential SEAL-YYYY-NNNN number
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Executed request with usageNo
+        "409":
+          description: SEAL_DISABLED or SEAL_CHECKED_OUT conflict
+  /api/requests/{id}/return:
+    post:
+      summary: Custodian inspects and checks in returned outing seals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Returned request
+  /api/requests/{id}/archive:
+    post:
+      summary: Archive request after mandatory stamped-proof verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Archived request
+        "409":
+          description: PROOF_REQUIRED when mandatory stamped scan is missing
+  /api/outings:
+    get:
+      summary: List active checked-out seals and outing history with overdue status
+      responses:
+        "200":
+          description: Outing tracking data
+  /api/audit-logs:
+    get:
+      summary: List immutable compliance audit logs
+      responses:
+        "200":
+          description: Audit log entries
+  /api/uploads:
+    post:
+      summary: Upload draft document or stamped-proof file (JPG/PNG/WebP/PDF only)
+      responses:
+        "201":
+          description: Uploaded file record
+        "400":
+          description: Rejected disallowed file type or XSS payload
+  /api/uploads/{id}/link:
+    post:
+      summary: Generate 60-second one-time download/preview link for uploaded file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Signed short link
+  /api/exports:
+    post:
+      summary: Stage client-generated dual-sheet .xlsx for 60s one-time download
+      responses:
+        "200":
+          description: Signed short link
+  /api/downloads/{token}:
+    get:
+      summary: Consume 60-second one-time download token
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File binary stream
+        "404":
+          description: Token expired or already consumed
+  /api/settings:
+    get:
+      summary: Get alert and governance settings
+      responses:
+        "200":
+          description: Settings
+    put:
+      summary: Update alert and governance settings (admin only)
+      responses:
+        "200":
+          description: Updated settings
+  /api/settings/scan-overdue:
+    post:
+      summary: Manually trigger overdue outing scan and alerts (admin only)
+      responses:
+        "200":
+          description: Scan summary
+  /api/settings/remind/{requestId}:
+    post:
+      summary: Send overdue return reminder to borrower and alert group
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reminder delivery result
+  /api/projects:
+    get:
+      summary: List active DooTask projects for task linking
+      responses:
+        "200":
+          description: Project list

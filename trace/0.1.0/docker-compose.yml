@@ -1,0 +1,23 @@
+services:
+  trace:
+    image: "dootask/trace:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - TRACE_ADMIN_USER_IDS=${TRACE_ADMIN_USER_IDS}
+      - TRACE_QUALITY_USER_IDS=${TRACE_QUALITY_USER_IDS}
+      - TRACE_ENGINEER_USER_IDS=${TRACE_ENGINEER_USER_IDS}
+      - TRACE_OPERATOR_USER_IDS=${TRACE_OPERATOR_USER_IDS}
+      - TRACE_SKIP_SEED=${TRACE_SKIP_SEED:-false}
+      - TRACE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-trace}
+    volumes:
+      - trace-data:/app/data
+
+volumes:
+  trace-data:

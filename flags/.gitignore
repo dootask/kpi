@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.exe
+*.out
+coverage.txt
+src/backend/server
+src/frontend/dist

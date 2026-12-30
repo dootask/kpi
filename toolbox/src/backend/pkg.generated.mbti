@@ -1,0 +1,158 @@
+// Generated file, DON'T EDIT IT
+package "dootask/toolbox_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.0"
+
+pub const MAX_PRESET_PAYLOAD_BYTES : Int32 = 131_072
+
+pub const MAX_RECENT_TOOLS : Int32 = 12
+
+pub const MAX_SNIPPET_BYTES : Int32 = 262_144
+
+pub fn encode_str_array_json(Array[String]) -> String
+
+pub fn expires_in_to_ms(String) -> Int64?
+
+pub fn is_valid_tool_id(String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn json_str_array(Map[String, @json.Json], String, max_len? : Int32) -> Array[String]
+
+pub fn parse_str_array_json(String) -> Array[String]
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  version : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  mut auth_hook : ((String) -> AuthUser?)?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PresetRecord {
+  id : String
+  tool_id : String
+  name : String
+  description : String
+  payload : @json.Json
+  visibility : String
+  tags : Array[String]
+  is_builtin : Bool
+  created_by : Int32
+  created_by_name : String
+  created_by_avatar : String
+  created_at : Int64
+  updated_at : Int64
+}
+pub fn PresetRecord::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnippetRecord {
+  id : String
+  share_token : String
+  title : String
+  content : String
+  language : String
+  tool_id : String
+  visibility : String
+  burn_after_read : Bool
+  expires_at : Int64
+  view_count : Int32
+  created_by : Int32
+  created_by_name : String
+  created_by_avatar : String
+  created_at : Int64
+}
+pub fn SnippetRecord::to_detail_json(Self, include_content? : Bool, is_public? : Bool) -> @json.Json
+pub fn SnippetRecord::to_summary_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+}
+pub fn Store::close(Self) -> Unit
+pub fn Store::create_preset(Self, String, String, String, @json.Json, String, Array[String], AuthUser) -> PresetRecord raise @plugin_kit.ApiFail
+pub fn Store::create_snippet(Self, String, String, String, String, String, Bool, Int64, AuthUser) -> SnippetRecord raise @plugin_kit.ApiFail
+pub fn Store::delete_preset(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_snippet(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::get_popular_tools(Self, limit? : Int32) -> Array[ToolUsageStat] raise @plugin_kit.ApiFail
+pub fn Store::get_preferences(Self, Int32) -> UserPreferences raise @plugin_kit.ApiFail
+pub fn Store::get_preset(Self, String) -> PresetRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_public_snippet_by_token(Self, String) -> SnippetRecord? raise @plugin_kit.ApiFail
+pub fn Store::get_snippet_by_id(Self, String) -> SnippetRecord? raise @plugin_kit.ApiFail
+pub fn Store::increment_snippet_view(Self, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::increment_tool_usage(Self, String) -> ToolUsageStat raise @plugin_kit.ApiFail
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::list_presets(Self, Int32, tool_id? : String, scope? : String, q? : String) -> Array[PresetRecord] raise @plugin_kit.ApiFail
+pub fn Store::list_snippets(Self, Int32, scope? : String, q? : String) -> Array[SnippetRecord] raise @plugin_kit.ApiFail
+pub fn Store::open(String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::purge_expired_snippets(Self, now_ms? : Int64) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::random_hex_sync(Self, Int32) -> String raise @plugin_kit.ApiFail
+pub fn Store::record_recent_tool(Self, Int32, String) -> UserPreferences raise @plugin_kit.ApiFail
+pub fn Store::save_preferences(Self, Int32, Array[String], Array[String], Array[String]) -> UserPreferences raise @plugin_kit.ApiFail
+pub fn Store::set_snippet_expires_at_for_test(Self, String, Int64) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::update_preset(Self, String, String, String, @json.Json, String, Array[String]) -> PresetRecord? raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolUsageStat {
+  tool_id : String
+  use_count : Int64
+  last_used_at : Int64
+}
+pub fn ToolUsageStat::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserPreferences {
+  user_id : Int32
+  favorites : Array[String]
+  pinned : Array[String]
+  recent : Array[String]
+  updated_at : Int64
+}
+pub fn UserPreferences::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

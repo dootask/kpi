@@ -1,0 +1,17 @@
+name:
+  en: Webhook & DevOps Hub
+  zh: 集成与自动化中心
+description:
+  en: Funnel GitLab, build, and monitoring alerts into team chats—merge repeat floods and silence overnight noise.
+  zh: 把代码、构建与监控告警聚到一处，重复刷屏自动合并，静默时段半夜不炸群。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/webhook-hub
+tags:
+  - Webhook
+  - DevOps
+  - 集成
+  - 自动化
+  - 告警
+categories:
+  - ops

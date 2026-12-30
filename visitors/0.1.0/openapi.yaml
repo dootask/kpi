@@ -1,0 +1,567 @@
+openapi: 3.0.3
+info:
+  title: Visitors Management API
+  version: "0.1.0"
+  description: >-
+    REST API for the Visitors Management plugin (100% MoonBit Native backend).
+    Supports visitor invitations, group companions, temporary parking spot assignment & release,
+    QR passes, badge printing, unauthenticated public booking & lobby tablet Kiosk self-registration,
+    approval workflow, front-desk check-in/check-out, handwritten NDA signing, real-time host arrival alerts,
+    overstay detection & idempotent alerts, frequent visitors, blacklist enforcement, and analytics.
+servers:
+  - url: http://visitors:3000
+    description: Internal container service endpoint
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: whoami
+      summary: Current authenticated user, roles, KPI stats (including overstays & parking), and settings
+      responses:
+        "200":
+          description: Authenticated context
+        "401":
+          description: Unauthorized
+  /api/stats:
+    get:
+      operationId: get-stats
+      summary: Get visitor KPI statistics (in-house, expected today, pending approval, overstays, parking)
+      responses:
+        "200":
+          description: Visitor statistics
+  /api/analytics:
+    get:
+      operationId: get-analytics
+      summary: Get 14-day visit trend, Top 5 visiting companies, NDA sign rate, avg stay duration, overstay rate, and live parking utilization
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 14
+            minimum: 7
+            maximum: 30
+      responses:
+        "200":
+          description: Analytics report
+  /api/overstays:
+    get:
+      operationId: list-overstays
+      summary: List currently in-house visitors who exceeded max stay hours or daily cutoff time
+      responses:
+        "200":
+          description: Overstay visits list
+  /api/overstays/check:
+    post:
+      operationId: check-overstays
+      summary: Manually trigger overstay scan and idempotently notify host and reception staff
+      responses:
+        "200":
+          description: Overstay scan summary (overstayCount, alertedCount, skippedCount)
+        "403":
+          description: Admin or reception role required
+  /api/parking:
+    get:
+      operationId: list-parking
+      summary: List temporary visitor parking spots and availability summary
+      responses:
+        "200":
+          description: Parking spots list and summary
+    post:
+      operationId: create-parking-spot
+      summary: Create a new temporary visitor parking spot (admin or reception)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                zone:
+                  type: string
+                  default: B1
+                code:
+                  type: string
+                label:
+                  type: string
+      responses:
+        "201":
+          description: Created parking spot
+        "409":
+          description: Duplicate spot code
+  /api/parking/{id}:
+    patch:
+      operationId: update-parking-spot
+      summary: Update parking spot label/status or manually release an occupied spot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [release]
+                status:
+                  type: string
+                  enum: [available, disabled]
+                label:
+                  type: string
+      responses:
+        "200":
+          description: Updated parking spot
+    delete:
+      operationId: delete-parking-spot
+      summary: Delete an unoccupied temporary parking spot (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "409":
+          description: Spot is currently occupied
+  /api/visits:
+    get:
+      operationId: list-visits
+      summary: List visitor records with filters, companions, parking info, overstay flags, and KPI summary
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, approved, checked_in, checked_out, rejected, cancelled]
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [all, invite, public, kiosk]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: overstay
+          in: query
+          schema:
+            type: boolean
+        - name: mine
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Filtered visits and KPI stats
+    post:
+      operationId: create-invite
+      summary: Create a staff visitor invitation (supports group companions & temporary parking spot) and issue a QR pass code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visitorName, visitorPhone, expectedAt]
+              properties:
+                visitorName:
+                  type: string
+                visitorPhone:
+                  type: string
+                visitorCompany:
+                  type: string
+                visitorIdNo:
+                  type: string
+                purpose:
+                  type: string
+                expectedAt:
+                  type: string
+                expectedEndAt:
+                  type: string
+                companionCount:
+                  type: integer
+                companions:
+                  type: array
+                  items:
+                    type: object
+                    required: [name]
+                    properties:
+                      name:
+                        type: string
+                      phone:
+                        type: string
+                      idNo:
+                        type: string
+                plateNumber:
+                  type: string
+                parkingSpotId:
+                  type: string
+                belongings:
+                  type: string
+                receptionLocation:
+                  type: string
+                hostUserid:
+                  type: integer
+                hostName:
+                  type: string
+                requireNda:
+                  type: boolean
+                saveAsFrequent:
+                  type: boolean
+                notes:
+                  type: string
+      responses:
+        "201":
+          description: Invitation created with pass code, pass token, companions, and parking assignment
+        "403":
+          description: Primary visitor or companion blocked by active blacklist rule
+        "409":
+          description: Requested temporary parking spot is already occupied
+  /api/visits/{id}:
+    get:
+      operationId: get-visit
+      summary: Get full details of a visitor record including companions, parking spot, overstay state, and NDA signature
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Visit detail
+    put:
+      operationId: update-visit
+      summary: Update a visitor record (including group companions and parking spot) before check-out
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Updated visit
+        "403":
+          description: Blocked by blacklist rule
+        "409":
+          description: Parking spot conflict
+    delete:
+      operationId: delete-visit
+      summary: Delete a visitor record and release any assigned parking spot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+  /api/visits/{id}/approve:
+    post:
+      operationId: approve-visit
+      summary: Approve a pending public/kiosk visitor registration and issue QR pass
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Approved visit
+  /api/visits/{id}/reject:
+    post:
+      operationId: reject-visit
+      summary: Reject a pending registration and release any reserved parking spot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Rejected visit
+  /api/visits/{id}/cancel:
+    post:
+      operationId: cancel-visit
+      summary: Cancel a visit, invalidate its QR pass, and release any reserved parking spot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled visit
+  /api/visits/{id}/checkin:
+    post:
+      operationId: checkin-visit
+      summary: Verify group blacklist & NDA, optionally assign parking spot, check in whole group or primary visitor, and notify host
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signatureData:
+                  type: string
+                signerName:
+                  type: string
+                skipNdaCheck:
+                  type: boolean
+                parkingSpotId:
+                  type: string
+                plateNumber:
+                  type: string
+                checkInAllCompanions:
+                  type: boolean
+                  default: true
+                companionIds:
+                  type: array
+                  items:
+                    type: string
+                notes:
+                  type: string
+      responses:
+        "200":
+          description: Checked in with arrival notification status
+        "403":
+          description: Blocked by active blacklist rule
+        "409":
+          description: Parking spot conflict
+  /api/visits/{id}/checkout:
+    post:
+      operationId: checkout-visit
+      summary: Check out an in-house visitor, check out all companions, and automatically release temporary parking spot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Checked out visit
+  /api/visits/{id}/companions/{cid}/checkin:
+    post:
+      operationId: checkin-companion
+      summary: Individually verify blacklist and check in a single accompanying group member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated visit with companion checked in
+        "403":
+          description: Companion blocked by blacklist rule
+  /api/visits/{id}/companions/{cid}/checkout:
+    post:
+      operationId: checkout-companion
+      summary: Individually check out a single accompanying group member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated visit with companion checked out
+  /api/checkin/lookup:
+    get:
+      operationId: lookup-pass
+      summary: Look up visitor passes by pass code, token, phone, companion name, license plate, or parking spot
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matched visits with group blacklist status
+  /api/public/config:
+    get:
+      operationId: public-config
+      summary: Public configuration for self-registration and lobby Kiosk (no auth required)
+      responses:
+        "200":
+          description: Public settings, NDA text, and host directory
+  /api/public/kiosk/register:
+    post:
+      operationId: kiosk-register
+      summary: Unauthenticated 3-step lobby tablet Kiosk self-registration with companions and NDA signature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visitorName, visitorPhone]
+              properties:
+                visitorName:
+                  type: string
+                visitorPhone:
+                  type: string
+                visitorCompany:
+                  type: string
+                purpose:
+                  type: string
+                plateNumber:
+                  type: string
+                companions:
+                  type: array
+                  items:
+                    type: object
+                hostUserid:
+                  type: integer
+                hostName:
+                  type: string
+                signatureData:
+                  type: string
+                signerName:
+                  type: string
+      responses:
+        "201":
+          description: Registration completed with digital pass
+        "403":
+          description: Kiosk disabled or blocked by blacklist
+  /api/frequent:
+    get:
+      operationId: list-frequent
+      summary: List saved frequent visitors
+      responses:
+        "200":
+          description: Frequent visitor directory
+    post:
+      operationId: save-frequent
+      summary: Save or update a frequent visitor profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fromVisitId:
+                  type: string
+                visitorName:
+                  type: string
+                visitorPhone:
+                  type: string
+                visitorCompany:
+                  type: string
+                plateNumber:
+                  type: string
+                defaultPurpose:
+                  type: string
+      responses:
+        "201":
+          description: Saved frequent visitor
+  /api/blacklist:
+    get:
+      operationId: list-blacklist
+      summary: List blacklist rules and interception audit logs
+      responses:
+        "200":
+          description: Blacklist rules and logs
+    post:
+      operationId: add-blacklist
+      summary: Create a blacklist interception rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [matchType, matchValue]
+              properties:
+                matchType:
+                  type: string
+                  enum: [phone, name, id_no, company]
+                matchValue:
+                  type: string
+                reason:
+                  type: string
+      responses:
+        "201":
+          description: Created blacklist rule
+  /api/settings:
+    get:
+      operationId: get-settings
+      summary: Get visitor registration, Kiosk, overstay alert, and NDA settings
+      responses:
+        "200":
+          description: Settings object
+    put:
+      operationId: update-settings
+      summary: Update visitor, Kiosk, overstay rules, and NDA settings (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Updated settings

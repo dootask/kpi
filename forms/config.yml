@@ -1,0 +1,18 @@
+name:
+  en: Forms
+  zh: 表单与问卷
+description:
+  en: Build branching forms fast, share via QR, watch live stats, and turn replies into workspace tasks.
+  zh: 拖一拖搭好表单问卷，按选项跳题，扫码填完实时看统计，还能一键转任务。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/forms
+tags:
+  - 表单
+  - 问卷
+  - 收集表
+  - forms
+  - survey
+categories:
+  - collaboration
+  - data

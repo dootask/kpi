@@ -1,0 +1,21 @@
+name:
+  en: Subcontract Collaboration
+  zh: 外协协同
+description:
+  en: Subcontract manufacturing collaboration workspace covering RFQ confirmation, versioned watermarked technical drawings, carton-level shipment & receiving with quantity conservation, nonconformance disposition, restricted vendor portal links, and closed-order supplier scorecards.
+  zh: 面向计划员、收货员、质量员与外协联系人的外协加工协同工作台，覆盖外协任务分发与确认、受控版本与水印图纸、逐箱分批送货与数量守恒核对、来料异常与返工补发闭环、受限外协协同短链及基于已关闭任务的供应商绩效评分卡。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/subcontract
+tags:
+  - 外协协同
+  - 外协加工
+  - 委外制造
+  - 供应商绩效
+  - 制造质量
+  - subcontract
+  - manufacturing
+  - quality
+categories:
+  - operations
+  - manufacturing

@@ -1,0 +1,3 @@
+image: dootask/roster
+context: src
+dockerfile: src/Dockerfile

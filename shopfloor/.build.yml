@@ -1,0 +1,3 @@
+image: dootask/shopfloor
+context: src
+dockerfile: src/Dockerfile

@@ -1,0 +1,42 @@
+# 主程序版本要求：必须严格大于 1.8.45 才允许安装。
+require_version:
+  version: "> 1.8.45"
+  reason:
+    en: Requires DooTask main program newer than 1.8.45.
+    zh: 需要 DooTask 主程序版本高于 1.8.45。
+
+fields:
+  - name: PAYSLIP_ADMIN_USER_IDS
+    label:
+      en: Administrator
+      zh: 管理员
+    placeholder:
+      en: Select users who can issue payslips
+      zh: 选择可以发放工资条的管理员
+    description:
+      en: Admins manage all payslips; others see only their own. Leave empty to treat everyone as admin.
+      zh: 管理员可管理全部工资条，其他人只看自己的。留空则所有人按管理员处理。
+    type: user_select
+
+menu_items:
+  - location: application
+    label:
+      en: Payslip
+      zh: 工资条
+    url: "apps/payslip/?theme={system_theme}&lang={system_lang}&user_id={user_id}&user_token={user_token}"
+    type: iframe
+    immersive: true
+    # 菜单角标（单菜单可省 key=第一个菜单；计数语义由应用维护，打开不自动清零）。
+    # 角标值 = 本人未查看 +（管理员再加 待处理异议 + 通知失败），由后端在相关事件后重算下推（见 src/src/lib/badge.ts）。
+    key: payslip
+    badge_clear_on_open: false
+
+# 应用指令（doo app call）：静态规范文件随包发布；调用目标显式指向 compose 服务 payslip:3000。
+# 仅声明只读 GET 查询接口，路径在 openapi.yaml 内已带 /apps/payslip 前缀（doo 直连容器、不剥前缀、忽略 servers）。
+openapi:
+  file: ./openapi.yaml
+  service: payslip
+  port: 3000
+
+# AI 助手知识库：随包发布，安装「AI 助手」后自动并入检索；卸载自动移除。
+knowledge_base: ./ai-kb

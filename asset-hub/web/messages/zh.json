@@ -1,0 +1,16 @@
+{
+  "Nav": {
+    "dashboard": "首页概览",
+    "approvals": "审批中心",
+    "assets": "资产管理",
+    "consumables": "耗材管理",
+    "system": "系统管理",
+    "help": "帮助中心"
+  },
+  "QuickActions": {
+    "assets": "资产列表",
+    "newAsset": "新增资产",
+    "system": "系统设置"
+  }
+}
+

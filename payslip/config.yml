@@ -1,0 +1,17 @@
+name:
+  en: Payslip
+  zh: 工资条
+description:
+  en: Import and send monthly payslips via DM with watermarks, password lock, and handwritten sign-off.
+  zh: 按月导入并私信发放工资条，带防截屏水印、加密查看与员工手写签收。
+tags:
+  - payslip
+  - salary
+  - hr
+  - 工资条
+categories:
+  - hr
+  - finance
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/payslip

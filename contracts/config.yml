@@ -1,0 +1,18 @@
+name:
+  en: Contracts & Billing
+  zh: 合同台账与回款续签
+description:
+  en: "Log sales and vendor contracts: track installments and invoices, and get early renewal or overdue alerts."
+  zh: 盯紧每份收付款合同：分期开票回款逐笔核销，到期续签和逾期提前提醒。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/contracts
+tags:
+  - 合同
+  - 回款
+  - 财务
+  - 续签
+  - contracts
+  - billing
+categories:
+  - finance

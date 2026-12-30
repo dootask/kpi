@@ -1,0 +1,80 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: VAULT_MASTER_KEY
+    label:
+      en: Master Encryption Key
+      zh: 主加密密钥
+    placeholder:
+      en: Auto-generated 64-char random key for AES-256-GCM encryption
+      zh: 用于服务端 AES-256-GCM 加密的主密钥（默认自动生成 64 位随机密钥）
+    description:
+      en: Keep this key backed up safely. Changing it without re-encryption will make existing secrets unreadable.
+      zh: 请妥善备份该密钥；切勿在已有凭据后随意修改，否则将导致已加密数据无法解密。
+    type: password
+    required: true
+    default: "$random:64"
+  - name: VAULT_ADMINS
+    label:
+      en: Vault Administrators
+      zh: 保险箱管理员
+    placeholder:
+      en: Select users who can manage all vaults, permissions, and audit logs
+      zh: 选择可管理全部保险库、成员权限与审计日志的全局管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as vault admins. Restart the app after changing.
+      zh: 留空时默认由 DooTask 系统管理员担任；修改后需重启应用生效。
+    type: user_select
+  - name: VAULT_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置示例数据
+    description:
+      en: Only takes effect on first startup when no vaults exist.
+      zh: 仅在首次启动且尚无保险库数据时生效。
+    type: select
+    options:
+      - label:
+          en: Create sample vaults and masked demo credentials
+          zh: 创建示例保险库与脱敏演示凭据
+        value: "false"
+      - label:
+          en: Start with empty vaults
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Secret Vault
+      zh: 密钥保险箱
+    url: "apps/vault/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: vault
+  port: 3000
+
+knowledge_base: ./ai-kb

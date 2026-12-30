@@ -1,0 +1,22 @@
+name:
+  en: Product Analytics
+  zh: 转化分析
+description:
+  en: Privacy-first product & website conversion analytics workspace with consent-gated anonymous tracking, 30-minute sessionization, ordered non-consecutive funnels, first-visit cohort retention, k-anonymity (<10) suppression, and frozen embeddable reports.
+  zh: 面向产品与运营团队的隐私友好转化分析工作台：支持同意门槛匿名采集、30 分钟空闲会话切分、有序非连续漏斗、首访同群次日/7日留存、小样本（<10 会话）隐私抑制与冻结报告分享嵌入。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/analytics
+tags:
+  - 转化分析
+  - 产品分析
+  - 漏斗分析
+  - 留存分析
+  - 隐私埋点
+  - analytics
+  - funnel
+  - cohort
+  - retention
+  - privacy
+categories:
+  - data
+  - operations

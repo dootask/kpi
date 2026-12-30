@@ -1,0 +1,22 @@
+services:
+  brand:
+    image: "dootask/brand:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - BRAND_ADMIN_USER_IDS=${BRAND_ADMIN_USER_IDS}
+      - BRAND_MAX_UPLOAD_MB=${BRAND_MAX_UPLOAD_MB:-20}
+      - BRAND_MAX_PIXELS=${BRAND_MAX_PIXELS:-25000000}
+      - BRAND_SKIP_SEED=${BRAND_SKIP_SEED:-false}
+      - BRAND_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-brand}
+    volumes:
+      - brand-data:/app/data
+
+volumes:
+  brand-data:

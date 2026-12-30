@@ -1,0 +1,21 @@
+services:
+  planogram:
+    image: "dootask/planogram:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - PLANOGRAM_ADMIN_USER_IDS=${PLANOGRAM_ADMIN_USER_IDS}
+      - PLANOGRAM_MAX_UPLOAD_MB=${PLANOGRAM_MAX_UPLOAD_MB:-20}
+      - PLANOGRAM_SKIP_SEED=${PLANOGRAM_SKIP_SEED:-false}
+      - PLANOGRAM_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-planogram}
+    volumes:
+      - planogram-data:/app/data
+
+volumes:
+  planogram-data:

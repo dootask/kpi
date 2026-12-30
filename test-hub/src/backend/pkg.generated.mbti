@@ -1,0 +1,455 @@
+// Generated file, DON'T EDIT IT
+package "dootask/test_hub_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.1"
+
+pub const DEFAULT_BOT_NAME : String = "发版质检助手"
+
+pub const DEMO_PROJECT_ID : Int32 = 90001
+
+pub const DEMO_PROJECT_NAME : String = "企业协作平台 v2.5（演示项目）"
+
+pub fn add_days_iso_date(String, Int32) -> String
+
+pub fn build_cases_export_csv(Array[TestCase]) -> String
+
+pub fn build_cases_template_csv() -> String
+
+pub fn build_quality_report_csv(TestPlan, Array[TestPlanItem]) -> String
+
+pub fn build_quality_report_markdown(TestPlan, extra_note? : String, app_id? : String) -> String
+
+pub fn case_type_label_zh(String) -> String
+
+pub fn compute_module_health(Array[TestPlanItem]) -> Array[ModuleHealthItem]
+
+pub fn compute_plan_stats(Array[TestPlanItem]) -> PlanStats
+
+pub fn contains_dangerous_markup(String) -> Bool
+
+pub fn exec_status_label_zh(String) -> String
+
+pub fn format_case_code(Int32) -> String
+
+pub fn is_valid_case_type(String) -> Bool
+
+pub fn is_valid_exec_status_input(String) -> Bool
+
+pub fn is_valid_plan_status(String) -> Bool
+
+pub fn is_valid_priority(String) -> Bool
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_int_array(Map[String, @json.Json], String) -> Array[Int32]
+
+pub fn json_opt_int(Map[String, @json.Json], String) -> Int32?
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn json_str_array(Map[String, @json.Json], String) -> Array[String]
+
+pub fn normalize_case_type(String) -> String
+
+pub fn normalize_exec_status(String) -> String
+
+pub fn normalize_priority(String) -> String
+
+pub fn normalize_steps(Array[TestStep]) -> Array[TestStep]
+
+pub fn normalize_tags(Array[String]) -> Array[String]
+
+pub fn parse_case_code_seq(String) -> Int32
+
+pub fn parse_csv_import_preview(Bytes, String) -> ImportPreviewResult raise @plugin_kit.ApiFail
+
+pub fn parse_linked_bugs_from_json(@json.Json, now_iso? : String) -> Array[LinkedBug]
+
+pub fn parse_linked_bugs_str(String) -> Array[LinkedBug]
+
+pub fn parse_step_results_from_json(@json.Json) -> Array[StepResult]
+
+pub fn parse_step_results_str(String) -> Array[StepResult]
+
+pub fn parse_steps_from_json(@json.Json) -> Array[TestStep]
+
+pub fn parse_steps_str(String) -> Array[TestStep]
+
+pub fn parse_string_array_str(String) -> Array[String]
+
+pub fn split_tags_text(String) -> Array[String]
+
+pub fn today_iso_date() -> String
+
+pub fn validate_spreadsheet_upload(String, String, Bytes) -> (String, String) raise @plugin_kit.ApiFail
+
+pub fn verdict_label_zh(String) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  version : String
+  admin_user_ids : Array[Int32]
+  skip_seed : Bool
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  downloads : @plugin_kit.ShortLinkStore
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut projects_hook : ((String) -> Array[DooTaskProjectLite])?
+  mut tasks_hook : ((String, Int32?, Int32?) -> Array[DooTaskTaskLite])?
+  mut groups_hook : ((String, String) -> Array[DooTaskDialogLite])?
+  mut message_hook : ((String, Int32, String) -> (Bool, String))?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::ensure_bot(Self, String) -> BotConfig?
+pub async fn AppState::fetch_dootask_tasks(Self, String, project_id? : Int32, task_id? : Int32) -> Array[DooTaskTaskLite]
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_dootask_groups(Self, String, query? : String) -> Array[DooTaskDialogLite]
+pub async fn AppState::list_dootask_projects(Self, String) -> Array[DooTaskProjectLite] raise @plugin_kit.ApiFail
+pub async fn AppState::resolve_user_basic(Self, Int32, String) -> UserLite
+pub async fn AppState::send_bot_card_to_group(Self, Int32, String, String) -> (Bool, String)
+pub async fn AppState::send_bot_card_to_user(Self, Int32, String, String) -> (Bool, String)
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_groups_hook(Self, ((String, String) -> Array[DooTaskDialogLite])?) -> Unit
+pub fn AppState::set_message_hook(Self, ((String, Int32, String) -> (Bool, String))?) -> Unit
+pub fn AppState::set_projects_hook(Self, ((String) -> Array[DooTaskProjectLite])?) -> Unit
+pub fn AppState::set_tasks_hook(Self, ((String, Int32?, Int32?) -> Array[DooTaskTaskLite])?) -> Unit
+pub async fn AppState::sync_menu_badge(Self, Int32) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BlockerIssueItem {
+  plan_id : String
+  plan_title : String
+  version : String
+  item_id : String
+  case_code : String
+  title : String
+  module_path : String
+  priority : String
+  status : String
+  actual_result : String
+  linked_bugs : Array[LinkedBug]
+}
+pub fn BlockerIssueItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  userid : Int32?
+  token : String?
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskDialogLite {
+  id : Int32
+  name : String
+  avatar : String
+  people : Int32?
+}
+pub fn DooTaskDialogLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskProjectLite {
+  id : Int32
+  name : String
+  desc : String
+  is_demo : Bool
+}
+pub fn DooTaskProjectLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskTaskLite {
+  id : Int32
+  project_id : Int32
+  name : String
+  complete_at : String?
+  completed : Bool
+}
+pub fn DooTaskTaskLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ImportCaseRow {
+  module_path : String
+  title : String
+  priority : String
+  case_type : String
+  preconditions : String
+  steps : Array[TestStep]
+  tags : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ImportPreviewResult {
+  filename : String
+  total_rows : Int32
+  valid_rows : Int32
+  invalid_rows : Int32
+  rows : Array[ParsedImportRow]
+}
+pub fn ImportPreviewResult::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinkedBug {
+  task_id : Int32
+  title : String
+  completed : Bool
+  project_id : Int32?
+  linked_at : String
+  synced_at : String?
+}
+pub fn LinkedBug::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ModuleHealthItem {
+  module_path : String
+  total : Int32
+  passed : Int32
+  failed : Int32
+  blocked : Int32
+  skipped : Int32
+  untested : Int32
+  pass_rate : Double
+  bug_count : Int32
+}
+pub fn ModuleHealthItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ParsedImportRow {
+  row_number : Int32
+  module_path : String
+  title : String
+  priority : String
+  case_type : String
+  preconditions : String
+  steps : Array[TestStep]
+  tags : Array[String]
+  valid : Bool
+  errors : Array[String]
+}
+pub fn ParsedImportRow::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlanStats {
+  total : Int32
+  untested : Int32
+  passed : Int32
+  failed : Int32
+  blocked : Int32
+  skipped : Int32
+  executed : Int32
+  pass_rate : Double
+  execution_rate : Double
+  linked_bug_count : Int32
+  unresolved_bug_count : Int32
+  p0_failed_count : Int32
+  p0_blocked_count : Int32
+  verdict : String
+  release_gate : String
+  verdict_reason : String
+}
+pub fn PlanStats::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublicQualityReport {
+  title : String
+  version : String
+  project_name : String
+  status : String
+  due_date : String?
+  updated_at : String
+  stats : PlanStats
+  module_health : Array[ModuleHealthItem]
+}
+pub fn PublicQualityReport::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StepResult {
+  step_id : String
+  status : String
+  actual : String
+}
+pub fn StepResult::to_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+}
+pub fn Store::batch_cases_action(Self, Array[String], String, priority? : String, module_id? : String?, project_id? : Int32) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::build_module_path_map(Self, Int32) -> Map[String, (String, String)] raise @plugin_kit.ApiFail
+pub fn Store::bulk_import_cases(Self, Int32, String?, Array[ImportCaseRow], AuthUser) -> Array[TestCase] raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub fn Store::collect_descendant_module_ids(Self, Int32, String) -> Array[String] raise @plugin_kit.ApiFail
+pub fn Store::count_all_cases(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::count_all_plans(Self) -> Int32 raise @plugin_kit.ApiFail
+pub fn Store::create_case(Self, Int32, String, AuthUser, module_id? : String?, priority? : String, case_type? : String, preconditions? : String, steps? : Array[TestStep], owner_id? : Int32, owner_name? : String, owner_avatar? : String, tags? : Array[String]) -> TestCase raise @plugin_kit.ApiFail
+pub fn Store::create_module(Self, Int32, parent_id? : String?, String) -> TestModule raise @plugin_kit.ApiFail
+pub fn Store::create_plan(Self, Int32, String, String, AuthUser, project_name? : String, description? : String, owner_id? : Int32, owner_name? : String, owner_avatar? : String, due_date? : String?, selection_mode? : String, module_ids? : Array[String], priorities? : Array[String], case_ids? : Array[String]) -> TestPlan raise @plugin_kit.ApiFail
+pub fn Store::delete_case(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_module(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_plan(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::duplicate_case(Self, String, AuthUser) -> TestCase? raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_case_by_id(Self, String) -> TestCase? raise @plugin_kit.ApiFail
+pub fn Store::get_global_overview_counts(Self) -> (Int32, Int32, Int32) raise @plugin_kit.ApiFail
+pub fn Store::get_module_by_id(Self, String) -> TestModule? raise @plugin_kit.ApiFail
+pub fn Store::get_plan_by_id(Self, String, include_items? : Bool) -> TestPlan? raise @plugin_kit.ApiFail
+pub fn Store::get_public_report_by_token(Self, String) -> PublicQualityReport? raise @plugin_kit.ApiFail
+pub fn Store::get_quality_report_summary_json(Self, project_id? : Int32, plan_id? : String) -> @json.Json raise @plugin_kit.ApiFail
+pub fn Store::journal_mode(Self) -> String raise @plugin_kit.ApiFail
+pub fn Store::list_cases(Self, Int32, module_id? : String, priority? : String, case_type? : String, keyword? : String) -> Array[TestCase] raise @plugin_kit.ApiFail
+pub fn Store::list_local_projects_with_data(Self) -> Array[(Int32, String)] raise @plugin_kit.ApiFail
+pub fn Store::list_modules(Self, Int32) -> Array[TestModule] raise @plugin_kit.ApiFail
+pub fn Store::list_plans(Self, project_id? : Int32, status? : String, keyword? : String) -> Array[TestPlan] raise @plugin_kit.ApiFail
+pub fn Store::open(String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::seed_if_empty(Self) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_bot_config(Self, BotConfig) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::toggle_plan_public_share(Self, String, Bool) -> TestPlan? raise @plugin_kit.ApiFail
+pub fn Store::update_case(Self, String, title? : String, module_id_specified? : Bool, module_id? : String?, priority? : String, case_type? : String, preconditions? : String, steps? : Array[TestStep], owner_id? : Int32, owner_name? : String, owner_avatar? : String, tags? : Array[String]) -> TestCase? raise @plugin_kit.ApiFail
+pub fn Store::update_module(Self, String, name? : String, parent_id_specified? : Bool, parent_id? : String?, sort_order? : Int32) -> TestModule? raise @plugin_kit.ApiFail
+pub fn Store::update_plan(Self, String, title? : String, version? : String, description? : String, status? : String, owner_id? : Int32, owner_name? : String, owner_avatar? : String, due_date_specified? : Bool, due_date? : String?) -> TestPlan? raise @plugin_kit.ApiFail
+pub fn Store::update_plan_item(Self, String, String, AuthUser, status? : String, actual_result? : String, step_results? : Array[StepResult], linked_bugs? : Array[LinkedBug]) -> (TestPlanItem, TestPlan)? raise @plugin_kit.ApiFail
+pub fn Store::update_plan_item_bugs_synced(Self, String, Map[Int32, (String, Bool)]) -> TestPlan? raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TestCase {
+  id : String
+  project_id : Int32
+  case_code : String
+  title : String
+  module_id : String?
+  module_name : String
+  module_path : String
+  priority : String
+  case_type : String
+  preconditions : String
+  steps : Array[TestStep]
+  owner_id : Int32
+  owner_name : String
+  owner_avatar : String
+  tags : Array[String]
+  created_by : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn TestCase::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TestModule {
+  id : String
+  project_id : Int32
+  parent_id : String?
+  name : String
+  sort_order : Int32
+  case_count : Int32
+  created_at : String
+  updated_at : String
+}
+pub fn TestModule::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TestPlan {
+  id : String
+  project_id : Int32
+  project_name : String
+  title : String
+  version : String
+  description : String
+  status : String
+  owner_id : Int32
+  owner_name : String
+  owner_avatar : String
+  due_date : String?
+  public_token : String?
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  stats : PlanStats
+  items : Array[TestPlanItem]?
+}
+pub fn TestPlan::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TestPlanItem {
+  id : String
+  plan_id : String
+  source_case_id : String?
+  case_code : String
+  title : String
+  module_name : String
+  module_path : String
+  priority : String
+  case_type : String
+  preconditions : String
+  steps : Array[TestStep]
+  tags : Array[String]
+  status : String
+  actual_result : String
+  step_results : Array[StepResult]
+  linked_bugs : Array[LinkedBug]
+  executed_by : Int32?
+  executed_by_name : String
+  executed_at : String?
+  sort_order : Int32
+  updated_at : String
+}
+pub fn TestPlanItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TestStep {
+  id : String
+  action : String
+  expected : String
+}
+pub fn TestStep::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,3 @@
+image: dootask/delivery
+context: src
+dockerfile: src/Dockerfile

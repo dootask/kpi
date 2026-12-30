@@ -1,0 +1,90 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: PROCUREMENT_ADMIN_USER_IDS
+    label:
+      en: Procurement & Finance Administrators
+      zh: 采购与财务管理员
+    placeholder:
+      en: Select members who can approve requests, manage suppliers, and record payable settlements
+      zh: 选择可审批请购单、维护供应商库、登记应付付款及管理全部单据的成员
+    description:
+      en: Leave empty to let system administrators manage all procurement workflows. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备采购与财务管理权限；修改后需重启应用生效
+    type: user_select
+  - name: PROCUREMENT_BUYER_USER_IDS
+    label:
+      en: Purchasing Officers
+      zh: 采购专员
+    placeholder:
+      en: Select buyers who can collect supplier quotes, generate purchase orders, and log QC receipts
+      zh: 选择负责录入供应商报价、比价选商、生成采购订单与到货质检验收的采购专员
+    description:
+      en: Purchasing officers can manage quotes, orders, receipts, and supplier profiles across departments.
+      zh: 采购专员可跨部门执行报价对比、采购下单、到货质检与供应商维护
+    type: user_select
+  - name: PROCUREMENT_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且台账为空时生效
+    type: select
+    options:
+      - label:
+          en: Create 4 suppliers, historical price baselines, 4 purchase requests, 3 purchase orders, 2 QC receipts, and AP ledger
+          zh: 创建 4 家供应商、历史采购价基线、4 份请购单（含 3 家比价矩阵）、3 份采购订单、2 条到货质检及应付台账
+        value: "false"
+      - label:
+          en: Start with empty ledger
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Procurement
+      zh: 采购管理
+    url: "apps/procurement/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: procurement
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: procurement
+    name:
+      en: Procurement
+      zh: 采购管理
+    endpoint: apps/procurement/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 97

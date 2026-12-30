@@ -1,0 +1,22 @@
+name:
+  en: Shortlinks
+  zh: 短链活码
+description:
+  en: Create custom short links and dynamic live QR codes with passcode protection, traffic limits, UTM builder, and real-time scan analytics.
+  zh: 生成自定义短链与动态活码，支持随时热更新目标、客服码轮询、口令与限流控制、UTM 推广拼装及扫码点击分析。
+author: kuaifan
+website: https://shortlinks.app/
+github: https://github.com/dootask/plugins/tree/main/shortlinks
+tags:
+  - 短链
+  - 活码
+  - 二维码
+  - UTM
+  - 营销推广
+  - 数据统计
+  - shortlinks
+  - qr-code
+  - analytics
+categories:
+  - customer
+  - data

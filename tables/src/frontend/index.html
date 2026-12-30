@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>多维表格 · Tables</title>
+    <script>
+      (function () {
+        try {
+          var p = new URLSearchParams(window.location.search);
+          var embed = p.get('embed') === '1' || p.get('embed') === 'true';
+          var t = p.get('theme');
+          var dark =
+            t === 'dark' ||
+            (t !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('embed-mode', embed);
+          root.classList.toggle('dark', dark);
+          root.classList.toggle('light', !dark);
+          root.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      html {
+        background: #f2f3f5;
+      }
+      html.dark {
+        background: #0f0f11;
+      }
+      body {
+        background: transparent;
+      }
+      html.embed-mode,
+      html.embed-mode body,
+      html.embed-mode #root {
+        background: transparent !important;
+        height: auto;
+      }
+      html.embed-mode .tb-boot-shell {
+        display: none;
+      }
+      .tb-boot-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: #f2f3f5;
+        box-sizing: border-box;
+      }
+      html.dark .tb-boot-shell {
+        background: #0f0f11;
+      }
+      .tb-boot-hdr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 54px;
+        padding: 12px 16px;
+        box-sizing: border-box;
+        flex-shrink: 0;
+      }
+      .tb-boot-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tb-boot-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #5e6ae0;
+        flex-shrink: 0;
+      }
+      html.dark .tb-boot-icon {
+        background: #5e6ae0;
+      }
+      .tb-boot-pill,
+      .tb-boot-bar {
+        border-radius: 8px;
+        background: rgba(8, 20, 56, 0.065);
+        animation: tb-boot-pulse 1.35s ease-in-out infinite;
+      }
+      html.dark .tb-boot-pill,
+      html.dark .tb-boot-bar {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .tb-boot-title {
+        width: 96px;
+        height: 18px;
+      }
+      .tb-boot-seg {
+        display: none;
+        width: 210px;
+        height: 32px;
+        border-radius: 12px;
+      }
+      .tb-boot-cta {
+        width: 82px;
+        height: 30px;
+        border-radius: 9999px;
+        background: rgba(132, 197, 106, 0.38);
+        animation: tb-boot-pulse 1.35s ease-in-out infinite;
+      }
+      html.dark .tb-boot-cta {
+        background: rgba(94, 158, 72, 0.42);
+      }
+      .tb-boot-main {
+        flex: 1;
+        min-height: 0;
+        padding: 0 16px 16px;
+        display: flex;
+        box-sizing: border-box;
+      }
+      .tb-boot-card {
+        flex: 1;
+        display: flex;
+        border-radius: 16px;
+        background: #ffffff;
+        border: 1px solid rgba(8, 20, 56, 0.07);
+        overflow: hidden;
+      }
+      html.dark .tb-boot-card {
+        background: #1c1c1e;
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .tb-boot-side {
+        display: none;
+        width: 224px;
+        padding: 16px 14px;
+        border-right: 1px solid rgba(8, 20, 56, 0.07);
+        flex-direction: column;
+        gap: 10px;
+        box-sizing: border-box;
+      }
+      html.dark .tb-boot-side {
+        border-right-color: rgba(255, 255, 255, 0.08);
+      }
+      .tb-boot-body {
+        flex: 1;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-sizing: border-box;
+      }
+      .tb-boot-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tb-boot-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 4px;
+      }
+      .tb-boot-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      @media (min-width: 768px) {
+        .tb-boot-hdr {
+          padding: 12px 24px;
+        }
+        .tb-boot-seg {
+          display: block;
+        }
+        .tb-boot-main {
+          padding: 16px 24px 24px;
+        }
+        .tb-boot-side {
+          display: flex;
+        }
+      }
+      @keyframes tb-boot-pulse {
+        0%,
+        100% {
+          opacity: 0.95;
+        }
+        50% {
+          opacity: 0.48;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tb-boot-pill,
+        .tb-boot-bar,
+        .tb-boot-cta {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="tb-boot-shell" aria-hidden="true">
+        <div class="tb-boot-hdr">
+          <div class="tb-boot-left">
+            <div class="tb-boot-icon"></div>
+            <div class="tb-boot-pill tb-boot-title"></div>
+          </div>
+          <div class="tb-boot-pill tb-boot-seg"></div>
+          <div class="tb-boot-cta"></div>
+        </div>
+        <div class="tb-boot-main">
+          <div class="tb-boot-card">
+            <div class="tb-boot-side">
+              <div class="tb-boot-bar" style="width: 68%; height: 14px"></div>
+              <div class="tb-boot-bar" style="width: 92%; height: 30px"></div>
+              <div class="tb-boot-bar" style="width: 84%; height: 28px"></div>
+              <div class="tb-boot-bar" style="width: 76%; height: 28px"></div>
+            </div>
+            <div class="tb-boot-body">
+              <div class="tb-boot-toolbar">
+                <div class="tb-boot-bar" style="width: 148px; height: 30px"></div>
+                <div class="tb-boot-bar" style="width: 72px; height: 30px"></div>
+                <div class="tb-boot-bar" style="width: 72px; height: 30px"></div>
+              </div>
+              <div class="tb-boot-rows">
+                <div class="tb-boot-row">
+                  <div class="tb-boot-bar" style="flex: 2; height: 34px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 34px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 34px"></div>
+                </div>
+                <div class="tb-boot-row">
+                  <div class="tb-boot-bar" style="flex: 2; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                </div>
+                <div class="tb-boot-row">
+                  <div class="tb-boot-bar" style="flex: 2; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                </div>
+                <div class="tb-boot-row">
+                  <div class="tb-boot-bar" style="flex: 2; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                </div>
+                <div class="tb-boot-row">
+                  <div class="tb-boot-bar" style="flex: 2; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                  <div class="tb-boot-bar" style="flex: 1; height: 32px"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

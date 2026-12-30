@@ -1,0 +1,20 @@
+services:
+  l10n:
+    image: "dootask/l10n:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - L10N_ADMIN_USER_IDS=${L10N_ADMIN_USER_IDS}
+      - L10N_SKIP_SEED=${L10N_SKIP_SEED:-false}
+      - L10N_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-l10n}
+    volumes:
+      - l10n-data:/app/data
+
+volumes:
+  l10n-data:

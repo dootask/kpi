@@ -1,0 +1,23 @@
+# 依赖与构建产物
+node_modules/
+src/node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/**/_build/
+src/packages/**/.mooncakes/
+_build/
+.mooncakes/
+dist/
+dist-ssr/
+
+# 运行时数据（SQLite 落盘，本地开发写在 src/data）
+data/
+src/data/
+
+# 工具/临时
+.playwright-mcp/
+.DS_Store
+*.local
+.env

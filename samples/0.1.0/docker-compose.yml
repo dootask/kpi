@@ -1,0 +1,25 @@
+services:
+  samples:
+    image: "dootask/samples:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SAMPLES_ADMIN_USER_IDS=${SAMPLES_ADMIN_USER_IDS}
+      - SAMPLES_SALES_USER_IDS=${SAMPLES_SALES_USER_IDS}
+      - SAMPLES_ENGINEER_USER_IDS=${SAMPLES_ENGINEER_USER_IDS}
+      - SAMPLES_CUSTODIAN_USER_IDS=${SAMPLES_CUSTODIAN_USER_IDS}
+      - SAMPLES_APPROVER_USER_IDS=${SAMPLES_APPROVER_USER_IDS}
+      - SAMPLES_ADDRESS_VIEWER_IDS=${SAMPLES_ADDRESS_VIEWER_IDS}
+      - SAMPLES_SKIP_SEED=${SAMPLES_SKIP_SEED:-false}
+      - SAMPLES_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-samples}
+    volumes:
+      - samples-data:/app/data
+
+volumes:
+  samples-data:

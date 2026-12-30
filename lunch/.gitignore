@@ -1,0 +1,8 @@
+node_modules/
+dist/
+_build/
+.mooncakes/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store

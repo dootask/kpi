@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="32" fill="#4E6EE6"/>
+  <g transform="translate(64 64) scale(0.85) translate(-64 -64)">
+  <!-- Natural clean folded contract sheet (~64w x 78h) + crisp bottom-right seal -->
+  <path d="M30 30C30 26.1 33.1 23 37 23H75L94 42V94C94 97.9 90.9 101 87 101H37C33.1 101 30 97.9 30 94V30Z" fill="#FFFFFF"/>
+  <path d="M75 23V36C75 39.3 77.7 42 81 42H94L75 23Z" fill="#4E6EE6" fill-opacity="0.30"/>
+  <rect x="41" y="45" width="35" height="6" rx="3" fill="#4E6EE6"/>
+  <rect x="41" y="57" width="40" height="5" rx="2.5" fill="#4E6EE6" fill-opacity="0.28"/>
+  <rect x="41" y="67.5" width="26" height="5" rx="2.5" fill="#4E6EE6" fill-opacity="0.28"/>
+  <path d="M41 85.5C45 80.5 49.5 80.5 52.5 85C55 88.8 59 88 63 82.5" stroke="#4E6EE6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="84" cy="87" r="13.5" fill="#4E6EE6" stroke="#FFFFFF" stroke-width="3.6"/>
+  <path d="M78.5 87.2L82.2 90.9L89.8 83.2" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

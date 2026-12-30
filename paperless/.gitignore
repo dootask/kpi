@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/data/
+src/backend/paperless-server
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*

@@ -1,0 +1,4 @@
+members = [
+  ".",
+  "../tables/src/packages/dootask-tools",
+]

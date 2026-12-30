@@ -1,0 +1,92 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: SHIFT_ADMIN_USER_IDS
+    label:
+      en: Shift Administrators
+      zh: 排班系统管理员
+    placeholder:
+      en: Select administrators who manage stores, shift templates, coverage rules, roles, and audit
+      zh: 选择具备门店配置、班次模板、覆盖规则、角色授权与审计权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: SHIFT_MANAGER_USER_IDS
+    label:
+      en: Store Scheduling Managers
+      zh: 门店排班经理
+    placeholder:
+      en: Select store managers who draft, publish rosters, approve shift swaps, and confirm attendance
+      zh: 选择负责编制发布排班表、审批换班与核验出勤的门店经理
+    type: user_select
+  - name: SHIFT_SUPERVISOR_USER_IDS
+    label:
+      en: Shift Supervisors
+      zh: 班组主管
+    placeholder:
+      en: Select supervisors who approve swaps, record attendance, and review coverage
+      zh: 选择负责批准换班、登记出勤与复核岗位覆盖的班组主管
+    type: user_select
+  - name: SHIFT_AUDITOR_USER_IDS
+    label:
+      en: Read-Only Auditors
+      zh: 只读审计员
+    placeholder:
+      en: Select auditors with read-only access to roster versions, reports, and audit logs
+      zh: 选择具备排班版本、报表与审计事件只读查阅权限的审计员
+    type: user_select
+  - name: SHIFT_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample store, weekly roster, qualifications, swaps, and attendance records
+          zh: 预置门店“天河万象城”、2026-05-04 周排班、资格、换班与出勤演示数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Staff Shift
+      zh: 员工排班
+    url: "apps/shift/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: shift
+  port: 3000
+
+knowledge_base: ./ai-kb

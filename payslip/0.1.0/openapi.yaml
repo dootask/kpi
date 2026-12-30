@@ -1,0 +1,297 @@
+openapi: 3.0.3
+info:
+  title: 工资条 Payslip — 只读查询接口
+  version: 0.1.0
+  description: >
+    供 DooTask「应用指令」(doo app call) 与 AI 助手调用的【只读】查询接口。
+    仅暴露 GET 查询类接口（列表 / 明细 / 看板数据来源），不暴露任何
+    发放 / 编辑 / 删除 / 撤回 / 批量写 / 备份还原 / 写设置 等写操作——避免 AI 误改工资数据。
+
+    权限边界与页面一致：服务端凭注入的 Token 头反查真实 userid 后判定身份；
+    管理员（安装时选定的 PAYSLIP_ADMIN_USER_IDS）可查全员，员工仅能查到发给自己的、已发放的工资条。
+    金额字段（gross/deduction/net 及 items[].amount）均为「分」整数。
+
+# 说明：doo app call 直连 compose 服务容器（service:port），绕过 nginx 且不剥前缀；
+# 且其 OpenAPI 解析忽略 servers，仅按 path 原文请求。故下方每个 path 都显式带应用 basePath
+# /apps/payslip 前缀，与容器内 TanStack（basepath=/apps/payslip）实际服务路径一致。
+servers:
+  - url: http://payslip:3000
+    description: 容器内部地址（实际调用目标由 config.yml 的 openapi.service/port 指定）
+
+tags:
+  - name: payslips
+    description: 工资条查询
+  - name: batches
+    description: 批次查询
+  - name: templates
+    description: 工资项模板查询
+  - name: identity
+    description: 身份查询
+
+paths:
+  /apps/payslip/api/me:
+    get:
+      operationId: getMe
+      summary: 查询当前用户身份与是否管理员
+      x-doo-cli-name: whoami
+      tags: [identity]
+      responses:
+        '200':
+          description: 当前用户
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+
+  /apps/payslip/api/payslips:
+    get:
+      operationId: listPayslips
+      summary: 工资条列表（员工看自己已发放的，管理员看全部）
+      description: >
+        分页返回工资条。管理员可用 status/search 过滤；员工仅本人 issued 记录，
+        status/search 会被忽略。若员工端开启了「查看密码」且未通过，金额会被脱敏清零（locked=true）。
+      x-doo-cli-name: list-payslips
+      tags: [payslips]
+      parameters:
+        - name: period
+          in: query
+          description: 按工资月份过滤，格式 YYYY-MM
+          required: false
+          schema: { type: string, example: '2026-06' }
+        - name: status
+          in: query
+          description: 按状态过滤（仅管理员有效）
+          required: false
+          schema:
+            type: string
+            enum: [draft, scheduled, issued, revoked]
+        - name: search
+          in: query
+          description: 按员工 ID 或昵称模糊搜索（仅管理员有效）
+          required: false
+          schema: { type: string }
+        - name: page
+          in: query
+          description: 页码，从 1 开始
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          description: 每页条数
+          required: false
+          schema: { type: integer, minimum: 1, default: 20 }
+      responses:
+        '200':
+          description: 分页结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PayslipPage'
+
+  /apps/payslip/api/payslips/scheduled:
+    get:
+      operationId: listScheduledPayslips
+      summary: 定时发放清单（仅管理员）
+      description: 列出所有处于「定时」状态、待到期发放的工资条（含未到期，附员工昵称）。
+      x-doo-cli-name: list-scheduled
+      tags: [payslips]
+      responses:
+        '200':
+          description: 定时发放清单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayslipListResponse'
+
+  /apps/payslip/api/payslips/unviewed:
+    get:
+      operationId: listUnviewedPayslips
+      summary: 未查看清单（仅管理员）
+      description: 列出已发放但员工尚未打开的工资条，用于催办（附员工昵称）。
+      x-doo-cli-name: list-unviewed
+      tags: [payslips]
+      responses:
+        '200':
+          description: 未查看清单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayslipListResponse'
+
+  /apps/payslip/api/payslips/notify-failed:
+    get:
+      operationId: listNotifyFailedPayslips
+      summary: 通知失败清单（仅管理员）
+      description: 列出已发放但通知私信发送失败的工资条，用于重发跟进（附员工昵称）。
+      x-doo-cli-name: list-notify-failed
+      tags: [payslips]
+      responses:
+        '200':
+          description: 通知失败清单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayslipListResponse'
+
+  /apps/payslip/api/payslips/batch:
+    get:
+      operationId: listBatches
+      summary: 批次列表（仅管理员）
+      description: 列出所有批量发放批次（含月份、状态、条数）。
+      x-doo-cli-name: list-batches
+      tags: [batches]
+      responses:
+        '200':
+          description: 批次列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Batch'
+
+  /apps/payslip/api/payslips/batch/{batchId}:
+    get:
+      operationId: getBatch
+      summary: 批次明细（仅管理员）
+      description: 返回某批次的批次信息及其各行工资条（含当前状态与员工昵称）。
+      x-doo-cli-name: get-batch
+      tags: [batches]
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          description: 批次 ID
+          schema: { type: integer }
+      responses:
+        '200':
+          description: 批次明细
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      batch:
+                        $ref: '#/components/schemas/Batch'
+                      rows:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Payslip'
+        '404':
+          description: 批次不存在
+
+  /apps/payslip/api/salary-templates:
+    get:
+      operationId: listSalaryTemplates
+      summary: 工资项模板列表（仅管理员）
+      description: 列出所有工资项模板（明细项可含可空的默认金额，单位为分）。
+      x-doo-cli-name: list-templates
+      tags: [templates]
+      responses:
+        '200':
+          description: 模板列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SalaryTemplate'
+
+components:
+  schemas:
+    MeResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            userId: { type: integer, description: 当前用户 ID（0 表示未认证访客） }
+            isAdmin: { type: boolean, description: 是否为本插件管理员 }
+    PayslipItem:
+      type: object
+      properties:
+        label: { type: string, description: 明细项名称 }
+        amount: { type: integer, description: 金额（分） }
+        type:
+          type: string
+          enum: [earning, deduction]
+          description: 收入项 / 扣除项
+    Payslip:
+      type: object
+      properties:
+        id: { type: integer }
+        userId: { type: integer, description: 员工用户 ID }
+        employeeName: { type: string, description: 员工昵称（解析得到，可能缺失） }
+        period: { type: string, description: 工资月份 YYYY-MM }
+        gross: { type: integer, description: 应发合计（分） }
+        deduction: { type: integer, description: 扣除合计（分） }
+        net: { type: integer, description: 实发（分） }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PayslipItem' }
+        remark: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [draft, scheduled, issued, revoked]
+        issuedAt: { type: string, nullable: true, description: 发放时间 (UTC ISO) }
+        scheduledAt: { type: string, nullable: true, description: 定时发放时间 (UTC ISO) }
+        notifyStatus: { type: string, nullable: true }
+        viewedAt: { type: string, nullable: true }
+        acknowledgedAt: { type: string, nullable: true, description: 签收时间 }
+        locked: { type: boolean, description: 是否因查看密码未通过而脱敏 }
+    PayslipPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Payslip' }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    PayslipListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Payslip' }
+    Batch:
+      type: object
+      properties:
+        id: { type: integer }
+        period: { type: string, description: 批次月份 YYYY-MM }
+        intentStatus:
+          type: string
+          enum: [draft, scheduled, issued]
+        total: { type: integer, description: 批次内工资条数 }
+        createdAt: { type: string, nullable: true }
+    SalaryTemplateItem:
+      type: object
+      properties:
+        label: { type: string }
+        type:
+          type: string
+          enum: [earning, deduction]
+        defaultAmount:
+          type: integer
+          nullable: true
+          description: 预设金额（分），可空
+    SalaryTemplate:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SalaryTemplateItem' }

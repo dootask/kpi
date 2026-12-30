@@ -1,0 +1,12 @@
+# Dependencies & build outputs
+node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/bin/
+src/backend/*.db
+src/backend/*.db-wal
+src/backend/*.db-shm
+*.log
+.DS_Store
+.env
+.env.local

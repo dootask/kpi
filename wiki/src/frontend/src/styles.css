@@ -1,0 +1,715 @@
+@import 'tailwindcss' source('./');
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  font-family:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  /* 胶囊与安全区变量：由 lib/host-layout.ts 实时写入，严禁使用 CSS env() */
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --safe-area-top: 0px;
+  --safe-area-bottom: 0px;
+  --overlay-top: 0px;
+
+  /* 画布与分层表面（对齐主程序 tokens.css） */
+  --canvas: #f2f3f5;
+  --block: #ffffff;
+  --block-2: #f7f8fa;
+  --block-hover: #f7f8fa;
+  --segment: #ffffff;
+  --surface: #ffffff;
+  --overlay: #ffffff;
+  --mask: rgba(0, 0, 0, 0.4);
+
+  /* 半透明填充 */
+  --fill: rgba(8, 20, 56, 0.06);
+  --fill-hover: rgba(8, 20, 56, 0.085);
+  --fill-subtle: rgba(8, 20, 56, 0.03);
+  --fill-pressed: rgba(8, 20, 56, 0.12);
+  --fill-button: rgba(8, 20, 56, 0.09);
+  --fill-button-hover: rgba(8, 20, 56, 0.13);
+  --fill-strong: rgba(8, 20, 56, 0.16);
+  --separator: rgba(8, 20, 56, 0.06);
+
+  /* 文字色阶 */
+  --text: #1f2329;
+  --text-2: #646a73;
+  --text-3: #8f959e;
+  --text-4: #bbbfc4;
+
+  /* 主题绿语义色 */
+  --brand: #84c56a;
+  --brand-hover: #96ce80;
+  --brand-pressed: #79b461;
+  --primary-text: #347d1a;
+  --primary-soft: rgba(132, 197, 106, 0.14);
+  --primary-soft-hover: rgba(132, 197, 106, 0.22);
+
+  --warning: #f5a524;
+  --warning-text: #a05e00;
+  --warning-soft: rgba(245, 165, 36, 0.14);
+
+  --danger: #f04a4a;
+  --danger-hover: #f26565;
+  --danger-text: #d12c32;
+  --danger-soft: rgba(240, 74, 74, 0.1);
+
+  --info: #2f7ae5;
+  --info-text: #1c6bd5;
+  --info-soft: rgba(47, 122, 229, 0.1);
+  --link: #1c6bd5;
+
+  --input-border-hover: rgba(132, 197, 106, 0.75);
+  --input-border-focus: #84c56a;
+  --overlay-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
+  --drawer-shadow: -8px 0 30px rgba(0, 0, 0, 0.12);
+  --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  --background: var(--canvas);
+  --foreground: var(--text);
+  --card: var(--block);
+  --card-foreground: var(--text);
+  --popover: var(--overlay);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--fill-button);
+  --secondary-foreground: var(--text);
+  --muted: var(--fill);
+  --muted-foreground: var(--text-2);
+  --accent: var(--fill);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--separator);
+  --input: var(--fill);
+  --ring: var(--input-border-focus);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0f0f11;
+  --block: #1c1c1e;
+  --block-2: #242426;
+  --block-hover: #28282b;
+  --segment: #3a3a3c;
+  --surface: #1c1c1e;
+  --overlay: #2c2c2e;
+  --mask: rgba(0, 0, 0, 0.6);
+
+  --fill: rgba(255, 255, 255, 0.08);
+  --fill-hover: rgba(255, 255, 255, 0.13);
+  --fill-subtle: rgba(255, 255, 255, 0.04);
+  --fill-pressed: rgba(255, 255, 255, 0.16);
+  --fill-button: rgba(255, 255, 255, 0.12);
+  --fill-button-hover: rgba(255, 255, 255, 0.16);
+  --fill-strong: rgba(255, 255, 255, 0.2);
+  --separator: rgba(255, 255, 255, 0.08);
+
+  --text: #f2f2f2;
+  --text-2: #aeaeb2;
+  --text-3: #98989d;
+  --text-4: #5c5c60;
+
+  --brand: #5e9e48;
+  --brand-hover: #6baa54;
+  --brand-pressed: #558f41;
+  --primary-text: #9ad682;
+  --primary-soft: rgba(132, 197, 106, 0.16);
+  --primary-soft-hover: rgba(132, 197, 106, 0.24);
+
+  --warning: #c98419;
+  --warning-text: #ffb340;
+  --warning-soft: rgba(255, 179, 64, 0.14);
+
+  --danger: #d9473f;
+  --danger-hover: #e5534b;
+  --danger-text: #ff7a72;
+  --danger-soft: rgba(255, 105, 97, 0.16);
+
+  --info: #3478db;
+  --info-text: #6aa6f5;
+  --info-soft: rgba(91, 156, 240, 0.16);
+  --link: #6aa6f5;
+
+  --input-border-hover: rgba(132, 197, 106, 0.6);
+  --input-border-focus: #84c56a;
+  --overlay-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.5);
+  --drawer-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), -10px 0 36px rgba(0, 0, 0, 0.55);
+  --segment-shadow: none;
+}
+
+@theme inline {
+  --font-sans:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-canvas: var(--canvas);
+  --color-block: var(--block);
+  --color-block-2: var(--block-2);
+  --color-block-hover: var(--block-hover);
+  --color-segment: var(--segment);
+  --color-surface: var(--surface);
+  --color-overlay: var(--overlay);
+  --color-mask: var(--mask);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-fill-subtle: var(--fill-subtle);
+  --color-fill-pressed: var(--fill-pressed);
+  --color-fill-button: var(--fill-button);
+  --color-fill-button-hover: var(--fill-button-hover);
+  --color-fill-strong: var(--fill-strong);
+  --color-separator: var(--separator);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-4: var(--text-4);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-pressed: var(--brand-pressed);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-hover: var(--primary-soft-hover);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-link: var(--link);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--separator);
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    font-size: 14px;
+    line-height: 1.5;
+    background: transparent;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 透明 iframe 嵌入模式：强制 color-scheme: normal 与透明画布，防止浏览器因宿主与 iframe color-scheme 不一致绘制不透明底色 */
+  html.wiki-embed,
+  html.wiki-embed.light,
+  html.wiki-embed.dark {
+    color-scheme: normal !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+  html.wiki-embed body,
+  html.wiki-embed #root {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .wiki-app-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: var(--capsule-top, 12px);
+    padding-bottom: 12px;
+    padding-left: 16px;
+    padding-right: var(--capsule-inset, 16px);
+    background: transparent;
+    border-bottom: none;
+    min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 768px) {
+    .wiki-app-header {
+      padding-top: var(--capsule-top, 12px);
+      padding-bottom: 12px;
+      padding-left: 24px;
+      padding-right: var(--capsule-inset, 24px);
+      min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+    }
+  }
+
+  .wiki-header-btn {
+    height: var(--capsule-height, 30px);
+    min-height: var(--capsule-height, 30px);
+  }
+
+  .wiki-backdrop {
+    background-color: var(--mask);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity 160ms ease-in;
+  }
+
+  .wiki-backdrop[data-state='open'] {
+    opacity: 1;
+    transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .wiki-drawer-panel {
+    transform: translate3d(100%, 0, 0);
+    transition: transform 180ms cubic-bezier(0.4, 0, 1, 1);
+    will-change: transform;
+  }
+
+  .wiki-drawer-panel[data-state='open'] {
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    @starting-style {
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+
+  .wiki-modal-panel {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+    transition:
+      opacity 150ms ease-in,
+      transform 150ms ease-in;
+    will-change: opacity, transform;
+  }
+
+  .wiki-modal-panel[data-state='open'] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition:
+      opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    @starting-style {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0) scale(0.96);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wiki-backdrop,
+    .wiki-backdrop[data-state='open'],
+    .wiki-drawer-panel,
+    .wiki-drawer-panel[data-state='open'],
+    .wiki-modal-panel,
+    .wiki-modal-panel[data-state='open'] {
+      transition: none !important;
+    }
+  }
+
+  .wiki-drawer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: var(--capsule-top, 12px);
+    padding-bottom: 12px;
+    padding-left: 12px;
+    padding-right: var(--capsule-inset, 16px);
+    min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 768px) {
+    .wiki-drawer-header {
+      padding-top: var(--drawer-capsule-top, 16px);
+      padding-bottom: 12px;
+      padding-left: 16px;
+      padding-right: var(--drawer-capsule-inset, 20px);
+      min-height: calc(var(--drawer-capsule-top, 16px) + var(--capsule-height, 30px) + 12px);
+    }
+  }
+
+  .wiki-safe-bottom {
+    padding-bottom: calc(20px + var(--safe-bottom));
+  }
+
+  .wiki-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    border-radius: 8px;
+    border: 1.5px solid transparent;
+    background-color: var(--fill);
+    color: var(--text);
+    padding: 0 10px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  @media (pointer: coarse) {
+    .wiki-input {
+      height: 40px;
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 16px;
+    }
+  }
+
+  .wiki-input.with-icon {
+    padding-left: 34px;
+  }
+
+  /* iOS WebKit 日期输入垂直居中与防溢出 */
+  input[type='date'],
+  input[type='datetime-local'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    line-height: 1.25;
+  }
+
+  input[type='date']::-webkit-date-and-time-value,
+  input[type='datetime-local']::-webkit-date-and-time-value,
+  input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-height: 100%;
+  }
+
+  input[type='date'].wiki-input,
+  input[type='datetime-local'].wiki-input,
+  input[type='time'].wiki-input {
+    inline-size: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+    text-align: left;
+  }
+
+  .wiki-input:focus {
+    border-color: var(--input-border-focus);
+    background-color: var(--block);
+  }
+
+  .wiki-textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 96px;
+    border-radius: 8px;
+    border: 1.5px solid transparent;
+    background-color: var(--fill);
+    color: var(--text);
+    padding: 10px 10px;
+    font-size: 14px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  @media (pointer: coarse) {
+    .wiki-textarea {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 16px;
+    }
+  }
+
+  .wiki-textarea:focus {
+    border-color: var(--input-border-focus);
+    background-color: var(--block);
+  }
+
+  .wiki-switch {
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--fill-strong);
+    position: relative;
+    border: 0;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .wiki-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 150ms ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  }
+
+  .wiki-switch[aria-checked='true'] {
+    background: var(--brand);
+  }
+
+  .wiki-switch[aria-checked='true']::after {
+    transform: translateX(16px);
+  }
+
+  /* 安全 Markdown 渲染样式（含 Callout / 表格 / 任务清单 / 代码块） */
+  .wiki-md {
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.78;
+    word-break: break-word;
+  }
+  .wiki-md-h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 1.2em 0 0.6em;
+    line-height: 1.35;
+    scroll-margin-top: 24px;
+  }
+  .wiki-md-h2 {
+    font-size: 1.22rem;
+    font-weight: 650;
+    margin: 1.15em 0 0.55em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--separator);
+    line-height: 1.4;
+    scroll-margin-top: 24px;
+  }
+  .wiki-md-h3,
+  .wiki-md-h4 {
+    font-size: 1.04rem;
+    font-weight: 600;
+    margin: 1em 0 0.45em;
+    scroll-margin-top: 24px;
+  }
+  .wiki-md-p {
+    margin: 0.6em 0;
+  }
+  .wiki-md-ul {
+    list-style: disc;
+    padding-left: 1.45em;
+    margin: 0.6em 0;
+  }
+  .wiki-md-ol {
+    list-style: decimal;
+    padding-left: 1.45em;
+    margin: 0.6em 0;
+  }
+  .wiki-md-ul li,
+  .wiki-md-ol li {
+    margin: 0.28em 0;
+  }
+  .wiki-md-task {
+    list-style: none;
+    margin-left: -1.45em;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .wiki-md-quote {
+    margin: 0.8em 0;
+    padding: 0.7em 1em;
+    border-left: 3px solid var(--brand);
+    background: var(--primary-soft);
+    border-radius: 0 10px 10px 0;
+    color: var(--text);
+  }
+  .wiki-md-callout {
+    margin: 0.85em 0;
+    padding: 0.8em 1em;
+    border-radius: 12px;
+    border-left: 3.5px solid var(--info);
+    background: var(--info-soft);
+  }
+  .wiki-md-callout[data-kind='tip'] {
+    border-left-color: var(--brand);
+    background: var(--primary-soft);
+  }
+  .wiki-md-callout[data-kind='warning'] {
+    border-left-color: var(--warning);
+    background: var(--warning-soft);
+  }
+  .wiki-md-callout[data-kind='danger'] {
+    border-left-color: var(--danger);
+    background: var(--danger-soft);
+  }
+  .wiki-md-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.86em;
+    padding: 0.14em 0.42em;
+    border-radius: 5px;
+    background: var(--fill);
+  }
+  .wiki-md-pre {
+    margin: 0.8em 0;
+    padding: 0.9em 1.05em;
+    border-radius: 12px;
+    background: var(--block-2);
+    border: 1px solid var(--separator);
+    overflow-x: auto;
+    font-size: 0.85em;
+    line-height: 1.62;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .wiki-md-link {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .wiki-md-hr {
+    border: 0;
+    border-top: 1px solid var(--separator);
+    margin: 1.15em 0;
+  }
+  .wiki-md-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 0.85em 0;
+    border-radius: 10px;
+    border: 1px solid var(--separator);
+  }
+  .wiki-md-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .wiki-md-table th,
+  .wiki-md-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--separator);
+    text-align: left;
+  }
+  .wiki-md-table th {
+    background: var(--block-2);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wiki-md-table td {
+    min-width: 100px;
+  }
+  .wiki-md-table code {
+    white-space: nowrap;
+  }
+  .wiki-md-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .wiki-md-img {
+    max-width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--separator);
+    margin: 0.75em 0;
+    display: block;
+  }
+
+  /* 独立悬浮白卡片悬停：保持纯白底色 var(--block) 不变，以轻盈阴影 + 柔和品牌描边提供反馈，杜绝撞色融进 #F2F3F5 画布 */
+  .card-hover {
+    transition:
+      box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    .card-hover:hover {
+      background-color: var(--block);
+      border-color: color-mix(in srgb, var(--brand) 38%, transparent);
+      box-shadow:
+        0 4px 14px rgba(15, 23, 42, 0.06),
+        0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent);
+    }
+    .dark .card-hover:hover {
+      background-color: var(--block);
+      border-color: color-mix(in srgb, var(--brand) 48%, transparent);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.36),
+        0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent);
+    }
+    .wiki-input:hover:not(:focus),
+    .wiki-textarea:hover:not(:focus) {
+      border-color: var(--input-border-hover);
+    }
+    .wiki-hover-fill:hover {
+      background-color: var(--fill-hover);
+    }
+    .wiki-hover-primary:hover {
+      background-color: var(--brand-hover);
+    }
+  }
+}
+
+/* 干净打印视图 */
+@media print {
+  .wiki-no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    height: auto !important;
+  }
+  .wiki-print-article {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+/* 修正圆形与胶囊数字角标在 macOS 等平台字体度量下垂直偏下问题：
+ * text-box-trim 不可继承且仅对块容器生效；外层为 inline-flex 时必须作用于内层 span 子项，
+ * 使 flex align-items: center 对齐真实字形墨水盒（cap ~ alphabetic）。
+ */
+.rounded-full.leading-none.tabular-nums {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.rounded-full.leading-none.tabular-nums > span {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}

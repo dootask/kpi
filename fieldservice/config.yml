@@ -1,0 +1,21 @@
+name:
+  en: Field Service
+  zh: 外勤服务
+description:
+  en: "End-to-end field service workbench for installation, inspection, repair, and follow-up work orders: skill-based dispatch and reassignment, mobile check-in with GPS trust scoring, inspection checklists with before/after photos, conserved material quota approvals, customer sign-off and PDF report revisions, offline queue sync, and SLA escalation dashboard."
+  zh: "面向安装、巡检、维修与回访的全流程外勤服务工作台：按技能与工作量派工改派、出发/到场/离场签到与 GPS 可信度分级、检查清单与前后照片对比、材料授权额度守恒与超额待审、客户签字/拒签返工与不可变 PDF 报告修订、弱网离线队列乱序同步及 SLA 升级看板。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/fieldservice
+tags:
+  - 外勤服务
+  - 现场服务
+  - 工单派发
+  - 巡检维修
+  - SLA看板
+  - 离线同步
+  - fieldservice
+  - field-service
+categories:
+  - operations
+  - collaboration

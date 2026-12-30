@@ -1,0 +1,16 @@
+services:
+  forms:
+    image: "dootask/forms:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - FORMS_ADMIN_USER_IDS=${FORMS_ADMIN_USER_IDS}
+      - FORMS_SKIP_SEED=${FORMS_SKIP_SEED:-false}
+      - FORMS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-forms}
+    volumes:
+      - forms-data:/app/data
+
+volumes:
+  forms-data:

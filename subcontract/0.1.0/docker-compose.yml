@@ -1,0 +1,24 @@
+services:
+  subcontract:
+    image: "dootask/subcontract:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SUBCONTRACT_ADMIN_USER_IDS=${SUBCONTRACT_ADMIN_USER_IDS}
+      - SUBCONTRACT_PLANNER_USER_IDS=${SUBCONTRACT_PLANNER_USER_IDS}
+      - SUBCONTRACT_RECEIVER_USER_IDS=${SUBCONTRACT_RECEIVER_USER_IDS}
+      - SUBCONTRACT_QUALITY_USER_IDS=${SUBCONTRACT_QUALITY_USER_IDS}
+      - SUBCONTRACT_VENDOR_CONTACT_USER_IDS=${SUBCONTRACT_VENDOR_CONTACT_USER_IDS}
+      - SUBCONTRACT_SKIP_SEED=${SUBCONTRACT_SKIP_SEED:-false}
+      - SUBCONTRACT_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-subcontract}
+    volumes:
+      - subcontract-data:/app/data
+
+volumes:
+  subcontract-data:

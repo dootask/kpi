@@ -1,0 +1,17 @@
+name:
+  en: On-Call & Shift Center
+  zh: 值班排班与轮值中心
+description:
+  en: Auto-rotate shift rosters, approve swaps online, and turn handover follow-ups into tasks so nothing slips.
+  zh: 按规则自动排值班表，临时有事在线换班审批，交接遗留一键转任务不丢球。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/oncall
+tags:
+  - 值班
+  - 排班
+  - 轮值
+  - oncall
+  - shift
+categories:
+  - ops

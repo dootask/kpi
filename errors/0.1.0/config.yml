@@ -1,0 +1,75 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/basic
+
+service_permissions:
+  - dialog/msg/sendbot
+
+fields:
+  - name: ERRORS_ADMIN_USER_IDS
+    label:
+      en: Error Tracking Administrators
+      zh: 异常追踪管理员
+    placeholder:
+      en: Select members who can manage all projects, ingest keys, retention policies, and SourceMaps
+      zh: 选择可管理全部项目、上报密钥、留存清理与 SourceMap 的管理员
+    description:
+      en: Leave empty to let system administrators manage all settings. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: ERRORS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize sample order service project, multi-release trends, grouped issues, and SourceMap demo
+          zh: 初始化虚构订单业务演示项目、多版本趋势、归并问题与 SourceMap 样例
+        value: "false"
+      - label:
+          en: Skip sample data (start with an empty workspace)
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Error Tracking
+      zh: 异常追踪
+    url: "apps/errors/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: errors
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: errors
+    name:
+      en: Error Tracking
+      zh: 异常追踪
+    endpoint: apps/errors/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 90

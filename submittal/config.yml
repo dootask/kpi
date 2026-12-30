@@ -1,0 +1,21 @@
+name:
+  en: Technical Submittal
+  zh: 技术报审
+description:
+  en: "Construction technical submittal workbench for materials, equipment, samples, construction plans, shop drawings, and method statements: document controller precheck, serial/parallel multi-party review with page-level annotations, evidence-gated condition closure, watermarked PDF controlled distribution packages, automatic revision superseding, and workday clock metrics."
+  zh: "面向工程材料、设备、样板/样品、施工方案、深化图与方法声明的全流程技术报审工作台：资料员完整性预检（缺项退回不占轮次）、监理/设计/业主串并行会签与逐页批注、证据门禁闭环条件、带水印受控发行包 PDF 与收件签收、新版自动替代旧版失效提示，以及含暂停原因的工作日审查时钟看板。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/submittal
+tags:
+  - 技术报审
+  - 工程资料
+  - 样品报审
+  - 深化图审查
+  - 受控发行
+  - 工作日时钟
+  - submittal
+  - construction
+categories:
+  - operations
+  - collaboration

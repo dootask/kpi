@@ -1,0 +1,23 @@
+name:
+  en: Subscriptions
+  zh: 订阅账单
+description:
+  en: Track recurring domains, SSL certificates, cloud servers, SaaS seats, AI API credits, and rent with monthly/annual cost rollups, renewal calendar, and 30/7/1-day alerts.
+  zh: 统一管理域名、SSL 证书、云服务器、SaaS 会员、AI/API 额度与宽带物业等周期性支出，自动折算月度/年度固定成本，提供续费日历与 30/7/1 天自动预警。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/subscriptions
+tags:
+  - 订阅
+  - 账单
+  - 固定成本
+  - 续费提醒
+  - 域名
+  - 云服务
+  - SaaS
+  - subscriptions
+  - billing
+categories:
+  - finance
+  - ops
+  - admin

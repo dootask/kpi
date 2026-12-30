@@ -1,0 +1,24 @@
+services:
+  commission:
+    image: "dootask/commission:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - COMMISSION_ADMIN_USER_IDS=${COMMISSION_ADMIN_USER_IDS}
+      - COMMISSION_SUPERVISOR_USER_IDS=${COMMISSION_SUPERVISOR_USER_IDS}
+      - COMMISSION_OPS_USER_IDS=${COMMISSION_OPS_USER_IDS}
+      - COMMISSION_PAYROLL_USER_IDS=${COMMISSION_PAYROLL_USER_IDS}
+      - COMMISSION_FINANCE_USER_IDS=${COMMISSION_FINANCE_USER_IDS}
+      - COMMISSION_SKIP_SEED=${COMMISSION_SKIP_SEED:-false}
+      - COMMISSION_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-commission}
+    volumes:
+      - commission-data:/app/data
+
+volumes:
+  commission-data:

@@ -1,0 +1,11 @@
+# Build artifacts & local runtime data
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/.vite/
+src/backend/catalog-server
+data/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+*.log

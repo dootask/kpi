@@ -1,0 +1,21 @@
+services:
+  bookmarks:
+    image: "dootask/bookmarks:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - BOOKMARKS_ADMIN_USER_IDS=${BOOKMARKS_ADMIN_USER_IDS}
+      - BOOKMARKS_HEALTH_CHECK_INTERVAL_MINUTES=${BOOKMARKS_HEALTH_CHECK_INTERVAL_MINUTES:-360}
+      - BOOKMARKS_SKIP_SEED=${BOOKMARKS_SKIP_SEED:-false}
+      - BOOKMARKS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-bookmarks}
+    volumes:
+      - bookmarks-data:/app/data
+
+volumes:
+  bookmarks-data:

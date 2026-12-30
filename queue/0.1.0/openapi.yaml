@@ -1,0 +1,320 @@
+openapi: 3.1.0
+info:
+  title: Queue Desk API
+  version: "0.1.0"
+  description: >
+    Read-only queue load inspection, wait-time estimation, window statistics, and shift summary API
+    for Queue Desk (`queue`). All operations require the caller's platform Bearer application token
+    and enforce site-level scope. Calling, cancellation, priority overrides, screen grant issuance,
+    and deletion operations are excluded from AI tool access and must be performed in the UI.
+servers:
+  - url: /apps/queue
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Platform application token (dta_...) issued for the current authenticated member.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          examples: [unauthorized, forbidden, not_found, conflict, invalid_request]
+        message:
+          type: string
+    QueueLoadItem:
+      type: object
+      properties:
+        queue_id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+        waiting_count:
+          type: integer
+        priority_waiting_count:
+          type: integer
+        serving_count:
+          type: integer
+        called_count:
+          type: integer
+        open_windows:
+          type: integer
+        paused_windows:
+          type: integer
+        estimate_status:
+          type: string
+          enum: [ok, paused, unknown]
+        estimated_min_minutes:
+          type: [integer, "null"]
+        estimated_max_minutes:
+          type: [integer, "null"]
+        median_service_sec:
+          type: [integer, "null"]
+        sample_count:
+          type: integer
+    WindowStat:
+      type: object
+      properties:
+        window_id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        zone:
+          type: string
+        status:
+          type: string
+          enum: [open, paused, closed]
+        clerk_name:
+          type: string
+        current_ticket_no:
+          type: string
+        completed_today:
+          type: integer
+        missed_today:
+          type: integer
+        avg_service_sec:
+          type: [integer, "null"]
+    WaitEstimate:
+      type: object
+      properties:
+        queue_id:
+          type: string
+        queue_name:
+          type: string
+        ahead_count:
+          type: integer
+        open_windows:
+          type: integer
+        estimate_status:
+          type: string
+          enum: [ok, paused, unknown]
+        estimated_min_minutes:
+          type: [integer, "null"]
+        estimated_max_minutes:
+          type: [integer, "null"]
+        median_service_sec:
+          type: [integer, "null"]
+        sample_count:
+          type: integer
+        note:
+          type: string
+    DaySummary:
+      type: object
+      properties:
+        site_id:
+          type: string
+        site_name:
+          type: string
+        service_date:
+          type: string
+        timezone:
+          type: string
+        total_issued:
+          type: integer
+        completed_count:
+          type: integer
+        waiting_count:
+          type: integer
+        serving_count:
+          type: integer
+        missed_count:
+          type: integer
+        cancelled_count:
+          type: integer
+        transferred_count:
+          type: integer
+        median_wait_sec:
+          type: [integer, "null"]
+        p90_wait_sec:
+          type: [integer, "null"]
+        median_service_sec:
+          type: [integer, "null"]
+        no_show_rate:
+          type: [number, "null"]
+        sample_scope:
+          type: string
+  responses:
+    Unauthorized:
+      description: Missing or invalid Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Caller lacks access to this site
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Site or queue not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member profile, roles, and accessible sites
+      responses:
+        "200":
+          description: Authenticated member context
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get workspace queue KPIs across accessible sites
+      parameters:
+        - name: site_id
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard summary metrics
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/sites/{siteId}/load:
+    get:
+      operationId: getQueueLoad
+      summary: Inspect real-time waiting depth, open/paused windows, and wait estimates for all queues at a site
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Real-time queue load for the requested site
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  site_id:
+                    type: string
+                  service_date:
+                    type: string
+                  queues:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/QueueLoadItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/sites/{siteId}/windows/stats:
+    get:
+      operationId: getWindowStats
+      summary: Get live counter status, current ticket, and today's throughput per window at a site
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Window throughput and live state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  site_id:
+                    type: string
+                  service_date:
+                    type: string
+                  windows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/WindowStat"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/queues/{queueId}/estimate:
+    get:
+      operationId: estimateWait
+      summary: Estimate waiting interval for a specific queue based on recent 20 completed tickets and open windows
+      parameters:
+        - name: queueId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ahead
+          in: query
+          description: Optional override for number of tickets ahead (defaults to current waiting count)
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Wait-time estimation result (paused when 0 open windows; unknown when sample < 3)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitEstimate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/sites/{siteId}/summary:
+    get:
+      operationId: getDaySummary
+      summary: Get shift/day statistics (median & P90 wait time, service duration, no-show rate, breakdown)
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          description: Local site service date (YYYY-MM-DD), defaults to site's current local date
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Service day summary and breakdowns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaySummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"

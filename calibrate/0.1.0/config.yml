@@ -1,0 +1,97 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+
+fields:
+  - name: CALIBRATE_ADMIN_USER_IDS
+    label:
+      en: Calibration Administrators
+      zh: 量检校准管理员
+    placeholder:
+      en: Select administrators with full access to ledgers, plans, certificates, reviews, and reports
+      zh: 选择具备全量台账、计划、证书审核、超差处置与审计报表权限的管理员
+    description:
+      en: Leave empty to grant administrator access to workspace administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: CALIBRATE_QUALITY_USER_IDS
+    label:
+      en: Quality Leads
+      zh: 质量负责人
+    placeholder:
+      en: Select quality leads authorized to review certificates, approve impact assessments, and grant temporary releases
+      zh: 选择负责证书审核、超差影响评估批准、临时放行与重新标记合格的质量负责人
+    type: user_select
+  - name: CALIBRATE_ENGINEER_USER_IDS
+    label:
+      en: Metrology Engineers
+      zh: 计量工程师
+    placeholder:
+      en: Select metrology engineers who manage instruments, schedules, dispatches, and calibration results
+      zh: 选择负责量具建档、校准计划、送检登记与多点实测数据录入的计量工程师
+    type: user_select
+  - name: CALIBRATE_OPERATOR_USER_IDS
+    label:
+      en: Shopfloor Operators
+      zh: 现场操作员
+    placeholder:
+      en: Select operators authorized to perform pre-use checks and QR label verification
+      zh: 选择负责使用前确认与扫码状态核验的现场操作员
+    type: user_select
+  - name: CALIBRATE_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample instruments (CAL-SZ-0142 vernier caliper, due-soon alerts, sent-out, OOT quarantine & impact assessment)
+          zh: 预置演示数据（含 CAL-SZ-0142 游标卡尺、到期提醒、送检、超差隔离与影响评估示例）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Calibration Control
+      zh: 量检校准
+    url: "apps/calibrate/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: calibrate
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: calibrate
+    name:
+      en: Calibration Control
+      zh: 量检校准
+    endpoint: apps/calibrate/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 94

@@ -1,0 +1,21 @@
+name:
+  en: Localization
+  zh: 多语翻译
+description:
+  en: Lossless multi-format software localization workspace with JSON/YAML/PO/XLIFF round-trip preservation, placeholder & ICU QA gates, glossary & isolated translation memory, three-way conflict review, and immutable release packaging.
+  zh: 面向研发与本地化团队的多语翻译工作台：支持 JSON/YAML/PO/XLIFF 无损往返导入导出、占位符与复数质检拦截、术语库与项目隔离翻译记忆、三方并发冲突审核与版本冻结发布。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/l10n
+tags:
+  - 多语翻译
+  - 本地化
+  - 国际化
+  - i18n
+  - l10n
+  - localization
+  - translation
+  - glossary
+  - xliff
+categories:
+  - development
+  - collaboration

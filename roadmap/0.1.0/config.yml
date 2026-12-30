@@ -1,0 +1,96 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/add
+  - users/basic
+  - users/bot/list
+  - dialog/lists
+  - dialog/search
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+service_permissions:
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: ROADMAP_ADMIN_USER_IDS
+    label:
+      en: Product Administrators
+      zh: 产品管理员
+    placeholder:
+      en: Select users who can review feedback, manage statuses, merge items, and publish changelogs
+      zh: 选择可评审需求状态、归并重复建议、配置公开门户与发布更新日志的产品管理员
+    description:
+      en: Leave empty to let system administrators act as product admins. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备产品管理权限；修改后需重启应用生效
+    type: user_select
+  - name: ROADMAP_PORTAL_TITLE
+    label:
+      en: Default Public Portal Title
+      zh: 默认公开门户标题
+    placeholder:
+      en: e.g. Product Feedback & Roadmap
+      zh: 例如：产品需求与路线图
+    description:
+      en: Displayed at the top of the login-free public feedback portal on first initialization.
+      zh: 首次初始化时作为免登录公开门户的默认标题
+    type: text
+    default: "产品需求与路线图"
+  - name: ROADMAP_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize 8 sample feedback items and 3 changelogs
+          zh: 初始化 8 条全状态演示需求与 3 条版本更新日志
+        value: "false"
+      - label:
+          en: Skip sample data (start empty)
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Roadmap
+      zh: 需求反馈
+    url: "apps/roadmap/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: roadmap
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: roadmap
+    name:
+      en: Roadmap
+      zh: 需求反馈
+    endpoint: apps/roadmap/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 72

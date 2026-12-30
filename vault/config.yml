@@ -1,0 +1,17 @@
+name:
+  en: Team Credential & Secret Vault
+  zh: 团队账号与密钥保险箱
+description:
+  en: "Stop sharing passwords in chat: store logins by vault, share 2FA codes, catch expiries, and log every view."
+  zh: "告别群里传密码：按库分权保管，共享 2FA 验证码，到期提醒且查看留痕。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/vault
+tags:
+  - 安全
+  - 密码管理
+  - 密钥
+  - 2FA
+  - 运维
+categories:
+  - ops

@@ -1,0 +1,21 @@
+name:
+  en: Team Feeds
+  zh: 资讯雷达
+description:
+  en: "Team industry intelligence & feed radar: RSS/Atom/JSON Feed subscriptions with OPML import/export, strict SSRF protection & HTML sanitization, cross-source deduplication clustering, isolated personal reading vs team triage, keyword rules with dry-run preview, scheduled digests, and curated public link sharing."
+  zh: "面向团队的行业情报与资讯雷达：支持 RSS/Atom/JSON Feed 订阅与 OPML 导入导出、严格 SSRF 出网防护与内容净化、跨源同文聚类与出处切换、个人阅读与团队研判分离、关键词规则试跑与简报分发，以及仅含人工批准标题与原链的公开精选分享。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/feeds
+tags:
+  - 资讯雷达
+  - 行业情报
+  - RSS订阅
+  - 团队研判
+  - feeds
+  - rss
+  - intelligence
+  - digest
+categories:
+  - productivity
+  - knowledge

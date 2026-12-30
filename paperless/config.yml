@@ -1,0 +1,21 @@
+name:
+  en: Document Vault
+  zh: 票证归档
+description:
+  en: "Corporate certificate & archival vault: multi-file/ZIP inbox ingestion, page-level text indexing & local OCR curation, renewal countdowns & version replacement, physical custody loans vs. watermarked electronic grants, legal retention holds, and qualification ZIP bundling."
+  zh: "面向企业证照与档案原件的票证归档工作台：支持多文件/ZIP 安全收件、页级正文检索与本地 OCR 校正、多级到期续证与版本替代、实物借还与电子水印阅览分轨、保留冻结与销毁审批、资质清单批量打包导出。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/paperless
+tags:
+  - 票证归档
+  - 证照管理
+  - 档案借阅
+  - 到期续证
+  - paperless
+  - vault
+  - archive
+  - certificates
+categories:
+  - administration
+  - compliance

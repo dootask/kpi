@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>异常追踪 · Error Tracking</title>
+    <style>
+      html,body{min-height:100%;margin:0}
+      html{background:#F2F3F5}
+      html.dark{background:#0F0F11}
+      .err-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);min-height:100vh;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .err-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .err-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .err-sk-row{display:flex;align-items:center;gap:10px}
+      .err-sk-bar{border-radius:8px;background:var(--sk-pill);animation:err-sk-p 1.4s ease-in-out infinite}
+      .err-sk-grid{display:grid;grid-template-columns:1fr;gap:12px;flex:1}
+      .err-sk-card{border-radius:16px;background:var(--sk-card);min-height:140px;padding:16px;box-sizing:border-box}
+      .err-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .err-boot-sk{padding:12px 24px 20px;gap:16px}
+        .err-sk-tabbar{display:block;width:300px;height:32px;border-radius:12px;background:var(--sk-pill)}
+        .err-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      }
+      @keyframes err-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.err-sk-bar{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          var qp = sp.get('theme');
+          var mode = qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="err-boot-sk" aria-hidden="true">
+        <div class="err-sk-hd">
+          <div class="err-sk-row">
+            <div class="err-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="err-sk-bar" style="width:88px;height:16px"></div>
+            <div class="err-sk-tabbar"></div>
+          </div>
+          <div class="err-sk-bar" style="width:88px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="err-sk-grid">
+          <div class="err-sk-card"></div>
+          <div class="err-sk-card"></div>
+          <div class="err-sk-card"></div>
+          <div class="err-sk-card"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

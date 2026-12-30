@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+src/backend/bookmarks-server
+src/frontend/dist/
+src/frontend/node_modules/
+*.tar.gz

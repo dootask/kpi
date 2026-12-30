@@ -1,0 +1,21 @@
+services:
+  onboarding:
+    image: "dootask/onboarding:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ONBOARDING_ADMIN_USER_IDS=${ONBOARDING_ADMIN_USER_IDS}
+      - ONBOARDING_IT_USER_IDS=${ONBOARDING_IT_USER_IDS}
+      - ONBOARDING_SKIP_SEED=${ONBOARDING_SKIP_SEED:-false}
+      - ONBOARDING_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-onboarding}
+    volumes:
+      - onboarding-data:/app/data
+
+volumes:
+  onboarding-data:

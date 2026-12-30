@@ -1,0 +1,22 @@
+name:
+  en: Customer Success
+  zh: 客户成功
+description:
+  en: Post-sale customer success, adoption milestones, versioned health scoring with coverage/freshness transparency, churn-risk playbooks, and renewal cycle workbench.
+  zh: 面向客户成功经理、交付负责人与主管的成交后客户成功与续约健康度工作台，覆盖客户交接分层、成功计划与里程碑独立复核、版本化健康度评分（含新鲜度与覆盖度透明核算）、低活跃信号去重挽回与续约周期确认。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/cs
+tags:
+  - 客户成功
+  - 健康度评分
+  - 续约管理
+  - 流失挽回
+  - 成功计划
+  - customer-success
+  - health-score
+  - renewal
+  - onboarding
+categories:
+  - project
+  - productivity

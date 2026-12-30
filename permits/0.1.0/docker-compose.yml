@@ -1,0 +1,21 @@
+services:
+  permits:
+    image: "dootask/permits:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - PERMITS_ADMIN_USER_IDS=${PERMITS_ADMIN_USER_IDS}
+      - PERMITS_SAFETY_OFFICER_IDS=${PERMITS_SAFETY_OFFICER_IDS}
+      - PERMITS_SKIP_SEED=${PERMITS_SKIP_SEED:-false}
+      - PERMITS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-permits}
+    volumes:
+      - permits-data:/app/data
+
+volumes:
+  permits-data:

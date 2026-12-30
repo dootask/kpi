@@ -1,0 +1,86 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/basic
+
+service_permissions:
+  - dialog/msg/sendbot
+
+fields:
+  - name: API_LAB_ADMIN_USER_IDS
+    label:
+      en: API Lab Administrators
+      zh: 接口调试管理员
+    placeholder:
+      en: Select members who can manage approved environments and server-side forward whitelists
+      zh: 选择可管理受控环境与白名单安全转发开关的管理员
+    description:
+      en: Leave empty to let system administrators manage environments and whitelist forwarding. Takes effect after restart.
+      zh: 留空时默认系统管理员具备全部环境与转发白名单管理权限；修改后需重启应用生效
+    type: user_select
+  - name: API_LAB_MOCK_PUBLISHERS
+    label:
+      en: Mock Route Publishers
+      zh: Mock 路由发布授权人
+    placeholder:
+      en: Select members authorized to activate and publish static Mock routes
+      zh: 选择有权启用和发布静态 Mock 路由的成员
+    description:
+      en: Leave empty to allow administrators and workspace maintainers to publish static Mock routes.
+      zh: 留空时默认管理员与维护者可发布静态 Mock 路由
+    type: user_select
+  - name: API_LAB_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize sample order-domain API collection, environments, and static Mock routes
+          zh: 初始化虚构订单业务 API 演示集合、多环境模板与静态 Mock 路由
+        value: "false"
+      - label:
+          en: Skip sample data (start with empty workspace)
+          zh: 跳过演示数据（空工作区启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: API Lab
+      zh: 接口调试
+    url: "apps/api-lab/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: api-lab
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: api-lab
+    name:
+      en: API Lab
+      zh: 接口调试
+    endpoint: apps/api-lab/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 91

@@ -1,0 +1,10 @@
+# Build artifacts & local runtime data
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/proof-server
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log

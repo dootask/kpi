@@ -1,0 +1,24 @@
+services:
+  bom:
+    image: "dootask/bom:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - BOM_ADMIN_USER_IDS=${BOM_ADMIN_USER_IDS}
+      - BOM_ENGINEER_USER_IDS=${BOM_ENGINEER_USER_IDS}
+      - BOM_QUALITY_USER_IDS=${BOM_QUALITY_USER_IDS}
+      - BOM_MFG_USER_IDS=${BOM_MFG_USER_IDS}
+      - BOM_COST_USER_IDS=${BOM_COST_USER_IDS}
+      - BOM_SKIP_SEED=${BOM_SKIP_SEED:-false}
+      - BOM_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-bom}
+    volumes:
+      - bom-data:/app/data
+
+volumes:
+  bom-data:

@@ -1,0 +1,6 @@
+## Changed
+
+- Migrated the backend to a 100% MoonBit 1.0 Native single-binary server (`gcr.io/distroless/cc-debian12`, image size ≤ 35 MB) with 100% in-place compatibility for existing `0.3.1` SQLite databases (`helpdesk.db`), tickets, comments, SLA policies, FAQ articles, CSAT ratings, portal branding, and uploaded attachments/logos (`/app/data/uploads`).
+- Migrated the frontend to a pure React 19 + Vite 7 + Tailwind v4 SPA (`base: '/apps/helpdesk/'`) with SheetJS client-side multi-sheet `.xlsx` report export (`Tickets` + `Queue Summary`) backed by 60-second one-time download short links (`POST /api/exports` -> `GET /api/downloads/:token`, returning `404` on second GET) while keeping CSV export compatibility.
+- Strengthened security boundaries with strict Bearer token enforcement (`401`) on all internal APIs, strict isolation of internal notes and system logs on public tracking pages, missing `/assets/*` returning `404`, and deep upload inspection (`@plugin_kit.validate_upload`) blocking `.svg/.html/.js/.php/.exe` and disguised script payloads (`400`) on attachments and portal logos.
+- Polished UI interactions with smooth animated drawer/modal enter/exit transitions with frozen exit content, SWR tab switching with zero skeleton flicker, Radix `AppSelect` everywhere, and transparent iframe embed support (`?embed=1&hideHeader=1&theme=dark`).

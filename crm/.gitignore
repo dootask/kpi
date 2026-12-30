@@ -1,0 +1,18 @@
+# 会话/运行时状态（非项目文件），但保留 .claude/skills 等纳入版本管理
+.claude/scheduled_tasks.lock
+.claude/*.lock
+
+.DS_Store
+*.log
+*.tar.gz
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/src/routeTree.gen.ts
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/*/_build/
+src/packages/*/.mooncakes/
+src/data/
+*.db
+*.db-wal
+*.db-shm

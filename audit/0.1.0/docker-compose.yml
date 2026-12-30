@@ -1,0 +1,23 @@
+services:
+  audit:
+    image: "dootask/audit:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - AUDIT_ADMIN_USER_IDS=${AUDIT_ADMIN_USER_IDS}
+      - AUDIT_HEAD_USER_IDS=${AUDIT_HEAD_USER_IDS}
+      - AUDIT_LEAD_USER_IDS=${AUDIT_LEAD_USER_IDS}
+      - AUDIT_REVIEWER_USER_IDS=${AUDIT_REVIEWER_USER_IDS}
+      - AUDIT_SKIP_SEED=${AUDIT_SKIP_SEED:-false}
+      - AUDIT_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-audit}
+    volumes:
+      - audit-data:/app/data
+
+volumes:
+  audit-data:

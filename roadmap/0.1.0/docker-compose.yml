@@ -1,0 +1,21 @@
+services:
+  roadmap:
+    image: "dootask/roadmap:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ROADMAP_ADMIN_USER_IDS=${ROADMAP_ADMIN_USER_IDS}
+      - ROADMAP_PORTAL_TITLE=${ROADMAP_PORTAL_TITLE:-产品需求与路线图}
+      - ROADMAP_SKIP_SEED=${ROADMAP_SKIP_SEED:-false}
+      - ROADMAP_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-roadmap}
+    volumes:
+      - roadmap-data:/app/data
+
+volumes:
+  roadmap-data:

@@ -1,0 +1,21 @@
+name:
+  en: Content Cal
+  zh: 内容排期
+description:
+  en: Full-lifecycle content calendar, multi-channel publishing schedule, review workflow, asset management, performance analytics, overdue reminders, and read-only public schedule sharing for marketing and media teams.
+  zh: 面向市场、运营与自媒体团队的全流程内容排期工作台：支持多渠道发布日历、选题流转审核、素材管理、发布链接回填、产出统计看板、到期催办提醒与对外只读排期共享。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/content-cal
+tags:
+  - 内容排期
+  - 运营日历
+  - 新媒体
+  - 选题管理
+  - 发布计划
+  - content-calendar
+  - marketing
+  - editorial
+  - publishing
+categories:
+  - collaboration
+  - customer

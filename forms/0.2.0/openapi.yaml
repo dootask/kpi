@@ -1,0 +1,582 @@
+openapi: 3.0.3
+info:
+  title: 表单与问卷 Forms
+  version: "0.2.0"
+  description: >-
+    DooTask「表单与问卷（forms）」插件指令接口，供 `doo app call` 与产品内 AI 助手调用。
+
+    鉴权说明：身份由 DooTask 主程序为当前用户自动签发应用令牌（Authorization: Bearer）并注入请求头，
+    调用时无需手动传递 Authorization 参数；后端据此反查当前用户真实 userid 与管理员身份。
+
+servers:
+  - url: http://forms:3000
+    description: 容器内部服务地址（实际目标由 0.1.0/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 当前用户身份查询
+  - name: forms
+    description: 表单列表、详情、创建与状态管理
+  - name: responses
+    description: 表单回复查询、提交与统计分析
+
+paths:
+  /apps/forms/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份与插件版本
+      description: 返回当前调用者在 DooTask 中的 userid、昵称、邮箱、头像、管理员标记 isAdmin 及插件版本号。
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户身份信息
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      userid:
+                        type: integer
+                      nickname:
+                        type: string
+                      email:
+                        type: string
+                      isAdmin:
+                        type: boolean
+                  version:
+                    type: string
+
+  /apps/forms/api/forms:
+    get:
+      operationId: list-forms
+      summary: 列出表单与问卷
+      description: 按状态（draft/published/paused/archived）和关键词筛选表单列表，返回每个表单的 shareToken、状态、题目数与回收数。
+      tags: [forms]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 按状态筛选：draft（草稿）、published（收集中）、paused（已暂停）、archived（已归档）
+          schema:
+            type: string
+            enum: [draft, published, paused, archived]
+        - name: keyword
+          in: query
+          required: false
+          description: 按表单标题或描述关键词模糊搜索
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 表单列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Form"
+                  total:
+                    type: integer
+
+    post:
+      operationId: create-form
+      summary: 创建表单或从内置模板新建
+      description: >-
+        创建一份新表单。可传 templateKey（team-event / customer-csat / bug-intake / anonymous-box）一键基于内置模板创建，
+        也可直接传 title、description、fields、settings 创建自定义表单。
+      tags: [forms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                templateKey:
+                  type: string
+                  description: 内置模板键：team-event / customer-csat / bug-intake / anonymous-box
+                title:
+                  type: string
+                  description: 表单标题（不使用模板时必填）
+                description:
+                  type: string
+                  description: 表单描述
+                status:
+                  type: string
+                  enum: [draft, published, paused, archived]
+                  default: draft
+                fields:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/FormField"
+                settings:
+                  $ref: "#/components/schemas/FormSettings"
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  form:
+                    $ref: "#/components/schemas/Form"
+
+  /apps/forms/api/forms/{id}:
+    get:
+      operationId: get-form
+      summary: 获取表单详情
+      description: 根据表单 ID 获取完整定义、题目列表、条件显示逻辑与收集分发配置。
+      tags: [forms]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID（如 frm_demo_csat）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 表单详情
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  form:
+                    $ref: "#/components/schemas/Form"
+
+  /apps/forms/api/forms/{id}/status:
+    patch:
+      operationId: update-form-status
+      summary: 更新表单收集状态
+      description: 将表单切换为 draft（草稿）、published（收集中）、paused（已暂停）或 archived（已归档）。
+      tags: [forms]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [draft, published, paused, archived]
+      responses:
+        "200":
+          description: 更新后的表单
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  form:
+                    $ref: "#/components/schemas/Form"
+
+  /apps/forms/api/forms/{id}/subscription:
+    post:
+      operationId: toggle-subscription
+      summary: 一键订阅或取消订阅表单新回复通知
+      description: >-
+        将当前调用者加入或移出指定表单的订阅通知名单（notifyUserIds）。
+        省略 subscribed 参数时自动切换当前订阅状态；订阅后每当表单收到新回复（含外部免登录填写），
+        将通过「表单与问卷」机器人自动推送 Markdown 摘要并更新菜单未读角标。
+      tags: [forms]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subscribed:
+                  type: boolean
+                  description: true 订阅，false 取消订阅；省略则按当前状态取反
+      responses:
+        "200":
+          description: 订阅状态更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscribed:
+                    type: boolean
+                  notifyUserIds:
+                    type: array
+                    items:
+                      type: integer
+                  form:
+                    $ref: "#/components/schemas/Form"
+
+  /apps/forms/api/forms/{id}/test-notify:
+    post:
+      operationId: send-test-notification
+      summary: 发送表单通知通道测试消息
+      description: 初始化或复用「表单与问卷」通知机器人，向当前调用者发送一条测试通知消息。
+      tags: [forms]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 测试消息发送成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  botReady:
+                    type: boolean
+
+  /apps/forms/api/forms/{id}/responses:
+    get:
+      operationId: list-responses
+      summary: 查询表单回复列表
+      description: 分页检索指定表单的提交记录，支持按提交人或回复内容关键词搜索。
+      tags: [responses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          description: 按提交人或答案关键词搜索
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: 回复分页列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FormResponse"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+
+    post:
+      operationId: submit-response
+      summary: 以当前用户身份提交表单回复
+      description: 向已发布的表单提交一条回复，自动校验必填题、字段类型、条件显示逻辑、份数上限、截止时间与限填一次规则。
+      tags: [responses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers:
+                  type: object
+                  additionalProperties: true
+                  description: 以题目 id 为键的答案对象
+                password:
+                  type: string
+                  description: 密码保护表单需传入访问密码
+      responses:
+        "201":
+          description: 提交成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  response:
+                    $ref: "#/components/schemas/FormResponse"
+                  successMessage:
+                    type: string
+
+  /apps/forms/api/forms/{id}/stats:
+    get:
+      operationId: get-form-stats
+      summary: 获取表单实时统计看板数据
+      description: 返回表单总回收数、今日新增、近 7 或 14 天提交趋势以及各题选项分布/评分均值。
+      tags: [responses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 表单 ID
+          schema:
+            type: string
+        - name: days
+          in: query
+          required: false
+          description: 趋势图天数：7 或 14
+          schema:
+            type: integer
+            enum: [7, 14]
+            default: 7
+      responses:
+        "200":
+          description: 统计数据
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stats:
+                    type: object
+                    properties:
+                      formId:
+                        type: string
+                      title:
+                        type: string
+                      totalResponses:
+                        type: integer
+                      todayResponses:
+                        type: integer
+                      trendDays:
+                        type: integer
+                      trend:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            date:
+                              type: string
+                            count:
+                              type: integer
+                      fields:
+                        type: array
+                        items:
+                          type: object
+
+components:
+  schemas:
+    FormField:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - text
+            - textarea
+            - radio
+            - checkbox
+            - select
+            - number
+            - rating
+            - date
+            - datetime
+            - email
+            - phone
+            - url
+            - image
+            - file
+            - signature
+            - section
+            - consent
+        title:
+          type: string
+        description:
+          type: string
+        placeholder:
+          type: string
+        required:
+          type: boolean
+        options:
+          type: array
+          items:
+            type: string
+        optionQuotas:
+          type: object
+          additionalProperties:
+            type: integer
+          description: 选项名额上限映射（键为选项名，值为正整数上限；未设置表示不限名额）
+        allowOther:
+          type: boolean
+          description: 单选/多选是否允许「其他（请填写）」补充项
+        ratingMax:
+          type: integer
+          enum: [5, 10]
+        maxFiles:
+          type: integer
+          description: 图片/文件上传最大数量
+        maxFileSizeMb:
+          type: integer
+          description: 单文件大小上限（MB）
+        allowedExtensions:
+          type: array
+          items:
+            type: string
+        consentText:
+          type: string
+          description: 条款同意题的勾选声明文案
+        condition:
+          type: object
+          nullable: true
+          properties:
+            fieldId:
+              type: string
+            operator:
+              type: string
+              enum: [equals, not_equals, includes]
+            value:
+              type: string
+
+    FormSettings:
+      type: object
+      properties:
+        accessMode:
+          type: string
+          enum: [internal, public, password]
+        anonymous:
+          type: boolean
+        accessPassword:
+          type: string
+        maxResponses:
+          type: integer
+          nullable: true
+        deadlineAt:
+          type: string
+          nullable: true
+        limitOnePerUser:
+          type: boolean
+        successMessage:
+          type: string
+        notifyUserIds:
+          type: array
+          items:
+            type: integer
+        autoPushGroupEnabled:
+          type: boolean
+        targetDialogId:
+          type: integer
+          nullable: true
+        targetDialogName:
+          type: string
+        autoCreateTaskEnabled:
+          type: boolean
+        targetProjectId:
+          type: integer
+          nullable: true
+        targetProjectName:
+          type: string
+        taskTitleTemplate:
+          type: string
+        taskOwnerIds:
+          type: array
+          items:
+            type: integer
+
+    Form:
+      type: object
+      properties:
+        id:
+          type: string
+        shareToken:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, paused, archived]
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormField"
+        settings:
+          $ref: "#/components/schemas/FormSettings"
+        responseCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    FormResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        formId:
+          type: string
+        answers:
+          type: object
+          additionalProperties: true
+        submitterId:
+          type: integer
+          nullable: true
+        submitterName:
+          type: string
+        isAnonymous:
+          type: boolean
+        linkedTaskId:
+          type: integer
+          nullable: true
+        linkedProjectId:
+          type: integer
+          nullable: true
+        linkedTaskTitle:
+          type: string
+          nullable: true
+        receiptCode:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string

@@ -1,0 +1,92 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: LOYALTY_ADMIN_USER_IDS
+    label:
+      en: Loyalty Administrators
+      zh: 忠诚度系统管理员
+    placeholder:
+      en: Select administrators who manage rules, unmasked exports, role bindings, and audits
+      zh: 选择具备规则配置、未脱敏导出授权、角色管理与审计权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: LOYALTY_OPS_USER_IDS
+    label:
+      en: Loyalty Operators
+      zh: 会员运营专员
+    placeholder:
+      en: Select operators who manage member accounts, coupon inventory, redemptions, and adjustment drafts
+      zh: 选择负责会员维护、券包配置、兑换核销与发起补偿申请的运营专员
+    type: user_select
+  - name: LOYALTY_APPROVER_USER_IDS
+    label:
+      en: Loyalty Approvers
+      zh: 积分审批与风控官
+    placeholder:
+      en: Select approvers who approve manual point adjustments, revoke coupons, and resolve fraud freezes
+      zh: 选择负责审批人工积分补偿、撤销优惠券及处理刷分冻结风控的审批官
+    type: user_select
+  - name: LOYALTY_AUDITOR_USER_IDS
+    label:
+      en: Read-Only Auditors
+      zh: 独立审计员
+    placeholder:
+      en: Select read-only auditors who inspect masked ledgers, liability reports, and audit logs
+      zh: 选择具备脱敏积分流水、积分负债报表与审计日志只读权限的审计员
+    type: user_select
+  - name: LOYALTY_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample loyalty workspace (M-TH-000728 Gold 12,500 pts, ORD-260506-1028, C-50OFF-2606 coupon, pending adjustment & fraud freeze)
+          zh: 预置典型演示数据（会员 M-TH-000728 黄金 12,500 分、订单 ORD-260506-1028、礼遇券 C-50OFF-2606、待审补偿与刷分冻结案例）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Customer Loyalty
+      zh: 客户忠诚
+    url: "apps/loyalty/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: loyalty
+  port: 3000
+
+knowledge_base: ./ai-kb

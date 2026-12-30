@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  title: Product Analytics API
+  version: 0.1.0
+  description: Read-only conversion analytics API for workspace members and AI assistants. Enforces site-level authorization and default k-anonymity suppression (< 10 sessions masked). Destructive operations, raw event downloads, and report share mutations are intentionally excluded.
+servers:
+  - url: /apps/analytics
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Authenticated workspace application bearer token
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token
+    Forbidden:
+      description: Caller lacks access permission for the target site
+    NotFound:
+      description: Requested site or funnel was not found
+    UnprocessableEntity:
+      description: Invalid query parameters
+    TooManyRequests:
+      description: Rate limit or quota exceeded
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user profile and accessible site count
+      responses:
+        '200':
+          description: Authenticated user context and version metadata
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get 7-day workspace analytics overview across authorized sites
+      responses:
+        '200':
+          description: Aggregated 7-day pageviews, sessions, goal conversions, bot filtering counts, and site list
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/sites/{siteId}/summary:
+    get:
+      operationId: getSiteSummary
+      summary: Get site conversion KPIs, period-over-period deltas, daily trend, and privacy-suppressed dimension breakdowns
+      description: Returns live analytics totals separately from isolated historical CSV rollups. Small-sample dimensions with fewer than 10 sessions are suppressed by default (suppress=true).
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Site ID or slug (e.g. order-mall-web)
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: '2026-05-01'
+          description: Start date in site IANA timezone (YYYY-MM-DD)
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: '2026-05-14'
+          description: End date in site IANA timezone (YYYY-MM-DD)
+        - name: suppress
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+          description: Enforce k-anonymity suppression for rows with fewer than 10 sessions (defaults to true)
+      responses:
+        '200':
+          description: Site summary with trend, channels, landing/exit pages, devices, and isolated historical summary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/sites/{siteId}/funnels/{funnelId}/run:
+    get:
+      operationId: runSavedFunnel
+      summary: Evaluate a saved ordered non-consecutive per-session funnel
+      description: Uses 30-minute idle session boundaries, counts each session at most once per ordered step, excludes historical imports, and applies k-anonymity (< 10) suppression by default.
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Site ID or slug
+        - name: funnelId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Saved funnel ID (e.g. fn_order_checkout)
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: suppress
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Step-by-step funnel conversion counts, rates, drop-offs, and median duration
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/sites/{siteId}/cohorts:
+    get:
+      operationId: getCohort
+      summary: Get first-visit Day-1 and Day-7 cohort retention matrix for consented visitors
+      description: Computes retention strictly on consented visitors with persistent anonymous IDs. Excludes historical imports, marks unobserved windows separately, and suppresses cohorts under 10 visitors by default.
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: suppress
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Cohort retention matrix distinguishing empty, unobserved, suppressed, and numeric cells
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/sites/{siteId}/ingest-health:
+    get:
+      operationId: getIngestHealth
+      summary: Get collection health, daily quota usage, deduplication, and bot/consent filter counters
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Daily and cumulative ingestion, bot filter, consent drop, dedup, and late-event statistics
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'

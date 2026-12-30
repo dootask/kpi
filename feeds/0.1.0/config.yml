@@ -1,0 +1,121 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: FEEDS_ADMIN_USER_IDS
+    label:
+      en: Feed Administrators
+      zh: 资讯管理员
+    placeholder:
+      en: Select members who can manage outbound policies, team channels, rules, and public shares
+      zh: 选择可管理出网策略、团队频道、规则模板与公开精选分享的成员
+    description:
+      en: Leave empty to let system administrators manage feed policies. Restart the app after changing.
+      zh: 留空时默认系统管理员为资讯管理员；修改后需重启应用生效
+    type: user_select
+  - name: FEEDS_DEFAULT_POLL_MINUTES
+    label:
+      en: Default Poll Interval (Minutes)
+      zh: 默认抓取间隔（分钟）
+    description:
+      en: Default polling interval for newly added public feeds. Individual sources can override this value.
+      zh: 新建订阅源的默认轮询间隔，单源可单独覆盖
+    type: select
+    options:
+      - label:
+          en: "15 minutes"
+          zh: "15 分钟"
+        value: "15"
+      - label:
+          en: "30 minutes (Recommended)"
+          zh: "30 分钟（推荐）"
+        value: "30"
+      - label:
+          en: "60 minutes"
+          zh: "60 分钟"
+        value: "60"
+      - label:
+          en: "180 minutes"
+          zh: "180 分钟"
+        value: "180"
+    default: "30"
+  - name: FEEDS_RETENTION_DAYS
+    label:
+      en: Summary Retention Period
+      zh: 原摘要默认保留天数
+    description:
+      en: Unstarred summaries older than this threshold are pruned during maintenance (starred items keep link and personal notes).
+      zh: 超过保留期的未收藏条目将在清理时裁剪，已收藏条目始终保留原链与个人注记
+    type: select
+    options:
+      - label:
+          en: "30 days"
+          zh: "30 天"
+        value: "30"
+      - label:
+          en: "90 days (Recommended)"
+          zh: "90 天（推荐）"
+        value: "90"
+      - label:
+          en: "180 days"
+          zh: "180 天"
+        value: "180"
+    default: "90"
+  - name: FEEDS_SKIP_SEED
+    label:
+      en: Sample Radar Workspace
+      zh: 预置示范频道与行业情报样本
+    description:
+      en: Only takes effect on first startup when no channels exist.
+      zh: 仅在首次启动且尚无频道数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample team channels, clustered feeds, rules, digest, and public curated share
+          zh: 创建示范团队频道、跨源聚类样本、告警规则、简报草稿与公开精选链接
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Team Feeds
+      zh: 资讯雷达
+    url: "apps/feeds/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: feeds
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: feeds
+    name:
+      en: Team Feeds
+      zh: 资讯雷达
+    endpoint: apps/feeds/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 93

@@ -1,0 +1,19 @@
+name:
+  en: Bookmarks
+  zh: 团队书签
+description:
+  en: Unified team bookmarks and internal portal with auto metadata preview, department visibility, full-text search, and scheduled dead-link checks.
+  zh: 团队常用入口与书签导航中心，支持网址元信息自动抓取、按部门可见性管控、全文检索与定时死链巡检预警。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/bookmarks
+tags:
+  - 书签
+  - 导航
+  - 链接管理
+  - 死链检测
+  - bookmarks
+  - portal
+categories:
+  - collaboration
+  - document

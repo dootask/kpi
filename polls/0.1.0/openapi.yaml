@@ -1,0 +1,451 @@
+openapi: 3.0.3
+info:
+  title: 投票约时 Polls
+  version: "0.1.0"
+  description: >-
+    「投票约时（polls）」应用接口规范，支持多日期时间矩阵约时、单选、多选、Borda 排序投票、高频模板与周期复用、目标参与人催办、部门交叉统计、CSV 报表导出、定档 .ics 日历邀请、参与者补充选项、群聊邀请/结果公布与公开链接投票。
+
+    所有内部 `/api/*` 接口均需携带 `Authorization: Bearer <appToken>`，缺失或无效返回 HTTP 401；仅 `/api/health`、`/api/downloads/{token}` 与 `/api/public/polls/{token}*` 为免鉴权公开接口。
+
+servers:
+  - url: http://polls:3000
+    description: 容器内部服务地址
+
+tags:
+  - name: system
+    description: 健康检查、当前用户概览与 60 秒一次性下载短链
+  - name: templates
+    description: 内置高频业务模板与自定义模板库
+  - name: polls
+    description: 投票与约时活动管理、周期复用、投票提交、追加选项与实时/交叉统计
+  - name: sharing
+    description: 群聊邀请、未投成员催办、最终结果公布、CSV/ICS 导出与公开链接管理
+  - name: public
+    description: 免登录对外公开投票、查看与定档 .ics 下载接口
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务健康状态与 SQLite WAL 模式
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 获取当前用户身份、管理员状态与投票概览计数
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户信息与数量统计
+
+  /api/downloads/{token}:
+    get:
+      operationId: download-short-link
+      summary: 60 秒一次性文件下载短链（CSV 报表或 .ics 日历）
+      tags: [system]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 文件内容
+
+  /api/templates:
+    get:
+      operationId: list-templates
+      summary: 获取 5 套内置高频模板及已保存的自定义模板列表
+      tags: [templates]
+      responses:
+        "200":
+          description: 模板列表
+    post:
+      operationId: create-template
+      summary: 创建自定义模板或将已有投票（sourcePollId）保存为自定义模板
+      tags: [templates]
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/templates/{id}:
+    delete:
+      operationId: delete-template
+      summary: 删除自定义模板（内置模板不可删除）
+      tags: [templates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/polls:
+    get:
+      operationId: list-polls
+      summary: 获取投票与约时列表（支持按范围、类型、状态与关键词筛选）
+      tags: [polls]
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [all, mine, participated]
+        - name: pollType
+          in: query
+          schema:
+            type: string
+            enum: [all, schedule, single, multiple, ranked]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, open, closed]
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 投票摘要列表与分类计数
+    post:
+      operationId: create-poll
+      summary: 创建新的投票或会议约时矩阵（支持指定目标参与人、允许补充选项与改票开关）
+      tags: [polls]
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/polls/{id}:
+    get:
+      operationId: get-poll-detail
+      summary: 获取投票详情、实时统计、部门交叉统计、目标参与进度与个人选票（匿名严格脱敏）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 投票详情与统计数据
+        "404":
+          description: 投票不存在
+    put:
+      operationId: update-poll
+      summary: 编辑投票标题、说明、截止时间、参与人名单、开关规则或候选项（仅发起人或管理员）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的投票详情
+    delete:
+      operationId: delete-poll
+      summary: 删除投票及其全部记录（仅发起人或管理员）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/polls/{id}/reuse-draft:
+    get:
+      operationId: get-reuse-draft
+      summary: 获取一键复用草稿（约时矩阵与过期截止时间自动按周顺延至下一周期）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已智能顺延日期的复用草稿
+
+  /api/polls/{id}/reuse:
+    post:
+      operationId: reuse-poll
+      summary: 一键复用历史投票并创建新一期投票（自动顺延过期时段与截止时间）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 新发起的投票详情
+
+  /api/polls/{id}/options:
+    post:
+      operationId: add-poll-option
+      summary: 参与者现场补充新候选项（需开启 allowAddOption，自动去重并记录补充人）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 新选项与更新后的投票详情
+        "409":
+          description: 选项重复
+
+  /api/polls/{id}/vote:
+    post:
+      operationId: submit-vote
+      summary: 提交或更新我的投票/约时空档（自动记录部门快照）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 提交成功并返回最新统计
+    delete:
+      operationId: withdraw-vote
+      summary: 撤回当前用户的选票（需开启允许修改选票且未截止）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 撤回成功
+
+  /api/polls/{id}/close:
+    post:
+      operationId: close-poll
+      summary: 提前结束投票（仅发起人或管理员）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已结束状态详情
+
+  /api/polls/{id}/reopen:
+    post:
+      operationId: reopen-poll
+      summary: 重新开启已结束的投票（仅发起人或管理员）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已开启状态详情
+
+  /api/polls/{id}/confirm-slot:
+    post:
+      operationId: confirm-schedule-slot
+      summary: 锁定或取消锁定约时矩阵的最终确认时段（仅发起人或管理员）
+      tags: [polls]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的约时详情
+
+  /api/polls/{id}/share:
+    post:
+      operationId: update-poll-share
+      summary: 开启/关闭公开链接、切换可投票或仅查看模式、或重置短链（仅发起人或管理员）
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 最新分享配置与短链
+
+  /api/polls/{id}/push-groups:
+    post:
+      operationId: push-poll-to-groups
+      summary: 向选定群聊推送结构化投票邀请（kind=invite）或最终结果公告卡片（kind=result）
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 推送发送统计结果
+
+  /api/polls/{id}/remind:
+    post:
+      operationId: remind-non-voters
+      summary: 向尚未投票的目标成员发送一对一催办提醒（仅发起人或管理员，匿名模式不泄露选票）
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 催办发送统计与提醒文案
+
+  /api/polls/{id}/export.csv:
+    get:
+      operationId: export-poll-csv
+      summary: 直接导出带 UTF-8 BOM 的 CSV 统计报表（含选项汇总、部门交叉统计与脱敏明细）
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: UTF-8 BOM CSV 文件
+
+  /api/polls/{id}/export-link:
+    post:
+      operationId: create-csv-export-link
+      summary: 生成 60 秒一次性 CSV 统计报表下载链接
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 一次性下载 URL
+
+  /api/polls/{id}/calendar.ics:
+    get:
+      operationId: export-confirmed-slot-ics
+      summary: 导出已锁定会议时段的标准 RFC 5545 .ics 日历邀请文件
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: RFC 5545 .ics 日历文件
+
+  /api/polls/{id}/calendar-link:
+    post:
+      operationId: create-ics-calendar-link
+      summary: 生成 60 秒一次性 .ics 日历文件下载链接
+      tags: [sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 一次性下载 URL
+
+  /api/dialogs:
+    get:
+      operationId: list-dialogs
+      summary: 获取当前用户可发送的群聊列表
+      tags: [sharing]
+      responses:
+        "200":
+          description: 群聊列表
+
+  /api/public/polls/{token}:
+    get:
+      operationId: get-public-poll
+      summary: 免登录获取公开投票详情与实时统计
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 公开投票详情
+        "404":
+          description: 公开链接无效或已关闭
+
+  /api/public/polls/{token}/vote:
+    post:
+      operationId: submit-public-vote
+      summary: 外部访客通过公开链接提交投票（含姓名与设备指纹防重复校验）
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 外部投票提交成功
+        "409":
+          description: 投票已结束或检测到重复刷票
+
+  /api/public/polls/{token}/calendar.ics:
+    get:
+      operationId: export-public-confirmed-slot-ics
+      summary: 公开页下载已锁定会议时段的标准 .ics 日历文件
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: RFC 5545 .ics 日历文件

@@ -1,0 +1,102 @@
+import { Check, ChevronDown } from 'lucide-react'
+import { Select as RadixSelect } from 'radix-ui'
+import { overlayCollisionPadding } from '@/lib/host-layout'
+
+const EMPTY_SENTINEL = '__ins_empty__'
+
+export interface SelectOption {
+  value: string
+  label: string
+}
+
+export interface AppSelectProps {
+  value: string
+  onValueChange: (value: string) => void
+  options: Array<SelectOption>
+  placeholder?: string
+  disabled?: boolean
+  variant?: 'field' | 'pill'
+  className?: string
+  id?: string
+  'aria-label'?: string
+}
+
+/**
+ * 统一 Radix Select 封装（替代全部原生下拉选择器）：
+ * - EMPTY_SENTINEL 映射 value=""，防 Radix 空串报错
+ * - 控件高度统一 h-10 md:h-8（pill 为 h-10 md:h-8）
+ * - Portal + position="popper" + overlayCollisionPadding()
+ */
+export function AppSelect({
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  disabled,
+  variant = 'field',
+  className = '',
+  id,
+  'aria-label': ariaLabel,
+}: AppSelectProps) {
+  const hasEmptyOption = options.some((opt) => opt.value === '')
+  const safeValue =
+    value === '' ? (hasEmptyOption ? EMPTY_SENTINEL : '') : value
+
+  const triggerClass =
+    variant === 'pill'
+      ? 'inline-flex h-10 md:h-8 w-auto max-w-[180px] shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-[var(--fill)] px-3 text-xs font-medium text-[var(--text)] data-[placeholder]:text-[var(--text-3)] outline-none transition-colors duration-150 hover:border-[var(--input-border-hover)] focus:border-[var(--input-border-focus)] focus:bg-[var(--block)] data-[state=open]:border-[var(--input-border-focus)] data-[state=open]:bg-[var(--block)] disabled:opacity-50'
+      : 'flex h-10 md:h-8 w-full min-w-0 items-center justify-between gap-2 rounded-[10px] md:rounded-lg border-[1.5px] border-transparent bg-[var(--fill)] px-3 text-[16px] md:text-[13.5px] text-[var(--text)] data-[placeholder]:text-[var(--text-3)] outline-none transition-colors duration-150 hover:border-[var(--input-border-hover)] focus:border-[var(--input-border-focus)] focus:bg-[var(--block)] data-[state=open]:border-[var(--input-border-focus)] data-[state=open]:bg-[var(--block)] disabled:opacity-50'
+
+  return (
+    <RadixSelect.Root
+      value={safeValue}
+      onValueChange={(next) =>
+        onValueChange(next === EMPTY_SENTINEL ? '' : next)
+      }
+      disabled={disabled}
+    >
+      <RadixSelect.Trigger
+        id={id}
+        aria-label={ariaLabel}
+        className={`${triggerClass} ${className}`}
+      >
+        <span className="truncate text-left">
+          <RadixSelect.Value placeholder={placeholder} />
+        </span>
+        <RadixSelect.Icon className="shrink-0 text-[var(--text-3)]">
+          <ChevronDown className="h-3.5 w-3.5" />
+        </RadixSelect.Icon>
+      </RadixSelect.Trigger>
+
+      <RadixSelect.Portal>
+        <RadixSelect.Content
+          position="popper"
+          sideOffset={4}
+          collisionPadding={overlayCollisionPadding()}
+          className="z-[80] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl bg-[var(--overlay)] p-1 text-[var(--text)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-150"
+          style={{ boxShadow: 'var(--overlay-shadow)' }}
+        >
+          <RadixSelect.Viewport className="p-0.5">
+            {options.map((opt) => {
+              const itemVal = opt.value === '' ? EMPTY_SENTINEL : opt.value
+              return (
+                <RadixSelect.Item
+                  key={itemVal}
+                  value={itemVal}
+                  className="relative flex cursor-pointer select-none items-center rounded-lg py-1.5 pr-3 pl-7 text-[13px] outline-none transition-colors data-[highlighted]:bg-[var(--fill-hover)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--primary-text)]"
+                >
+                  <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                    <RadixSelect.ItemIndicator>
+                      <Check className="h-3.5 w-3.5 text-[var(--primary-text)]" />
+                    </RadixSelect.ItemIndicator>
+                  </span>
+                  <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>
+                </RadixSelect.Item>
+              )
+            })}
+          </RadixSelect.Viewport>
+        </RadixSelect.Content>
+      </RadixSelect.Portal>
+    </RadixSelect.Root>
+  )
+}

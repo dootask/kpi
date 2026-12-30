@@ -1,0 +1,22 @@
+services:
+  leave:
+    image: "dootask/leave:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - LEAVE_ADMIN_USER_IDS=${LEAVE_ADMIN_USER_IDS}
+      - LEAVE_REVIEWER_USER_IDS=${LEAVE_REVIEWER_USER_IDS}
+      - LEAVE_DEFAULT_TIMEZONE=${LEAVE_DEFAULT_TIMEZONE:-Asia/Shanghai}
+      - LEAVE_SKIP_SEED=${LEAVE_SKIP_SEED:-false}
+      - LEAVE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-leave}
+    volumes:
+      - leave-data:/app/data
+
+volumes:
+  leave-data:

@@ -1,0 +1,18 @@
+name:
+  en: Polls
+  zh: 投票约时
+description:
+  en: Schedule meetings with multi-date availability matrices and run single, multiple, or Borda ranked polls with one-click group sharing.
+  zh: 支持多日期时间矩阵选空档、单选、多选与 Borda 排序投票，一键推群聊与公开外链嵌入。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/polls
+tags:
+  - 投票
+  - 约时
+  - 会议预约
+  - 团队协作
+  - polls
+  - scheduling
+categories:
+  - collaboration

@@ -1,0 +1,20 @@
+services:
+  academy:
+    image: "dootask/academy:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ACADEMY_ADMIN_USER_IDS=${ACADEMY_ADMIN_USER_IDS}
+      - ACADEMY_SKIP_SEED=${ACADEMY_SKIP_SEED:-false}
+      - ACADEMY_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-academy}
+    volumes:
+      - academy-data:/app/data
+
+volumes:
+  academy-data:

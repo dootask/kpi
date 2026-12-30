@@ -1,0 +1,467 @@
+openapi: 3.1.0
+info:
+  title: Technical Submittal API
+  version: 0.1.0
+  description: >
+    Construction technical submittal workbench API covering submittal creation,
+    document controller precheck, serial/parallel multi-party review, page-level
+    annotations, evidence-gated condition closure, watermarked PDF distribution
+    packages, recipient acknowledgements, workday clock tracking, and metrics.
+    Global search protocol is intentionally omitted; list queries accept explicit
+    filter parameters only (project, type, discipline, status, revision, date_from, date_to).
+servers:
+  - url: /apps/submittal/api
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object }
+    CreateSubmittalRequest:
+      type: object
+      required: [title, projectName, submittalType, discipline]
+      properties:
+        submittalNo: { type: string }
+        sourceKey: { type: string }
+        title: { type: string }
+        projectCode: { type: string }
+        projectName: { type: string }
+        projectTimezone: { type: string, default: Asia/Shanghai }
+        submittalType:
+          type: string
+          enum: [material, equipment, sample, plan, shop_drawing, method_statement]
+        discipline:
+          type: string
+          enum: [architecture, structure, mep, fire, facade, landscape, civil]
+        specSection: { type: string }
+        specification: { type: string }
+        supplier: { type: string }
+        drawingRef: { type: string }
+        drawingStatus: { type: string, enum: [active, superseded], default: active }
+        applicableZones: { type: string }
+        plannedUseDate: { type: string }
+        deviationNotes: { type: string }
+        dueDate: { type: string }
+        externalRefSystem: { type: string }
+        externalRefNo: { type: string }
+        externalRefVersion: { type: string }
+    PrecheckRequest:
+      type: object
+      required: [passed]
+      properties:
+        passed: { type: boolean }
+        notes: { type: string }
+        requireTestReport: { type: boolean }
+        missingItems:
+          type: array
+          items: { type: string }
+        version: { type: integer }
+    ReviewRouteRequest:
+      type: object
+      required: [steps]
+      properties:
+        name: { type: string }
+        mode: { type: string, enum: [serial, parallel, hybrid] }
+        parallelThreshold: { type: integer }
+        version: { type: integer }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [stepOrder, roleName, reviewerName]
+            properties:
+              stepOrder: { type: integer }
+              stepMode: { type: string, enum: [serial, parallel] }
+              roleName: { type: string, enum: [supervisor, designer, owner, specialist] }
+              reviewerId: { type: integer }
+              reviewerName: { type: string }
+              dueDate: { type: string }
+    SubmitReviewRequest:
+      type: object
+      properties:
+        route: { $ref: '#/components/schemas/ReviewRouteRequest' }
+        dueDate: { type: string }
+        notes: { type: string }
+        version: { type: integer }
+    AddCommentRequest:
+      type: object
+      required: [pageNumber, content]
+      properties:
+        documentFileId: { type: integer }
+        pageNumber: { type: integer, minimum: 1 }
+        category: { type: string, enum: [clarification, compliance, defect, editorial] }
+        content: { type: string }
+    ReviewDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approved, approved_with_conditions, revise_required]
+        notes: { type: string }
+        version: { type: integer }
+        conditions:
+          type: array
+          items:
+            type: object
+            required: [title]
+            properties:
+              title: { type: string }
+              description: { type: string }
+              ownerId: { type: integer }
+              ownerName: { type: string }
+              dueDate: { type: string }
+    CloseConditionRequest:
+      type: object
+      description: Must provide evidenceFileId or fieldRecordRef.
+      properties:
+        evidenceFileId: { type: integer }
+        fieldRecordRef: { type: string }
+        closureNotes: { type: string }
+    DistributeRequest:
+      type: object
+      properties:
+        watermarkText: { type: string }
+        expiresAt: { type: string }
+        version: { type: integer }
+        recipients:
+          type: array
+          items:
+            type: object
+            properties:
+              userId: { type: integer }
+              name: { type: string }
+              org: { type: string }
+              role: { type: string }
+    AcknowledgeRequest:
+      type: object
+      required: [distributionSetId]
+      properties:
+        distributionSetId: { type: integer }
+        recipientName: { type: string }
+        recipientOrg: { type: string }
+        deviceInfo: { type: string }
+        notes: { type: string }
+
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user and submittal workbench configuration
+      responses:
+        '200': { description: Current user info and settings }
+        '401': { description: Unauthorized }
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get submittal metrics, priority queue, open conditions, and recent audit events
+      responses:
+        '200': { description: Dashboard summary }
+
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Get first-pass rate, average rounds, overdue count, condition closure time, and workday clock metrics
+      responses:
+        '200': { description: Metrics summary }
+
+  /submittals:
+    get:
+      operationId: listSubmittals
+      summary: List submittals using explicit filter parameters (project, type, discipline, status, revision, date range)
+      parameters:
+        - name: project
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [material, equipment, sample, plan, shop_drawing, method_statement] }
+        - name: discipline
+          in: query
+          schema: { type: string, enum: [architecture, structure, mep, fire, facade, landscape, civil] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, precheck, under_review, revise_required, approved_with_conditions, approved, distributed, superseded] }
+        - name: revision
+          in: query
+          schema: { type: string }
+        - name: date_from
+          in: query
+          schema: { type: string }
+        - name: date_to
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200': { description: Paginated submittal list }
+    post:
+      operationId: createSubmittal
+      summary: Create a new technical submittal draft (R1)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSubmittalRequest' }
+      responses:
+        '201': { description: Created submittal detail }
+        '400': { description: Validation error }
+        '409': { description: Duplicate submittal number or source key }
+
+  /submittals/{id}:
+    get:
+      operationId: getSubmittal
+      summary: Get complete submittal detail including revisions, routes, files, comments, conditions, distribution sets, and audit events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Submittal detail }
+        '404': { description: Not found }
+    delete:
+      operationId: deleteSubmittal
+      summary: Delete a draft submittal (rejects if any revision is distributed or superseded)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Deleted }
+        '409': { description: Distributed or superseded revisions are immutable }
+
+  /submittals/{id}/revisions:
+    post:
+      operationId: createRevision
+      summary: Create the next strictly increasing revision (e.g. R2 -> R3)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                summary: { type: string }
+                deviationNotes: { type: string }
+                drawingRef: { type: string }
+                drawingStatus: { type: string }
+                applicableZones: { type: string }
+                version: { type: integer }
+      responses:
+        '201': { description: New revision created }
+        '409': { description: Version conflict or review in progress }
+
+  /submittals/{id}/precheck:
+    post:
+      operationId: precheckSubmittal
+      summary: Run document controller completeness precheck (returning missing items does not increment formal review rounds)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrecheckRequest' }
+      responses:
+        '200': { description: Updated submittal detail }
+        '409': { description: Invalid state or version conflict }
+
+  /submittals/{id}/submit:
+    post:
+      operationId: submitSubmittal
+      summary: Submit a precheck-passed revision for formal review and start workday clock
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmitReviewRequest' }
+      responses:
+        '200': { description: Submittal now under_review }
+        '409': { description: Precheck not passed or state conflict }
+
+  /submittals/{id}/reviews:
+    post:
+      operationId: configureReviewRoute
+      summary: Configure serial/parallel review route and steps for current revision
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewRouteRequest' }
+      responses:
+        '201': { description: Review route configured }
+
+  /reviews/{id}/comment:
+    post:
+      operationId: addReviewComment
+      summary: Add a page-numbered review comment (rejected if pageNumber exceeds document pageCount)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddCommentRequest' }
+      responses:
+        '201': { description: Comment created }
+        '400': { description: Page number out of range }
+
+  /reviews/{id}/decision:
+    post:
+      operationId: submitReviewDecision
+      summary: Submit a reviewer decision (serial gating enforced; any parallel revise_required halts the round)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewDecisionRequest' }
+      responses:
+        '200': { description: Updated submittal detail }
+        '409': { description: Serial step blocked or version conflict }
+
+  /conditions/{id}/close:
+    post:
+      operationId: closeCondition
+      summary: Close an approval condition (requires evidenceFileId or fieldRecordRef)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CloseConditionRequest' }
+      responses:
+        '200': { description: Condition closed }
+        '400': { description: Missing evidence file or field record reference }
+
+  /submittals/{id}/distribute:
+    post:
+      operationId: distributeSubmittal
+      summary: Issue watermarked controlled PDF package and automatically supersede prior distributed revisions (blocked if open conditions exist)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DistributeRequest' }
+      responses:
+        '200': { description: Distributed submittal detail }
+        '409': { description: Open conditions remain or revision not approved }
+
+  /acknowledgements:
+    post:
+      operationId: acknowledgeDistribution
+      summary: Record recipient acknowledgement of an active distribution package
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcknowledgeRequest' }
+      responses:
+        '201': { description: Acknowledgement recorded }
+        '410': { description: Distribution set has been superseded }
+
+  /submittals/{id}/package:
+    get:
+      operationId: downloadPackage
+      summary: Download watermarked controlled PDF distribution package (returns 410 Gone with neutral superseded notice for old revisions)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: revisionId
+          in: query
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Watermarked PDF binary
+          content:
+            application/pdf: {}
+        '410':
+          description: Requested revision is superseded; payload includes current active revision and zones
+
+  /submittals/{id}/clock:
+    post:
+      operationId: controlWorkdayClock
+      summary: Pause (with mandatory reason) or resume the workday review clock
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [pause, resume] }
+                reason: { type: string }
+                version: { type: integer }
+      responses:
+        '200': { description: Updated submittal detail }
+
+  /submittals/{id}/ai-summary:
+    get:
+      operationId: getAISummary
+      summary: Read-only compliance check for file naming and specification gaps (AI never approves or distributes)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Read-only compliance summary }

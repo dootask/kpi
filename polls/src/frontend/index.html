@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>投票约时 · Polls</title>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var isEmbed = sp.get('embed') === '1' || sp.get('embed') === 'true';
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'pl-embed');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+          if (isEmbed) {
+            root.classList.add('pl-embed');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      html:not(.pl-embed) {
+        background-color: #f2f3f5;
+      }
+      html.dark:not(.pl-embed) {
+        background-color: #0f0f11;
+      }
+      html.pl-embed,
+      html.pl-embed body {
+        background: transparent !important;
+      }
+      html.pl-embed #pl-boot-skeleton {
+        display: none;
+      }
+      #pl-boot-skeleton {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: #f2f3f5;
+        font-family:
+          'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+      }
+      html.dark #pl-boot-skeleton {
+        background: #0f0f11;
+      }
+      .pl-bs-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        min-height: 54px;
+      }
+      .pl-bs-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .pl-bs-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #16a37f;
+        flex-shrink: 0;
+      }
+      .pl-bs-pill {
+        border-radius: 999px;
+        background: rgba(8, 20, 56, 0.07);
+        animation: pl-bs-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .pl-bs-pill {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .pl-bs-body {
+        flex: 1;
+        padding: 4px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .pl-bs-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .pl-bs-card {
+        height: 156px;
+        border-radius: 16px;
+        background: #ffffff;
+        animation: pl-bs-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .pl-bs-card {
+        background: #1c1c1e;
+      }
+      @media (min-width: 768px) {
+        .pl-bs-hd {
+          padding: 12px 24px;
+        }
+        .pl-bs-body {
+          padding: 16px 24px 20px;
+        }
+        .pl-bs-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (min-width: 1200px) {
+        .pl-bs-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @keyframes pl-bs-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pl-bs-pill,
+        .pl-bs-card {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div id="pl-boot-skeleton" aria-hidden="true">
+        <div class="pl-bs-hd">
+          <div class="pl-bs-brand">
+            <div class="pl-bs-ico"></div>
+            <div class="pl-bs-pill" style="width: 84px; height: 18px"></div>
+            <div
+              class="pl-bs-pill"
+              style="width: 180px; height: 28px; border-radius: 10px"
+            ></div>
+          </div>
+          <div class="pl-bs-pill" style="width: 88px; height: 30px"></div>
+        </div>
+        <div class="pl-bs-body">
+          <div class="pl-bs-pill" style="width: 240px; height: 32px"></div>
+          <div class="pl-bs-grid">
+            <div class="pl-bs-card"></div>
+            <div class="pl-bs-card"></div>
+            <div class="pl-bs-card"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

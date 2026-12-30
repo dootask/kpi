@@ -1,0 +1,21 @@
+name:
+  en: Feature Flags
+  zh: 灰度开关
+description:
+  en: Multi-environment feature flag management with deterministic SHA-256 percentage rollouts, attribute segments, prerequisite cycle detection, dual-person production review, staged rollout schedules, emergency kill switch, and ETag/304 SDK snapshots.
+  zh: 面向研发与发布团队的多环境灰度开关工作台：支持开发/预发/生产严格隔离、布尔与多变体规则、属性分群、SHA-256 稳定分桶、循环依赖拦截、生产双人复核、渐进扩量计划、一键紧急熔断与 ETag/304 快照拉取。
+author: kuaifan
+github: https://github.com/dootask/plugins/tree/main/flags
+tags:
+  - 灰度开关
+  - 功能开关
+  - 灰度发布
+  - 特性管理
+  - 渐进发布
+  - feature-flags
+  - rollout
+  - release
+  - devops
+categories:
+  - development
+  - automation

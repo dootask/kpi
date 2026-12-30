@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>On-Call · 值班排班与轮值中心</title>
+    <style>
+      :root {
+        --oc-boot-bg: #f2f3f5;
+        --oc-boot-card: #ffffff;
+        --oc-boot-pill: rgba(8, 20, 56, 0.06);
+        --oc-boot-brand: #84c56a;
+      }
+      html.dark {
+        --oc-boot-bg: #0f0f11;
+        --oc-boot-card: #1c1c1e;
+        --oc-boot-pill: rgba(255, 255, 255, 0.08);
+        --oc-boot-brand: #5e9e48;
+      }
+      html:not(.oc-embed) {
+        background-color: var(--oc-boot-bg);
+      }
+      html.oc-embed,
+      html.oc-embed body {
+        background-color: transparent !important;
+      }
+      html.oc-embed .oc-boot-shell {
+        display: none;
+      }
+      .oc-boot-shell {
+        min-height: 100dvh;
+        box-sizing: border-box;
+        padding: 12px 16px 24px;
+      }
+      @media (min-width: 768px) {
+        .oc-boot-shell {
+          padding: 12px 24px 24px;
+        }
+      }
+      .oc-boot-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 30px;
+        margin-bottom: 16px;
+      }
+      .oc-boot-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--oc-boot-brand);
+        opacity: 0.9;
+        flex-shrink: 0;
+      }
+      .oc-boot-bar {
+        height: 16px;
+        border-radius: 8px;
+        background: var(--oc-boot-pill);
+        animation: oc-boot-pulse 1.5s ease-in-out infinite;
+      }
+      .oc-boot-block {
+        border-radius: 16px;
+        background: var(--oc-boot-card);
+        animation: oc-boot-pulse 1.5s ease-in-out infinite;
+      }
+      @keyframes oc-boot-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var embed = sp.get('embed') === '1';
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark', 'oc-embed');
+          root.classList.add(resolved);
+          if (embed) {
+            root.classList.add('oc-embed');
+          }
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="oc-boot-shell" aria-hidden="true">
+        <div class="oc-boot-header">
+          <div class="oc-boot-icon"></div>
+          <div class="oc-boot-bar" style="width: 72px"></div>
+          <div class="oc-boot-bar" style="width: 196px; height: 28px; border-radius: 10px"></div>
+        </div>
+        <div class="oc-boot-block" style="height: 112px; margin-bottom: 12px"></div>
+        <div class="oc-boot-block" style="height: 256px"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

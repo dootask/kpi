@@ -1,0 +1,396 @@
+openapi: 3.0.3
+info:
+  title: PDF 工具箱 (PDF Tools)
+  version: "0.1.0"
+  description: >-
+    PDF 工具箱插件后端接口规范。提供纯 Go 轻量级服务端 PDF 加密、解密、优化压缩、合规校验与元信息检查、大文件合并/拆分，以及水印预设与个人操作元信息记录接口。
+    除 `/api/health` 外，所有 `/api/*` 接口均需携带 `Authorization: Bearer <appToken>`，缺失或无效返回 HTTP 401。服务端不会长期留存上传的 PDF 文件。
+
+servers:
+  - url: http://pdf-tools:3000
+    description: 容器内部服务地址
+
+tags:
+  - name: system
+    description: 健康检查与当前用户状态
+  - name: presets
+    description: 团队共享与个人水印预设管理
+  - name: signatures
+    description: 个人常用手写/图片电子签章预设管理
+  - name: history
+    description: 个人最近操作记录（仅元信息，不含原文）
+  - name: pdf
+    description: 服务端 PDF 加密、解密、优化、校验与大文件合并拆分
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务健康状态、版本与 SQLite WAL 状态
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 获取当前登录用户身份、管理员标记、上传大小上限及预设/历史计数
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户与配置信息
+        "401":
+          description: 未授权
+
+  /api/presets:
+    get:
+      operationId: list-watermark-presets
+      summary: 获取当前用户可见的全部团队共享水印预设与个人水印预设
+      tags: [presets]
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: 按范围筛选（all / team / personal）
+          schema:
+            type: string
+            enum: [all, team, personal]
+      responses:
+        "200":
+          description: 水印预设列表
+    post:
+      operationId: create-watermark-preset
+      summary: 创建新的文字或图片水印预设（团队共享需管理员权限）
+      tags: [presets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind]
+              properties:
+                scope:
+                  type: string
+                  enum: [personal, team]
+                name:
+                  type: string
+                kind:
+                  type: string
+                  enum: [text, image]
+                textContent:
+                  type: string
+                imageDataUrl:
+                  type: string
+                fontSize:
+                  type: integer
+                color:
+                  type: string
+                opacity:
+                  type: number
+                rotation:
+                  type: integer
+                layout:
+                  type: string
+                scale:
+                  type: number
+                tileGap:
+                  type: integer
+      responses:
+        "201":
+          description: 创建成功
+
+  /api/presets/{id}:
+    put:
+      operationId: update-watermark-preset
+      summary: 更新指定水印预设
+      tags: [presets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新成功
+        "403":
+          description: 无权限修改
+        "404":
+          description: 预设不存在
+    delete:
+      operationId: delete-watermark-preset
+      summary: 删除指定水印预设
+      tags: [presets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/signatures:
+    get:
+      operationId: list-signature-presets
+      summary: 获取当前用户的个人常用手写/图片电子签章列表
+      tags: [signatures]
+      responses:
+        "200":
+          description: 个人签章列表
+    post:
+      operationId: create-signature-preset
+      summary: 保存新的个人手写签名或透明图片印章预设
+      tags: [signatures]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, imageDataUrl]
+              properties:
+                name:
+                  type: string
+                kind:
+                  type: string
+                  enum: [draw, image]
+                imageDataUrl:
+                  type: string
+      responses:
+        "201":
+          description: 保存成功
+
+  /api/signatures/{id}:
+    delete:
+      operationId: delete-signature-preset
+      summary: 删除当前用户的指定个人签章预设
+      tags: [signatures]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+        "404":
+          description: 签章不存在
+
+  /api/history:
+    get:
+      operationId: list-operation-history
+      summary: 获取当前用户的最近 PDF 处理元信息记录（不含原始文件内容）
+      tags: [history]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: 个人操作记录列表
+    post:
+      operationId: record-local-operation
+      summary: 记录一次浏览器本地完成的 PDF 操作元信息
+      tags: [history]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation, fileName]
+              properties:
+                operation:
+                  type: string
+                executionMode:
+                  type: string
+                  enum: [local, server]
+                fileName:
+                  type: string
+                fileSize:
+                  type: integer
+                outputSize:
+                  type: integer
+                pageCount:
+                  type: integer
+                durationMs:
+                  type: integer
+                status:
+                  type: string
+                  enum: [success, failed]
+                summary:
+                  type: string
+      responses:
+        "201":
+          description: 记录成功
+    delete:
+      operationId: clear-operation-history
+      summary: 一键清空当前用户的全部个人操作记录
+      tags: [history]
+      responses:
+        "200":
+          description: 清空成功
+
+  /api/history/{id}:
+    delete:
+      operationId: delete-operation-history-item
+      summary: 删除当前用户的单条操作记录
+      tags: [history]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/pdf/encrypt:
+    post:
+      operationId: encrypt-pdf
+      summary: 服务端 AES-256 加密 PDF（支持用户密码、所有者密码与打印/复制/修改/批注权限控制）
+      tags: [pdf]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, userPassword]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                userPassword:
+                  type: string
+                ownerPassword:
+                  type: string
+                allowPrint:
+                  type: boolean
+                allowCopy:
+                  type: boolean
+                allowModify:
+                  type: boolean
+                allowAnnotate:
+                  type: boolean
+      responses:
+        "200":
+          description: 返回加密后的 PDF 二进制流
+
+  /api/pdf/decrypt:
+    post:
+      operationId: decrypt-pdf
+      summary: 服务端凭密码移除 PDF 加密保护
+      tags: [pdf]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, password]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                password:
+                  type: string
+      responses:
+        "200":
+          description: 返回解密后的 PDF 二进制流
+
+  /api/pdf/optimize:
+    post:
+      operationId: optimize-pdf
+      summary: 服务端结构级优化压缩 PDF，响应头附带压缩前后体积与节省百分比
+      tags: [pdf]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: 返回优化后的 PDF 二进制流，含 X-Original-Size、X-Optimized-Size、X-Saved-Percent 等响应头
+
+  /api/pdf/inspect:
+    post:
+      operationId: inspect-pdf
+      summary: 服务端 PDF 合规校验（严格/兼容模式）与结构化元信息提取
+      tags: [pdf]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                password:
+                  type: string
+      responses:
+        "200":
+          description: 返回页数、PDF 版本、是否加密、合规校验状态、作者/标题及页面尺寸结构化 JSON
+
+  /api/pdf/merge:
+    post:
+      operationId: merge-pdf-server
+      summary: 服务端大文件通道：按上传顺序合并多个 PDF 文件
+      tags: [pdf]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        "200":
+          description: 返回合并后的 PDF 二进制流
+
+  /api/pdf/split:
+    post:
+      operationId: split-pdf-server
+      summary: 服务端大文件通道：按页码范围提取页面并生成新 PDF
+      tags: [pdf]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, pages]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                pages:
+                  type: string
+                  example: "1-3,5,8-10"
+      responses:
+        "200":
+          description: 返回提取后的 PDF 二进制流

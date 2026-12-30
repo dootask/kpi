@@ -1,0 +1,387 @@
+openapi: 3.0.3
+info:
+  title: 测试用例与发版质检 Test Hub
+  version: "0.1.1"
+  description: >-
+    DooTask「测试用例与发版质检（test-hub）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL 构建；鉴权说明：主程序会自动注入当前用户的 `Authorization: Bearer <appToken>`，所有内部接口无令牌均返回 HTTP 401（仅 `/api/health`、`/api/public/reports/{token}` 与 60 秒一次性 `/api/downloads/{token}` 为公开免鉴权接口）。
+
+servers:
+  - url: http://test-hub:3000
+    description: 容器内部服务地址（由 0.1.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: system
+    description: 服务健康检查与一次性导出短链
+  - name: identity
+    description: 当前用户身份与项目列表
+  - name: modules
+    description: 项目用例模块目录树
+  - name: cases
+    description: 结构化测试用例库与批量操作
+  - name: plans
+    description: 发版测试计划、执行记录与 Bug 关联
+  - name: reports
+    description: 发版质检报告汇总与群推送
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务运行状态
+
+  /api/exports:
+    post:
+      operationId: create-export-short-link
+      summary: 提交前端 SheetJS 生成的 Base64 文件内容并换取 60 秒一次性下载短链
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename:
+                  type: string
+                contentBase64:
+                  type: string
+                mime:
+                  type: string
+      responses:
+        "200":
+          description: 一次性下载短链地址与令牌
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、质检管理员角色与全局概览计数
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与概览计数
+
+  /api/dootask/projects:
+    get:
+      operationId: list-dootask-projects
+      summary: 获取当前用户可访问的 DooTask 项目列表
+      tags: [identity]
+      responses:
+        "200":
+          description: 项目列表
+
+  /api/modules:
+    get:
+      operationId: list-modules
+      summary: 获取指定项目的用例模块目录树
+      tags: [modules]
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 模块列表
+    post:
+      operationId: create-module
+      summary: 在指定项目下新建用例模块（支持多级父模块）
+      tags: [modules]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, name]
+              properties:
+                projectId:
+                  type: integer
+                parentId:
+                  type: string
+                  nullable: true
+                name:
+                  type: string
+      responses:
+        "201":
+          description: 新建模块信息
+
+  /api/cases:
+    get:
+      operationId: list-cases
+      summary: 查询项目测试用例库
+      tags: [cases]
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+        - name: moduleId
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [all, P0, P1, P2, P3]
+        - name: caseType
+          in: query
+          schema:
+            type: string
+            enum: [all, functional, api, performance, security, compatibility]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 测试用例列表
+    post:
+      operationId: create-case
+      summary: 新建结构化测试用例（自动生成 TC-xxx 编号）
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, title]
+              properties:
+                projectId:
+                  type: integer
+                moduleId:
+                  type: string
+                  nullable: true
+                title:
+                  type: string
+                priority:
+                  type: string
+                  enum: [P0, P1, P2, P3]
+                caseType:
+                  type: string
+                  enum: [functional, api, performance, security, compatibility]
+                preconditions:
+                  type: string
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      action:
+                        type: string
+                      expected:
+                        type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "201":
+          description: 新建用例详情
+
+  /api/cases/{id}:
+    get:
+      operationId: get-case
+      summary: 获取单条测试用例详情
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 用例详情
+    patch:
+      operationId: update-case
+      summary: 更新测试用例
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 更新后的用例详情
+    delete:
+      operationId: delete-case
+      summary: 删除测试用例
+      tags: [cases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /api/plans:
+    get:
+      operationId: list-plans
+      summary: 查询测试计划列表（含进度统计与发版质检结论）
+      tags: [plans]
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, completed, archived]
+      responses:
+        "200":
+          description: 测试计划列表
+    post:
+      operationId: create-plan
+      summary: 创建发版测试计划并冻结用例执行快照
+      tags: [plans]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, title, version]
+              properties:
+                projectId:
+                  type: integer
+                projectName:
+                  type: string
+                title:
+                  type: string
+                version:
+                  type: string
+                dueDate:
+                  type: string
+                selectionMode:
+                  type: string
+                  enum: [all, modules, priorities, cases]
+                caseIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "201":
+          description: 新建测试计划详情
+
+  /api/plans/{id}:
+    get:
+      operationId: get-plan
+      summary: 获取测试计划详情、统计指标与全部用例执行快照
+      tags: [plans]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 测试计划与执行明细
+
+  /api/plans/{id}/items/{itemId}:
+    patch:
+      operationId: update-plan-item
+      summary: 记录用例执行状态、实际结果或关联 DooTask Bug 任务
+      tags: [plans]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [untested, passed, failed, blocked, skipped]
+                actualResult:
+                  type: string
+                linkedBugs:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      taskId:
+                        type: integer
+                      title:
+                        type: string
+                      completed:
+                        type: boolean
+      responses:
+        "200":
+          description: 更新后的执行项与计划统计
+
+  /api/reports/summary:
+    get:
+      operationId: get-quality-report-summary
+      summary: 汇总各项目/测试计划的通过率、缺陷关联数、模块健康度与发版质检结论
+      tags: [reports]
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+        - name: planId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 质检报告汇总数据
+
+  /api/plans/{id}/notify:
+    post:
+      operationId: push-plan-report
+      summary: 一键将发版质检验收报告推送至 DooTask 项目群或指定成员
+      tags: [reports]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dialogIds:
+                  type: array
+                  items:
+                    type: integer
+                userIds:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "200":
+          description: 推送结果

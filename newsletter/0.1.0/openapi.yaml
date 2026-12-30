@@ -1,0 +1,888 @@
+openapi: 3.1.0
+info:
+  title: Newsletter Workspace API
+  version: 0.1.0
+  description: >
+    Compliant email subscription & newsletter API covering double opt-in with consent generations,
+    quarantined CSV imports, workspace-level unsubscribe & suppression, versioned segments,
+    dual-format HTML/Text campaigns with variable fallbacks, independent review, frozen scheduled
+    queues with runtime re-checks, RFC 8058 one-click unsubscribe, DSN bounce import, signed
+    delivery callbacks, local simulated inbox, and EML export. Intentionally does NOT implement
+    or register the host global search protocol.
+
+servers:
+  - url: /apps/newsletter
+    description: Workspace mounted base path
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application token (`Authorization: Bearer <token>`).
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Client-generated idempotency key; same key + same payload replays response, different payload returns 409.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+        field_errors:
+          type: object
+          additionalProperties:
+            type: string
+    Subscriber:
+      type: object
+      required: [id, email_masked, status, consent_generation, policy_version, source, version]
+      properties:
+        id:
+          type: string
+        email_masked:
+          type: string
+          example: "ch***@qingshan.invalid"
+        display_name:
+          type: string
+        locale:
+          type: string
+          example: "zh-CN"
+        status:
+          type: string
+          enum: [pending, active, unsubscribed, suppressed, quarantined]
+        consent_generation:
+          type: integer
+          minimum: 1
+        policy_version:
+          type: string
+        source:
+          type: string
+        proof_ref:
+          type: string
+        lists:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        suppressed_reasons:
+          type: array
+          items:
+            type: string
+        allowed_actions:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+    SegmentRule:
+      type: object
+      properties:
+        list_codes:
+          type: array
+          items:
+            type: string
+        tag_codes:
+          type: array
+          items:
+            type: string
+        locales:
+          type: array
+          items:
+            type: string
+        sources:
+          type: array
+          items:
+            type: string
+    Campaign:
+      type: object
+      required: [id, code, title, status, current_version_no, timezone, version]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          example: "NL-2027-001"
+        title:
+          type: string
+        status:
+          type: string
+          enum: [draft, in_review, approved, scheduled, sending, paused, completed, cancelled]
+        current_version_no:
+          type: integer
+        frozen_version_no:
+          type: integer
+        schedule_at:
+          type: string
+        timezone:
+          type: string
+          example: "Asia/Shanghai"
+        tracking_enabled:
+          type: boolean
+        tracking_disclosure:
+          type: string
+        frozen_eligible_count:
+          type: integer
+        frozen_excluded_count:
+          type: integer
+        allowed_actions:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+    CampaignMetrics:
+      type: object
+      required: [campaign_id, frozen_eligible_baseline, submitted_to_relay_count, delivered_count, failed_count, uncertain_count, suppressed_count, cancelled_count, as_of]
+      properties:
+        campaign_id:
+          type: string
+        campaign_code:
+          type: string
+        campaign_status:
+          type: string
+        frozen_eligible_baseline:
+          type: integer
+        queued_count:
+          type: integer
+        submitted_to_relay_count:
+          type: integer
+        delivered_count:
+          type: integer
+        failed_count:
+          type: integer
+        uncertain_count:
+          type: integer
+        suppressed_count:
+          type: integer
+        cancelled_count:
+          type: integer
+        eml_export_count:
+          type: integer
+        raw_open_events:
+          type: integer
+        machine_prefetch_opens:
+          type: integer
+        raw_click_events:
+          type: integer
+        machine_prefetch_clicks:
+          type: integer
+        as_of:
+          type: string
+
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member identity and roles (R)
+      responses:
+        "200":
+          description: Member identity and resolved workspace roles
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get workspace newsletter summary counts (R)
+      responses:
+        "200":
+          description: Dashboard summary
+
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Get workspace publication settings (H - admin)
+      responses:
+        "200":
+          description: Workspace settings
+    put:
+      operationId: updateSettings
+      summary: Update workspace publication settings (H - admin)
+      responses:
+        "200":
+          description: Updated settings
+
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List reusable dual-format newsletter templates (R)
+      responses:
+        "200":
+          description: Template list
+    post:
+      operationId: createTemplate
+      summary: Create a newsletter template (H)
+      responses:
+        "201":
+          description: Created template
+
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: Create a new version of a template (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Created template version
+
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview a CSV import batch (D)
+      responses:
+        "200":
+          description: Import preview result
+
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Commit a previewed import batch (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Committed import batch
+
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: Inspect an import batch result (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Import batch details
+
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: Export consent proof or campaign metrics CSV (H)
+      responses:
+        "200":
+          description: Exported CSV payload
+
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Get background job state (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job details
+
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: Upload controlled media or attachment file (H)
+      responses:
+        "201":
+          description: File metadata
+
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: Download controlled file with per-request auth check (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Binary file stream
+
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List append-only compliance audit events (H)
+      responses:
+        "200":
+          description: Audit event list
+
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced draft campaign (H)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [campaign]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Draft deleted
+
+  /api/subscribers:
+    get:
+      operationId: listSubscribers
+      summary: List subscribers with masked emails by default and consent status (R)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, active, unsubscribed, suppressed, quarantined]
+        - name: list
+          in: query
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            maximum: 100
+      responses:
+        "200":
+          description: Subscriber list with masked addresses
+
+  /api/subscribers/import-preview:
+    post:
+      operationId: previewSubscriberImport
+      summary: Preview historical subscriber CSV for consent proof, suppressions, and bad rows (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csv_content]
+              properties:
+                csv_content:
+                  type: string
+                source_name:
+                  type: string
+                policy_version:
+                  type: string
+                default_list:
+                  type: string
+      responses:
+        "200":
+          description: Row-by-row import preview
+
+  /api/subscribers/import:
+    post:
+      operationId: commitSubscriberImport
+      summary: Commit previewed subscriber import after admin confirms source proof (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [import_id, confirm_source_proof]
+              properties:
+                import_id:
+                  type: string
+                confirm_source_proof:
+                  type: boolean
+      responses:
+        "200":
+          description: Committed import batch
+        "403":
+          description: Forbidden to AI or unauthorized roles
+        "409":
+          description: Idempotency conflict
+
+  /public/subscribe:
+    post:
+      operationId: requestSubscription
+      summary: Public rate-limited subscription request triggering double opt-in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, consent_agreed]
+              properties:
+                email:
+                  type: string
+                display_name:
+                  type: string
+                locale:
+                  type: string
+                policy_version:
+                  type: string
+                consent_agreed:
+                  type: boolean
+      responses:
+        "202":
+          description: Double opt-in confirmation requested
+        "422":
+          description: Invalid email or missing consent agreement
+        "429":
+          description: Rate limited
+
+  /public/confirm:
+    get:
+      operationId: previewSubscriptionConfirmation
+      summary: Public GET preview-only confirmation check (never auto-activates on mail scanner GET)
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read-only confirmation preview
+    post:
+      operationId: confirmSubscription
+      summary: Public explicit POST confirmation activating double opt-in subscriber
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: Subscription activated or idempotent replay
+        "409":
+          description: Stale consent generation or active hard bounce / complaint suppression
+        "410":
+          description: Confirmation token expired
+
+  /public/unsubscribe:
+    get:
+      operationId: getUnsubscribePage
+      summary: Public minimal unsubscribe confirmation page without internal data
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Minimal unsubscribe page metadata
+    post:
+      operationId: unsubscribeNewsletter
+      summary: Public web form or RFC 8058 one-click POST unsubscribe (no login or cookies required)
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unsubscribe applied idempotently
+
+  /api/segments/preview:
+    post:
+      operationId: previewSubscriberSegment
+      summary: Estimate eligible recipients and excluded breakdown for a segment rule (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                segment_id:
+                  type: string
+                rule:
+                  $ref: "#/components/schemas/SegmentRule"
+      responses:
+        "200":
+          description: Segment estimate and exclusion breakdown
+
+  /api/segments:
+    post:
+      operationId: saveSubscriberSegment
+      summary: Save a new versioned segment rule (H)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, rule]
+              properties:
+                code:
+                  type: string
+                name:
+                  type: string
+                rule:
+                  $ref: "#/components/schemas/SegmentRule"
+      responses:
+        "201":
+          description: Saved versioned segment
+
+  /api/campaigns:
+    post:
+      operationId: createNewsletterDraft
+      summary: Create a dual-format HTML+Text newsletter campaign draft (D)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, subject]
+              properties:
+                code:
+                  type: string
+                title:
+                  type: string
+                segment_id:
+                  type: string
+                subject:
+                  type: string
+                preview_text:
+                  type: string
+                html:
+                  type: string
+                text:
+                  type: string
+                tracking_enabled:
+                  type: boolean
+                tracking_disclosure:
+                  type: string
+      responses:
+        "201":
+          description: Created campaign draft
+
+  /api/campaigns/{id}:
+    get:
+      operationId: getNewsletterCampaign
+      summary: Get redacted newsletter campaign details and versions (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+    patch:
+      operationId: updateNewsletterDraft
+      summary: Update draft campaign (non-draft requires create_new_version=true) (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated campaign
+        "409":
+          description: Version conflict or new version required
+
+  /api/campaigns/{id}/preview:
+    post:
+      operationId: previewNewsletter
+      summary: Render whitelisted variables with fallbacks, sanitize HTML, and run readiness checks (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sample_name:
+                  type: string
+      responses:
+        "200":
+          description: Rendered preview and readiness report
+
+  /api/campaigns/{id}/test:
+    post:
+      operationId: sendNewsletterTest
+      summary: Send rate-limited test email to authorized allowlist address (H - forbidden to AI)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Test message recorded
+        "403":
+          description: Forbidden to AI or recipient not allowlisted
+
+  /api/campaigns/{id}/submit:
+    post:
+      operationId: submitNewsletterReview
+      summary: Submit campaign draft for independent review (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Submitted for review
+
+  /api/campaigns/{id}/review:
+    post:
+      operationId: reviewNewsletter
+      summary: Independent reviewer approve or return campaign (H - author cannot self-approve)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, return]
+                note:
+                  type: string
+                expected_version:
+                  type: integer
+      responses:
+        "200":
+          description: Review applied
+        "403":
+          description: Self-review or AI caller forbidden
+
+  /api/campaigns/{id}/schedule:
+    post:
+      operationId: scheduleNewsletter
+      summary: Freeze campaign version and eligible snapshot for scheduled delivery (H - forbidden to AI)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign scheduled with frozen deliveries
+        "403":
+          description: Forbidden to AI or missing independent approval
+
+  /api/campaigns/{id}/pause:
+    post:
+      operationId: pauseNewsletter
+      summary: Pause unstarted queued deliveries only (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign paused
+
+  /api/campaigns/{id}/resume:
+    post:
+      operationId: resumeNewsletter
+      summary: Resume paused campaign after re-checking eligibility (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign resumed
+
+  /api/campaigns/{id}/cancel:
+    post:
+      operationId: cancelNewsletter
+      summary: Cancel unstarted queued items without recalling already submitted items (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign cancelled
+
+  /api/campaigns/{id}/deliveries:
+    get:
+      operationId: listNewsletterDeliveries
+      summary: List per-recipient delivery states and attempts (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Delivery items
+
+  /api/deliveries/{id}/retry-uncertain:
+    post:
+      operationId: retryUncertainDelivery
+      summary: Manually retry an uncertain delivery after explicitly acknowledging duplicate risk (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [acknowledge_duplicate_risk, reason]
+              properties:
+                acknowledge_duplicate_risk:
+                  type: boolean
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Retried delivery item
+
+  /api/bounces/import:
+    post:
+      operationId: importNewsletterBounces
+      summary: Import DSN bounce records matched by Message-ID and add hard bounce suppressions (H)
+      responses:
+        "200":
+          description: Bounce import summary
+
+  /api/callbacks/delivery-events:
+    post:
+      operationId: receiveDeliveryEvent
+      summary: Signed HMAC-SHA256 delivery event webhook with replay protection (not for AI)
+      security: []
+      responses:
+        "200":
+          description: Event accepted or idempotently replayed
+        "401":
+          description: Invalid or missing signature
+
+  /api/smtp-channels:
+    post:
+      operationId: configureNewsletterSmtp
+      summary: Configure SMTP relay channel with write-only non-readable credentials (H - admin/ops)
+      responses:
+        "200":
+          description: Channel metadata without secret readback
+
+  /api/smtp-channels/{id}/test:
+    post:
+      operationId: testNewsletterSmtp
+      summary: Test SMTP channel connectivity with an explicit test recipient (H - admin/ops)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Connectivity test result
+
+  /api/campaigns/{id}/metrics:
+    get:
+      operationId: getNewsletterMetrics
+      summary: Get honest campaign metrics splitting relay acceptance, delivered, uncertain, suppressed, cancelled, EML exports, and machine prefetch (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignMetrics"

@@ -1,0 +1,872 @@
+openapi: 3.1.0
+info:
+  title: Brand Asset Library (DAM) API
+  version: 0.1.0
+  description: >
+    Brand Digital Asset Management (DAM) workspace API. Governs brand assets, immutable versions,
+    VI guidelines, multi-license copyright paths, named internal font seat quotas, local bounded
+    PNG/JPEG renditions, curated campaign collections, and controlled external brand portals.
+    Note: Global host search (`search:`) protocol is intentionally NOT registered or implemented.
+servers:
+  - url: /apps/brand
+security:
+  - bearerAuth: []
+tags:
+  - name: Common
+    description: Workspace identity, dashboard, files, imports, exports, jobs, settings, templates, and audit logs
+  - name: Assets
+    description: Brand asset cataloging, immutable version review/activation/withdrawal, and rights-verified downloads
+  - name: Guidelines
+    description: Brand VI guideline versions
+  - name: Rights
+    description: Copyright licenses, font usage policies, and expiry/risk alerts
+  - name: Renditions
+    description: Local memory-bounded PNG/JPEG rendition presets and processing jobs
+  - name: Collections
+    description: Curated campaign collections and controlled external brand portals
+
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member identity and roles (R)
+      tags: [Common]
+      responses:
+        '200':
+          description: Current member profile and workspace roles
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get brand library KPI summary, storage quota, and top risk alerts (R)
+      tags: [Common]
+      responses:
+        '200':
+          description: Dashboard summary payload
+
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview CSV asset cataloging batch with row-by-row validation (D)
+      tags: [Common]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_name, csv_content]
+              properties:
+                file_name: { type: string, example: brand-assets.csv }
+                csv_content: { type: string }
+      responses:
+        '200':
+          description: Preview validation results
+        '413':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Atomically commit a validated CSV import run (H)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Committed import run summary
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: Get import run status and row results (R)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Import run detail
+
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: Create CSV or compliance ZIP export bundle (H)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [licenses_csv, assets_csv, guideline_bundle]
+      responses:
+        '201':
+          description: Export run ready for controlled download
+
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Get durable local job execution status (R)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Job status record
+
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: Upload controlled file with magic-byte inspection, safe-SVG validation, and same-domain digest deduplication (H)
+      tags: [Common]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                category:
+                  type: string
+                  enum: [original, preview, rendition, license, export, guideline]
+      responses:
+        '201':
+          description: Stored file metadata and deduplication hint
+        '413':
+          $ref: '#/components/responses/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: Download controlled file with attachment and nosniff headers (H)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Binary file stream with Content-Disposition attachment
+
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List append-only governance audit events (H)
+      tags: [Common]
+      parameters:
+        - name: entity_kind
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: Audit events list
+
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Read workspace governance limits and warning thresholds (R)
+      tags: [Common]
+      responses:
+        '200':
+          description: Workspace settings
+    put:
+      operationId: updateSettings
+      summary: Update workspace limits and expiry warning days (H - admin only)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_upload_mb: { type: integer }
+                max_pixels: { type: integer }
+                expiry_warning_days: { type: integer }
+                require_purpose_input: { type: boolean }
+      responses:
+        '200':
+          description: Updated settings
+
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List versioned CSV import templates (R)
+      tags: [Common]
+      responses:
+        '200':
+          description: Template list
+    post:
+      operationId: createTemplate
+      summary: Create a versioned template (H - admin only)
+      tags: [Common]
+      responses:
+        '201':
+          description: Created template
+
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: Publish a new template schema version (H - admin only)
+      tags: [Common]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '201':
+          description: New template version
+
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced draft record (H - whitelist asset, guideline, collection)
+      tags: [Common]
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [asset, guideline, collection] }
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Draft deleted
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/assets:
+    get:
+      operationId: listBrandAssets
+      summary: List brand assets filtered by brand, type, status, license status, or keyword (R)
+      tags: [Assets]
+      parameters:
+        - name: brand_id
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [logo, photo, poster, font, guideline, vector, source_file, other] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, active, archived, withdrawn] }
+        - name: license_status
+          in: query
+          schema: { type: string, enum: [verified, expiring_soon, expired, unverified, revoked, font_internal_only] }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: Filtered brand assets list
+    post:
+      operationId: createBrandAssetDraft
+      summary: Create a brand asset catalog draft with optional master file and external item reference (D)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title, type]
+              properties:
+                brand_id: { type: string }
+                code: { type: string, example: BR-SUMMER-01 }
+                title: { type: string, example: 夏季随行杯主图 }
+                type: { type: string, enum: [logo, photo, poster, font, guideline, vector, source_file, other] }
+                series: { type: string }
+                campaign_tag: { type: string }
+                tags: { type: array, items: { type: string } }
+                file_id: { type: string }
+                preview_file_id: { type: string }
+                external_source: { type: string }
+                external_key: { type: string }
+      responses:
+        '201':
+          description: Created asset draft
+
+  /api/assets/{id}:
+    get:
+      operationId: getBrandAsset
+      summary: Get brand asset detail including immutable versions, license summaries, font seats, and renditions (R)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Brand asset detail (does not stream raw master file)
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/assets/{id}/versions:
+    post:
+      operationId: createBrandAssetVersion
+      summary: Upload a new immutable version draft for an existing asset (H - designer)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_id]
+              properties:
+                file_id: { type: string }
+                preview_file_id: { type: string }
+                color_mode: { type: string }
+                notes: { type: string }
+      responses:
+        '201':
+          description: Created version draft
+
+  /api/asset-versions/{id}/submit:
+    post:
+      operationId: submitBrandAsset
+      summary: Submit an asset version draft for independent brand review (H)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+      responses:
+        '200':
+          description: Version transitioned to reviewing
+
+  /api/asset-versions/{id}/review:
+    post:
+      operationId: reviewBrandAsset
+      summary: Independently approve or return a reviewing asset version (H - author cannot self-review)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, return] }
+                reason: { type: string }
+                expected_version: { type: integer }
+      responses:
+        '200':
+          description: Reviewed version
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/asset-versions/{id}/activate:
+    post:
+      operationId: activateBrandAsset
+      summary: Activate an approved version as recommended and supersede prior active version without mutating history (H)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Activated asset version
+
+  /api/asset-versions/{id}/withdraw:
+    post:
+      operationId: withdrawBrandAsset
+      summary: Withdraw an asset version, report impacted external shares, and point to optional replacement without silent swap (H)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+                replacement_version_id: { type: string }
+      responses:
+        '200':
+          description: Withdrawal result with affected shares list
+
+  /api/guidelines:
+    post:
+      operationId: createBrandGuidelineDraft
+      summary: Create a new brand VI guideline draft version (D)
+      tags: [Guidelines]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, rules]
+              properties:
+                brand_id: { type: string }
+                title: { type: string }
+                rules: { type: object }
+                file_id: { type: string }
+      responses:
+        '201':
+          description: Created guideline draft
+
+  /api/guidelines/{id}/publish:
+    post:
+      operationId: publishBrandGuideline
+      summary: Publish a brand VI guideline draft and supersede previous published version (H - brand owner)
+      tags: [Guidelines]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Published guideline version
+
+  /api/licenses:
+    post:
+      operationId: createBrandLicenseDraft
+      summary: Create a copyright or font license draft (starts unverified) (D)
+      tags: [Rights]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title, holder, valid_from, valid_to]
+              properties:
+                code: { type: string }
+                title: { type: string }
+                holder: { type: string }
+                valid_from: { type: string, format: date }
+                valid_to: { type: string, format: date }
+                territory: { type: array, items: { type: string } }
+                media: { type: array, items: { type: string } }
+                commercial_allowed: { type: boolean }
+                redistribution_allowed: { type: boolean }
+                embedding_allowed: { type: boolean }
+                seat_limit: { type: integer, minimum: 0 }
+      responses:
+        '201':
+          description: Created unverified license draft
+
+  /api/licenses/{id}/verify:
+    post:
+      operationId: verifyBrandLicense
+      summary: Independently verify a copyright license (H - creator cannot self-verify)
+      tags: [Rights]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: Verified license
+
+  /api/licenses/{id}/revoke:
+    post:
+      operationId: revokeBrandLicense
+      summary: Revoke a copyright license and report impacted asset versions (H)
+      tags: [Rights]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: Revoked license and impact list
+
+  /api/asset-versions/{id}/licenses:
+    put:
+      operationId: assignBrandAssetLicenses
+      summary: Bind verified or pending licenses to an asset version (H - copyright reviewer)
+      tags: [Rights]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [licenses]
+              properties:
+                licenses:
+                  type: array
+                  items:
+                    type: object
+                    required: [license_id]
+                    properties:
+                      license_id: { type: string }
+                      scope_note: { type: string }
+      responses:
+        '200':
+          description: Updated version license bindings
+
+  /api/asset-versions/{id}/font-policy:
+    post:
+      operationId: configureFontUsagePolicy
+      summary: Configure independent internal seat, embedding, and external distribution rights for a font package (H)
+      tags: [Rights]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [family, license_id]
+              properties:
+                family: { type: string }
+                style: { type: string }
+                license_id: { type: string }
+                internal_use_allowed: { type: boolean }
+                embedding_allowed: { type: boolean }
+                external_file_allowed: { type: boolean }
+      responses:
+        '200':
+          description: Saved font package policy
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/rendition-presets:
+    post:
+      operationId: createRenditionPreset
+      summary: Create a bounded PNG/JPEG rendition preset (H)
+      tags: [Renditions]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title, width, height]
+              properties:
+                code: { type: string, example: ECOM-800 }
+                title: { type: string }
+                width: { type: integer, minimum: 16, maximum: 4096 }
+                height: { type: integer, minimum: 16, maximum: 4096 }
+                fit: { type: string, enum: [crop, cover, contain] }
+                focal_x: { type: number, minimum: 0, maximum: 1 }
+                focal_y: { type: number, minimum: 0, maximum: 1 }
+                format: { type: string, enum: [png, jpeg] }
+                background: { type: string, example: '#FFFFFF' }
+                quality: { type: integer, minimum: 10, maximum: 100 }
+                watermark_policy: { type: string, enum: [none, subtle_text, corner_tag] }
+      responses:
+        '201':
+          description: Created rendition preset
+
+  /api/asset-versions/{id}/renditions/preview:
+    post:
+      operationId: previewBrandRendition
+      summary: Check format eligibility, pixel budget, and params_digest deduplication before rendering (D)
+      tags: [Renditions]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preset_id]
+              properties:
+                preset_id: { type: string }
+      responses:
+        '200':
+          description: Rendition eligibility and budget check result
+
+  /api/asset-versions/{id}/renditions:
+    post:
+      operationId: createBrandRendition
+      summary: Execute or deduplicate local PNG/JPEG rendition generation (H)
+      tags: [Renditions]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preset_id]
+              properties:
+                preset_id: { type: string }
+      responses:
+        '200':
+          description: Ready or deduplicated rendition
+        '202':
+          description: Queued rendition job
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/collections:
+    post:
+      operationId: createBrandCollectionDraft
+      summary: Create a curated campaign collection locked to fixed asset versions and optional presets (D)
+      tags: [Collections]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title]
+              properties:
+                code: { type: string, example: BR-SPRING-001 }
+                title: { type: string }
+                description: { type: string }
+                campaign_name: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [asset_version_id]
+                    properties:
+                      asset_version_id: { type: string }
+                      preset_id: { type: string }
+                      include_original: { type: boolean }
+      responses:
+        '201':
+          description: Created collection
+
+  /api/collections/{id}/shares/preview:
+    post:
+      operationId: previewBrandShare
+      summary: Check item-by-item external copyright and font redistribution eligibility for a collection (D)
+      tags: [Collections]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purpose: { type: string }
+                territory: { type: string }
+                media_channel: { type: string }
+                allow_original: { type: boolean }
+      responses:
+        '200':
+          description: Per-item eligibility report
+
+  /api/collections/{id}/shares:
+    post:
+      operationId: createBrandShare
+      summary: Create a controlled external brand portal grant (H - blocked if any item fails rights check)
+      tags: [Collections]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                purpose: { type: string }
+                territory: { type: string }
+                media_channel: { type: string }
+                allow_original: { type: boolean }
+                password: { type: string }
+                expires_at: { type: string }
+                max_downloads: { type: integer, minimum: 0 }
+      responses:
+        '201':
+          description: Created external share portal grant
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/shares/{id}:
+    delete:
+      operationId: revokeBrandShare
+      summary: Immediately revoke an external brand portal share grant and invalidate short sessions (H)
+      tags: [Collections]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: Revoked confirmation with offline copy notice
+
+  /api/assets/{id}/download-grants:
+    post:
+      operationId: requestBrandDownload
+      summary: Request named internal download after specifying usage purpose, verifying license path and font seat quota (H)
+      tags: [Assets]
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose]
+              properties:
+                asset_version_id: { type: string }
+                preset_id: { type: string }
+                purpose: { type: string, enum: [internal_design, marketing_digital, print_collateral, partner_distribution] }
+                territory: { type: string }
+                media_channel: { type: string }
+      responses:
+        '200':
+          description: Rights-verified download grant
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/license-alerts:
+    get:
+      operationId: listBrandLicenseAlerts
+      summary: List expiring, expired, unverified licenses, withdrawn share references, and failed renditions (R)
+      tags: [Rights]
+      responses:
+        '200':
+          description: Prioritized governance alert list
+
+  /public/brand/{token}:
+    get:
+      operationId: getSharedBrandCollection
+      summary: Public brand portal projection (no auth; never consumes download quota; not registered to AI tools)
+      security: []
+      tags: [Collections]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Sanitized public brand portal projection
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /public/brand/{token}/download:
+    post:
+      operationId: downloadSharedBrandAsset
+      summary: Public brand portal unlock or transactional quota-enforced asset download with real-time rights re-verification
+      security: []
+      tags: [Collections]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: { type: string }
+                session_token: { type: string }
+                request_key: { type: string }
+                asset_version_id: { type: string }
+                preset_id: { type: string }
+                purpose: { type: string }
+      responses:
+        '200':
+          description: Controlled attachment download or short session unlock token
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string }
+  responses:
+    ErrorResponse:
+      description: Standardized error payload
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [request_id, code, message]
+            properties:
+              request_id: { type: string }
+              code: { type: string }
+              message: { type: string }
+              field_errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    field: { type: string }
+                    message: { type: string }

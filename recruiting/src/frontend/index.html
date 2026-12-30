@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>轻量招聘与面试看板 · Recruiting</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      html.light {
+        background-color: #f2f3f5;
+      }
+      html.dark {
+        background-color: #0f0f11;
+      }
+      body {
+        background-color: transparent;
+      }
+      html.rc-embed,
+      html.rc-embed body {
+        background-color: transparent !important;
+      }
+      html.rc-embed .rc-boot-skeleton {
+        display: none;
+      }
+      .rc-boot-skeleton {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 14px 20px 20px;
+        gap: 14px;
+        box-sizing: border-box;
+      }
+      .rc-boot-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 32px;
+      }
+      .rc-boot-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .rc-boot-bar,
+      .rc-boot-card {
+        border-radius: 12px;
+        background: rgba(8, 20, 56, 0.06);
+        animation: rc-boot-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .rc-boot-bar,
+      html.dark .rc-boot-card {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .rc-boot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        flex: 1;
+        min-height: 0;
+      }
+      .rc-boot-card {
+        border-radius: 16px;
+        background: #ffffff;
+        min-height: 180px;
+      }
+      html.dark .rc-boot-card {
+        background: #1c1c1e;
+      }
+      @keyframes rc-boot-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (sp.get('embed') === '1') {
+            root.classList.add('rc-embed');
+          }
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="rc-boot-skeleton" aria-hidden="true">
+        <div class="rc-boot-top">
+          <div class="rc-boot-left">
+            <div class="rc-boot-bar" style="width: 28px; height: 28px; border-radius: 8px"></div>
+            <div class="rc-boot-bar" style="width: 112px; height: 18px; border-radius: 6px"></div>
+            <div class="rc-boot-bar" style="width: 180px; height: 28px; border-radius: 10px"></div>
+          </div>
+          <div class="rc-boot-bar" style="width: 88px; height: 30px; border-radius: 999px"></div>
+        </div>
+        <div class="rc-boot-bar" style="width: 100%; height: 34px; border-radius: 10px"></div>
+        <div class="rc-boot-grid">
+          <div class="rc-boot-card"></div>
+          <div class="rc-boot-card"></div>
+          <div class="rc-boot-card"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

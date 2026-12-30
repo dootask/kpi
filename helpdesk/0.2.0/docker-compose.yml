@@ -1,0 +1,16 @@
+services:
+  helpdesk:
+    image: "dootask/helpdesk:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - HELPDESK_AGENT_USER_IDS=${HELPDESK_AGENT_USER_IDS}
+      - HELPDESK_SKIP_SEED=${HELPDESK_SKIP_SEED:-false}
+      - HELPDESK_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-helpdesk}
+    volumes:
+      - helpdesk-data:/app/data
+
+volumes:
+  helpdesk-data:

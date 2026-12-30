@@ -1,0 +1,14 @@
+node_modules/
+dist/
+_build/
+.mooncakes/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log
+plugin.tar.gz
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/_build/
+src/backend/.mooncakes/

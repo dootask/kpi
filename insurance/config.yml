@@ -1,0 +1,22 @@
+name:
+  en: Insurance Claims
+  zh: 保险理赔
+description:
+  en: Enterprise insurance policy and claim management workbench covering policy terms, endorsements, incident reporting, document revisions, timezone-aware manually verified deadlines, transparent recovery estimates, dual-review settlement limit ledger, and phased payout verification.
+  zh: 面向企业保险经办、事故责任部门、材料提交人、理赔复核人与财务到账核验人的保单保障与理赔工作台，覆盖保单期间与批单、事故报案与多保单候选、补件版本清单、时区人工核验期限、透明估赔、双人核赔原子占额、分批到账核验与争议保全。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/insurance
+tags:
+  - 保险理赔
+  - 保单管理
+  - 事故报案
+  - 核赔占额
+  - 到账核验
+  - insurance
+  - claims
+  - policy-management
+  - settlement-ledger
+categories:
+  - finance
+  - productivity

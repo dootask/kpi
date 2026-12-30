@@ -1,0 +1,57 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+fields:
+  - name: TOOLBOX_ADMIN_USER_IDS
+    label:
+      en: Toolbox Administrators
+      zh: 工具箱管理员
+    placeholder:
+      en: Select users who can moderate shared presets and team snippets
+      zh: 选择可管理团队共享预设与片段的成员
+    description:
+      en: Leave empty to let system administrators act as toolbox admins. Restart the app after changing.
+      zh: 留空时默认系统管理员为工具箱管理员；修改后需重启应用生效
+    type: user_select
+  - name: TOOLBOX_SKIP_SEED
+    label:
+      en: Built-in Team Presets
+      zh: 预置团队常用预设
+    description:
+      en: Only takes effect on first startup when no presets exist.
+      zh: 仅在首次启动且尚无预设数据时生效
+    type: select
+    options:
+      - label:
+          en: Seed practical regex, Cron, color palette, JSON, image, and pipeline presets
+          zh: 预置高频正则、Cron 表达式、配色方案、JSON 模板、图片压缩与链式管道预设
+        value: "false"
+      - label:
+          en: Start with empty presets
+          zh: 不创建预置预设
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Toolbox
+      zh: 实用工具箱
+    url: "apps/toolbox/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: toolbox
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,21 @@
+services:
+  expenses:
+    image: "dootask/expenses:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - EXPENSES_ADMIN_USER_IDS=${EXPENSES_ADMIN_USER_IDS}
+      - EXPENSES_FINANCE_USER_IDS=${EXPENSES_FINANCE_USER_IDS}
+      - EXPENSES_SKIP_SEED=${EXPENSES_SKIP_SEED:-false}
+      - EXPENSES_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-expenses}
+    volumes:
+      - expenses-data:/app/data
+
+volumes:
+  expenses-data:

@@ -1,0 +1,103 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: DELIVERY_ADMIN_USER_IDS
+    label:
+      en: Delivery Administrators
+      zh: 配送系统管理员
+    placeholder:
+      en: Select administrators who oversee routes, dispatch, clearance, and configuration
+      zh: 选择具备全量调度、异常裁决、回单复核与配置权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: DELIVERY_DISPATCHER_USER_IDS
+    label:
+      en: Route Dispatchers
+      zh: 调度员
+    placeholder:
+      en: Select dispatchers who create routes, import orders, reassign drivers, and close cleared routes
+      zh: 选择负责建线派单、CSV 导入、司机改派与关单复核的调度员
+    type: user_select
+  - name: DELIVERY_DRIVER_USER_IDS
+    label:
+      en: Delivery Drivers
+      zh: 承运司机
+    placeholder:
+      en: Select drivers who execute assigned stops, scan loading, and submit PODs
+      zh: 选择负责装车核货、到站打卡与单站签收提交的承运司机（未指定角色成员默认仅见本人分派站点）
+    type: user_select
+  - name: DELIVERY_CLERK_USER_IDS
+    label:
+      en: POD & Return Clerks
+      zh: 文员复核与返仓验收
+    placeholder:
+      en: Select clerks who scan return handoffs, adjudicate shortages, amend disputes, and export returns CSV
+      zh: 选择负责返仓扫码销账、少货破损裁决、争议更正与退回 CSV 导出的复核文员
+    type: user_select
+  - name: DELIVERY_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample routes including cross-batch 1,000 order (7 signed, 2 rejected, 1 shortage)
+          zh: 预置演示线路与批次验收订单（1000元订单，含7签/2拒/1少待核清示例）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Proof of Delivery
+      zh: 配送签收
+    url: "apps/delivery/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: delivery
+    name:
+      en: Proof of Delivery
+      zh: 配送签收
+    endpoint: apps/delivery/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 80
+
+openapi:
+  file: ./openapi.yaml
+  service: delivery
+  port: 3000
+
+knowledge_base: ./ai-kb

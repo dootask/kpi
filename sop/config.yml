@@ -1,0 +1,22 @@
+name:
+  en: Standard Operating Procedures
+  zh: 标准作业手册
+description:
+  en: Executable standard operating procedures workspace covering DAG step authoring and validation, immutable version releases with major-change re-acknowledgement, site/role assignment and personal acknowledgement gating, step-by-step mobile and desktop execution with interlocks, dual sign-off separation, exception pause and deviation approvals, shift handoffs, post-completion amendments, and denominator-separated metrics.
+  zh: 面向流程负责人、审核发布人、岗位执行人、班次负责人与观察复核人的标准作业手册与执行留证工作台，覆盖 DAG 步骤编排与成环校验、版本审核发布与重大变更重签、站点/岗位授权与本人签收开工门禁、逐步执行与异常分支暂停、关键步骤双人分离复核、紧急撤版暂停、交班接续、完成后补正链及分母单列版本统计。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/sop
+tags:
+  - 标准作业手册
+  - SOP
+  - 岗位签收
+  - 作业执行
+  - 班次交接
+  - 质量合规
+  - sop
+  - procedures
+  - operations
+categories:
+  - operations
+  - governance

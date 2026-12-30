@@ -1,0 +1,18 @@
+name:
+  en: Project Gantt & Resource Scheduling
+  zh: 项目甘特图与资源排期
+description:
+  en: Drag live project tasks to reschedule, spot critical paths and overload, and share read-only links.
+  zh: 直连项目拖拽改排期，自动算关键路径查成员负荷，只读进度链接直发客户。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/gantt
+tags:
+  - 甘特图
+  - 资源排期
+  - 关键路径
+  - 项目进度
+  - 里程碑
+  - gantt
+categories:
+  - project

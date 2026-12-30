@@ -1,0 +1,22 @@
+services:
+  esign:
+    image: "dootask/esign:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ESIGN_ORG_NAME=${ESIGN_ORG_NAME:-Workspace Organization}
+      - ESIGN_MAX_UPLOAD_MB=${ESIGN_MAX_UPLOAD_MB:-20}
+      - ESIGN_ADMIN_USER_IDS=${ESIGN_ADMIN_USER_IDS}
+      - ESIGN_KEY_ENABLED=${ESIGN_KEY_ENABLED:-true}
+      - ESIGN_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-esign}
+    volumes:
+      - esign-data:/app/data
+
+volumes:
+  esign-data:

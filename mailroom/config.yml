@@ -1,0 +1,21 @@
+name:
+  en: Mailroom
+  zh: 收发室
+description:
+  en: Enterprise mailroom and parcel delivery management with batch barcode intake, multi-unit parcel splitting, shelf tracking, rotating pickup codes, one-time proxy authorization, dispute resolution, outbound shipping cost allocation, and smart inventory reconciliation.
+  zh: 企业级收发室与包裹流转管理，支持批量扫码连收、多件子包裹分件交接、货架扫码移位、本人取件码轮换与一次代领授权、贵重/冷藏/破损异常隔离、错领见证归还、寄件申请与部门费用分摊，以及班次盘点自动校正。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/mailroom
+tags:
+  - 收发室
+  - 包裹管理
+  - 快递收发
+  - 寄件分摊
+  - 货架盘点
+  - 行政办公
+  - mailroom
+  - parcel
+  - delivery
+categories:
+  - admin

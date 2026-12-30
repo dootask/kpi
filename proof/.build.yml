@@ -1,0 +1,3 @@
+image: dootask/proof
+context: src
+dockerfile: src/Dockerfile

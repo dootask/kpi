@@ -1,0 +1,15 @@
+# Dependencies & build outputs
+node_modules/
+src/frontend/node_modules/
+src/frontend/dist/
+src/backend/_build/
+src/backend/.mooncakes/
+src/packages/*/_build/
+src/packages/*/.mooncakes/
+*.db
+*.db-shm
+*.db-wal
+*.tar.gz
+.DS_Store
+.env
+.env.*

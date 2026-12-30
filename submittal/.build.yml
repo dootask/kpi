@@ -1,0 +1,3 @@
+image: dootask/submittal
+context: src
+dockerfile: src/Dockerfile

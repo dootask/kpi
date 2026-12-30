@@ -1,0 +1,84 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/basic
+
+service_permissions:
+  - dialog/msg/sendbot
+
+fields:
+  - name: CONTENT_CAL_ADMIN_USER_IDS
+    label:
+      en: Content Administrators
+      zh: 内容排期管理员
+    placeholder:
+      en: Select members who can manage channels, public share links, and all scheduled content
+      zh: 选择可管理渠道、对外分享页与全部排期内容的管理员
+    description:
+      en: Leave empty to let system administrators manage all settings. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: CONTENT_CAL_REMIND_INTERVAL_MIN
+    label:
+      en: Overdue Scan Interval (Minutes)
+      zh: 到期未发布扫描周期（分钟）
+    description:
+      en: Interval for scanning overdue scheduled content and sending automatic reminders. Default is 30 minutes.
+      zh: 后台自动扫描已过计划发布时间且未发布内容的间隔分钟数，默认 30 分钟
+    type: number
+    default: 30
+  - name: CONTENT_CAL_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize 7 default channels and 12 sample content schedules across all workflow stages
+          zh: 初始化 7 个默认渠道与 12 条覆盖全流程状态的演示排期内容
+        value: "false"
+      - label:
+          en: Skip sample data (start with default channels only)
+          zh: 跳过演示数据（仅保留默认渠道空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Content Cal
+      zh: 内容排期
+    url: "apps/content-cal/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: content-cal
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: contents
+    name:
+      en: Content Calendar
+      zh: 内容排期
+    endpoint: apps/content-cal/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 90

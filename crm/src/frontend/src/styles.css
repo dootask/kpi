@@ -1,0 +1,494 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* 25 款旗舰应用统一设计 token：无边框色块分层，深浅双模式 */
+  font-family:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  /* 胶囊与安全区变量：由 lib/dootask.ts 实时写入，严禁使用 CSS env()；
+     不在此预设 --capsule-inset，使 .crm-header 在独立模式下自然回退 16px / 24px */
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --safe-area-top: 0px;
+  --safe-area-bottom: 0px;
+  --overlay-top: 0px;
+  --capsule-top: 12px;
+  --capsule-right: 16px;
+  --capsule-width: 0px;
+  --capsule-height: 30px;
+  --capsule-reserve: 0px;
+  --drawer-capsule-top: 16px;
+  --drawer-capsule-inset: 20px;
+  --drawer-shadow: -8px 0 30px rgba(0, 0, 0, 0.12);
+
+  /* 画布与分层表面 */
+  --canvas: #f2f3f5;
+  --block: #ffffff;
+  --block-2: #f7f8fa;
+  --block-hover: #f7f8fa;
+  --segment: #ffffff;
+  --surface: #ffffff;
+  --overlay: #ffffff;
+  --mask: rgba(0, 0, 0, 0.4);
+
+  /* 半透明填充 */
+  --fill: rgba(8, 20, 56, 0.06);
+  --fill-hover: rgba(8, 20, 56, 0.085);
+  --fill-subtle: rgba(8, 20, 56, 0.03);
+  --fill-pressed: rgba(8, 20, 56, 0.12);
+  --fill-button: rgba(8, 20, 56, 0.09);
+  --fill-button-hover: rgba(8, 20, 56, 0.13);
+  --fill-strong: rgba(8, 20, 56, 0.16);
+  --separator: rgba(8, 20, 56, 0.06);
+
+  /* 文字色阶 */
+  --text: #1f2329;
+  --text-2: #646a73;
+  --text-3: #8f959e;
+  --text-4: #bbbfc4;
+
+  /* 品牌主色与语义色 */
+  --brand: #84c56a;
+  --brand-hover: #96ce80;
+  --brand-pressed: #79b461;
+  --primary-text: #347d1a;
+  --primary-soft: rgba(132, 197, 106, 0.14);
+  --primary-soft-hover: rgba(132, 197, 106, 0.22);
+
+  --warning: #f5a524;
+  --warning-text: #a05e00;
+  --warning-soft: rgba(245, 165, 36, 0.14);
+
+  --danger: #f04a4a;
+  --danger-hover: #f26565;
+  --danger-text: #d12c32;
+  --danger-soft: rgba(240, 74, 74, 0.1);
+
+  --info: #2f7ae5;
+  --info-text: #1c6bd5;
+  --info-soft: rgba(47, 122, 229, 0.1);
+
+  /* CRM 选项扩展色（紫、青） */
+  --violet: #8a63d2;
+  --violet-text: #6b4fa8;
+  --violet-soft: rgba(138, 99, 210, 0.12);
+
+  --cyan: #3fa89a;
+  --cyan-text: #23786d;
+  --cyan-soft: rgba(63, 168, 154, 0.12);
+
+  --link: #1c6bd5;
+
+  --input-border-hover: rgba(132, 197, 106, 0.75);
+  --input-border-focus: #84c56a;
+  --overlay-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
+  --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  /* shadcn 语义映射 */
+  --background: var(--canvas);
+  --foreground: var(--text);
+  --card: var(--block);
+  --card-foreground: var(--text);
+  --popover: var(--overlay);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--fill-button);
+  --secondary-foreground: var(--text);
+  --muted: var(--fill);
+  --muted-foreground: var(--text-2);
+  --accent: var(--fill);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--separator);
+  --input: var(--fill);
+  --ring: var(--input-border-focus);
+  --chart-1: #84c56a;
+  --chart-2: #2f7ae5;
+  --chart-3: #f5a524;
+  --chart-4: #f04a4a;
+  --chart-5: #8f959e;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0f0f11;
+  --block: #1c1c1e;
+  --block-2: #242426;
+  --block-hover: #28282b;
+  --segment: #3a3a3c;
+  --surface: #1c1c1e;
+  --overlay: #2c2c2e;
+  --mask: rgba(0, 0, 0, 0.6);
+
+  --fill: rgba(255, 255, 255, 0.08);
+  --fill-hover: rgba(255, 255, 255, 0.12);
+  --fill-subtle: rgba(255, 255, 255, 0.04);
+  --fill-pressed: rgba(255, 255, 255, 0.16);
+  --fill-button: rgba(255, 255, 255, 0.12);
+  --fill-button-hover: rgba(255, 255, 255, 0.16);
+  --fill-strong: rgba(255, 255, 255, 0.2);
+  --separator: rgba(255, 255, 255, 0.08);
+
+  --text: #f2f2f2;
+  --text-2: #aeaeb2;
+  --text-3: #98989d;
+  --text-4: #5c5c60;
+
+  --brand: #5e9e48;
+  --brand-hover: #6baa54;
+  --brand-pressed: #558f41;
+  --primary-text: #9ad682;
+  --primary-soft: rgba(132, 197, 106, 0.16);
+  --primary-soft-hover: rgba(132, 197, 106, 0.24);
+
+  --warning: #c98419;
+  --warning-text: #ffb340;
+  --warning-soft: rgba(255, 179, 64, 0.14);
+
+  --danger: #d9473f;
+  --danger-hover: #e5534b;
+  --danger-text: #ff7a72;
+  --danger-soft: rgba(255, 105, 97, 0.16);
+
+  --info: #3478db;
+  --info-text: #6aa6f5;
+  --info-soft: rgba(91, 156, 240, 0.16);
+
+  --violet: #9b7ae0;
+  --violet-text: #c2b0eb;
+  --violet-soft: rgba(155, 122, 224, 0.18);
+
+  --cyan: #4f9e93;
+  --cyan-text: #7fd0c4;
+  --cyan-soft: rgba(79, 158, 147, 0.18);
+
+  --link: #6aa6f5;
+  --input-border-hover: rgba(132, 197, 106, 0.6);
+  --input-border-focus: #84c56a;
+  --overlay-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.5);
+  --drawer-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), -10px 0 36px rgba(0, 0, 0, 0.55);
+  --segment-shadow: none;
+  --chart-1: #5e9e48;
+  --chart-2: #3478db;
+  --chart-3: #c98419;
+  --chart-4: #d9473f;
+  --chart-5: #98989d;
+}
+
+@theme inline {
+  --font-sans:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-canvas: var(--canvas);
+  --color-block: var(--block);
+  --color-block-2: var(--block-2);
+  --color-block-hover: var(--block-hover);
+  --color-segment: var(--segment);
+  --color-surface: var(--surface);
+  --color-overlay: var(--overlay);
+  --color-mask: var(--mask);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-fill-subtle: var(--fill-subtle);
+  --color-fill-pressed: var(--fill-pressed);
+  --color-fill-button: var(--fill-button);
+  --color-fill-button-hover: var(--fill-button-hover);
+  --color-fill-strong: var(--fill-strong);
+  --color-separator: var(--separator);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-4: var(--text-4);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-pressed: var(--brand-pressed);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-hover: var(--primary-soft-hover);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-violet: var(--violet);
+  --color-violet-text: var(--violet-text);
+  --color-violet-soft: var(--violet-soft);
+  --color-cyan: var(--cyan);
+  --color-cyan-text: var(--cyan-text);
+  --color-cyan-soft: var(--cyan-soft);
+  --color-link: var(--link);
+  --color-input-border-hover: var(--input-border-hover);
+  --color-input-border-focus: var(--input-border-focus);
+  --shadow-overlay: var(--overlay-shadow);
+  --shadow-segment: var(--segment-shadow);
+}
+
+/* 骨架色块：前 300ms 不显示（数据很快回来时不闪骨架，直接出内容），之后淡入再呼吸 */
+@utility animate-bone {
+  animation:
+    bone-in 200ms ease-out 300ms both,
+    bone-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 500ms infinite;
+}
+
+@keyframes bone-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bone-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--separator);
+    @apply outline-ring/50;
+  }
+  html,
+  body {
+    min-height: 100%;
+    margin: 0;
+    overflow-x: hidden;
+  }
+  body {
+    background: transparent;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  html.crm-embed {
+    --canvas: transparent;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  /* 通透无底边顶栏：直接落在画布底色上，与宿主右上角胶囊同中线并避让安全区 */
+  .crm-header {
+    background: transparent;
+    border-bottom: none;
+    padding-top: var(--capsule-top, 12px);
+    padding-bottom: 12px;
+    padding-left: 16px;
+    padding-right: var(--capsule-inset, 16px);
+    min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+  }
+
+  @media (min-width: 768px) {
+    .crm-header {
+      padding-top: var(--capsule-top, 12px);
+      padding-bottom: 12px;
+      padding-left: 24px;
+      padding-right: var(--capsule-inset, 24px);
+      min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+    }
+  }
+
+  /* 右侧抽屉顶栏：关闭按钮居左（窄屏 pl 12px / 宽屏 pl 16px），右上角留给宿主胶囊 */
+  .crm-drawer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: var(--capsule-top, 12px) var(--capsule-inset, 16px) 12px 12px;
+    min-height: calc(var(--capsule-top, 12px) + var(--capsule-height, 30px) + 12px);
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 768px) {
+    .crm-drawer-header {
+      padding: var(--drawer-capsule-top, 16px) var(--drawer-capsule-inset, 20px) 12px 16px;
+      min-height: calc(var(--drawer-capsule-top, 16px) + var(--capsule-height, 30px) + 12px);
+    }
+  }
+
+  /* 抽屉遮罩与面板统一进出场平滑动画 */
+  .crm-backdrop {
+    background-color: var(--mask);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity 160ms ease-in;
+  }
+
+  .crm-backdrop[data-state='open'] {
+    opacity: 1;
+    transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .crm-drawer-panel {
+    transform: translate3d(100%, 0, 0);
+    transition: transform 180ms cubic-bezier(0.4, 0, 1, 1);
+    will-change: transform;
+  }
+
+  .crm-drawer-panel[data-state='open'] {
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    @starting-style {
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .crm-backdrop,
+    .crm-backdrop[data-state='open'],
+    .crm-drawer-panel,
+    .crm-drawer-panel[data-state='open'] {
+      transition: none !important;
+    }
+  }
+
+  .crm-card-hover {
+    transition: box-shadow 180ms ease, background-color 150ms ease;
+  }
+
+  .crm-no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .crm-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .crm-card-hover:hover {
+    box-shadow:
+      0 4px 14px rgba(15, 23, 42, 0.06),
+      0 0 0 1px rgba(132, 197, 106, 0.35);
+  }
+  .dark .crm-card-hover:hover {
+    box-shadow:
+      0 4px 16px rgba(0, 0, 0, 0.28),
+      0 0 0 1px rgba(94, 158, 72, 0.45);
+  }
+}
+
+/*
+ * 跟进记录富文本（Tiptap 编辑区与只读渲染共用 .crm-rich）。
+ * 仅覆盖编辑器实际启用的标签：段落/换行、加粗、斜体、有/无序列表、链接、图片。
+ */
+.crm-rich {
+  @apply text-sm leading-relaxed break-words;
+}
+.crm-rich p {
+  @apply my-1;
+}
+.crm-rich p:first-child {
+  @apply mt-0;
+}
+.crm-rich p:last-child {
+  @apply mb-0;
+}
+.crm-rich strong {
+  @apply font-semibold;
+}
+.crm-rich ul {
+  @apply my-1 list-disc pl-5;
+}
+.crm-rich ol {
+  @apply my-1 list-decimal pl-5;
+}
+.crm-rich li {
+  @apply my-0.5;
+}
+.crm-rich a {
+  @apply text-link underline underline-offset-2;
+}
+.crm-rich img {
+  @apply my-2 h-auto max-w-full;
+  max-height: 20rem;
+}
+/* 透明背景图片渲染棋盘格，便于辨识透明区域（上传时由后端 stats.isOpaque 判定标记） */
+.crm-rich img[data-transparent='true'] {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, var(--fill-strong) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--fill-strong) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--fill-strong) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--fill-strong) 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+/* 只读渲染里的图片可点击放大预览 */
+.crm-rich-view img {
+  @apply cursor-zoom-in;
+}
+/* Tiptap 编辑区：去掉默认聚焦描边，给图片选中态一个清晰的高亮 */
+.crm-rich.ProseMirror {
+  @apply min-h-20 outline-none;
+}
+.crm-rich.ProseMirror img.ProseMirror-selectednode {
+  @apply ring-2 ring-ring;
+}
+
+/* 修正圆形与胶囊数字角标在 macOS 等平台字体度量下垂直偏下问题：
+ * text-box-trim 不可继承且仅对块容器生效；外层为 inline-flex 时必须作用于内层 span 子项，
+ * 使 flex align-items: center 对齐真实字形墨水盒（cap ~ alphabetic）。
+ */
+.rounded-full.leading-none.tabular-nums {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.rounded-full.leading-none.tabular-nums > span {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}

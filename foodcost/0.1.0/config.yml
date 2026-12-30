@@ -1,0 +1,95 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+
+fields:
+  - name: FOODCOST_ADMIN_USER_IDS
+    label:
+      en: Food Cost Administrators
+      zh: 餐饮成本管理员
+    placeholder:
+      en: Select administrators with full configuration and governance access
+      zh: 选择具备系统配置、角色与全部成本治理权限的管理员
+    description:
+      en: Leave empty to allow system administrators full management permissions. Takes effect after restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: FOODCOST_CHEF_USER_IDS
+    label:
+      en: Head Chefs & Recipe Maintainers
+      zh: 厨师长与配方维护人
+    placeholder:
+      en: Select chefs who maintain ingredients, net yields, recipe drafts, and known waste logs
+      zh: 选择负责原料建档、净料率实测、菜谱草稿送审与报损登记的厨师长
+    description:
+      en: Leave empty to allow authorized workspace members to collaborate during pilot setup.
+      zh: 留空时允许工作台成员协作录入；配置后按角色严格隔离操作权限
+    type: user_select
+  - name: FOODCOST_COST_USER_IDS
+    label:
+      en: Cost Accountants
+      zh: 成本核算员
+    placeholder:
+      en: Select cost accountants responsible for periods, receipts, sales imports, stock counts, and reconciliation
+      zh: 选择负责成本期间、收货成本副本、POS 销售导入、盘点与差异核对的成本核算员
+    description:
+      en: Cost accountants prepare period reconciliation and submit periods for independent closing review.
+      zh: 成本核算员负责期间核算与提交结账复核
+    type: user_select
+  - name: FOODCOST_REVIEWER_USER_IDS
+    label:
+      en: Independent Reviewers
+      zh: 独立复核人
+    placeholder:
+      en: Select independent reviewers for recipe approvals, variance reviews, period closing, and post-close adjustments
+      zh: 选择负责菜谱独立复核、差异调查审批、期间结账冻结与跨期调整的复核人
+    description:
+      en: Independent reviewers cannot self-approve recipes or periods they submitted themselves.
+      zh: 独立复核人不可对本人提交的菜谱或结账期间进行自提自审
+    type: user_select
+  - name: FOODCOST_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Create demo data (Shanhai Bistro Hangzhou & Shanghai stores, DC-001 Pan-Seared Chicken Rice)
+          zh: 创建演示数据（山海小馆·杭州店与上海静安店、DC-001 香煎鸡腿饭）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Food Cost
+      zh: 餐饮成本
+    url: "apps/foodcost/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: foodcost
+  port: 3000
+
+knowledge_base: ./ai-kb

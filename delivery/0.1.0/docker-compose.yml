@@ -1,0 +1,23 @@
+services:
+  delivery:
+    image: "dootask/delivery:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - DELIVERY_ADMIN_USER_IDS=${DELIVERY_ADMIN_USER_IDS}
+      - DELIVERY_DISPATCHER_USER_IDS=${DELIVERY_DISPATCHER_USER_IDS}
+      - DELIVERY_DRIVER_USER_IDS=${DELIVERY_DRIVER_USER_IDS}
+      - DELIVERY_CLERK_USER_IDS=${DELIVERY_CLERK_USER_IDS}
+      - DELIVERY_SKIP_SEED=${DELIVERY_SKIP_SEED:-false}
+      - DELIVERY_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-delivery}
+    volumes:
+      - delivery-data:/app/data
+
+volumes:
+  delivery-data:

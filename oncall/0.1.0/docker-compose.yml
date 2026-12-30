@@ -1,0 +1,16 @@
+services:
+  oncall:
+    image: "dootask/oncall:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - ONCALL_ADMIN_USER_IDS=${ONCALL_ADMIN_USER_IDS}
+      - ONCALL_SKIP_SEED=${ONCALL_SKIP_SEED:-false}
+      - ONCALL_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-oncall}
+    volumes:
+      - oncall-data:/app/data
+
+volumes:
+  oncall-data:

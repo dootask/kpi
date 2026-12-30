@@ -1,0 +1,100 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: SHOPFLOOR_ADMIN_USER_IDS
+    label:
+      en: Shop Floor Administrators
+      zh: 车间系统管理员
+    placeholder:
+      en: Select administrators who manage routes, shifts, roles, work orders, QA, and audit
+      zh: 选择具备全量工艺配置、排产下达、质检处置、红冲审批与审计权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: SHOPFLOOR_PLANNER_USER_IDS
+    label:
+      en: Production Planners
+      zh: 生产计划员
+    placeholder:
+      en: Select planners who maintain process routes, import CSV orders, release orders, and export completion suggestions
+      zh: 选择负责维护工艺版本、CSV 批量导入、下达投产及导出入库建议的计划员
+    type: user_select
+  - name: SHOPFLOOR_LEAD_USER_IDS
+    label:
+      en: Team Leads
+      zh: 班组长
+    placeholder:
+      en: Select team leads who split lots, dispatch operators, review red-ink reversals, and issue display board grants
+      zh: 选择负责拆批派工、红冲更正复核、关单审核及签发电子看板授权的班组长
+    type: user_select
+  - name: SHOPFLOOR_QA_USER_IDS
+    label:
+      en: Quality Inspectors
+      zh: 质检员
+    placeholder:
+      en: Select QA inspectors who review held units and issue release, scrap, or rework dispositions
+      zh: 选择负责待判品复检放行、判废及派生返工子批的质检工程师
+    type: user_select
+  - name: SHOPFLOOR_OPERATOR_USER_IDS
+    label:
+      en: Shop Floor Operators
+      zh: 产线操作员
+    placeholder:
+      en: Select operators who scan lots, report production, pause for shortages, and perform handoff/receive
+      zh: 选择负责扫码认领、戴手套报工、缺料暂停与上下道交接接收的产线操作员
+    type: user_select
+  - name: SHOPFLOOR_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample routes, shifts, and 100-unit rework/FPY demonstration work orders
+          zh: 预置标准工艺、班次及 100 件首过/返工/拆批演示生产单
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Shop Floor
+      zh: 车间报工
+    url: "apps/shopfloor/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: shopfloor
+  port: 3000
+
+knowledge_base: ./ai-kb

@@ -1,0 +1,22 @@
+services:
+  feeds:
+    image: "dootask/feeds:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - FEEDS_ADMIN_USER_IDS=${FEEDS_ADMIN_USER_IDS}
+      - FEEDS_DEFAULT_POLL_MINUTES=${FEEDS_DEFAULT_POLL_MINUTES:-30}
+      - FEEDS_RETENTION_DAYS=${FEEDS_RETENTION_DAYS:-90}
+      - FEEDS_SKIP_SEED=${FEEDS_SKIP_SEED:-false}
+      - FEEDS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-feeds}
+    volumes:
+      - feeds-data:/app/data
+
+volumes:
+  feeds-data:

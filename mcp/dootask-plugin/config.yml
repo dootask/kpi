@@ -1,0 +1,15 @@
+name:
+  en: MCP Server
+  zh: MCP 服务
+description:
+  en: Let Claude, Cursor, and other AI tools query your workspace via MCP with a personal token—no local setup.
+  zh: 免本地折腾，用个人令牌通过 MCP 让 AI 工具直接查办工作区任务。
+tags:
+  - MCP
+  - AI
+  - Automation
+author: DooTask
+github: https://github.com/dootask/plugins/tree/main/mcp
+categories:
+  - ai
+  - ops

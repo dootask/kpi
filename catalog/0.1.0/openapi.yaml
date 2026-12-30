@@ -1,0 +1,667 @@
+openapi: 3.1.0
+info:
+  title: Product Catalog PIM API
+  version: "0.1.0"
+  description: >
+    Product Information Management (PIM) API for structured SPU/SKU catalog governance,
+    multi-locale drafts, versioned channel completeness validation, independent revision review,
+    and streaming channel export previews. All API routes require a workspace Bearer application
+    token and enforce role and workspace/domain isolation. Human-gated operations (publishing
+    revisions, creating channel exports, recording platform receipts, archiving products, and
+    managing public shares) require human confirmation in the UI and are excluded from autonomous
+    AI execution. This plugin explicitly does NOT register or implement the host global search
+    protocol.
+servers:
+  - url: /apps/catalog
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application token (dta_...) issued for the authenticated member.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id:
+          type: string
+        code:
+          type: string
+          examples: [unauthorized, forbidden, not_found, conflict, validation_blocked, self_review_forbidden]
+        message:
+          type: string
+        field_errors:
+          type: object
+          additionalProperties:
+            type: string
+    DashboardSummary:
+      type: object
+      properties:
+        total_products: { type: integer }
+        active_products: { type: integer }
+        published_products: { type: integer }
+        archived_products: { type: integer }
+        total_skus: { type: integer }
+        missing_data_products: { type: integer }
+        pending_reviews: { type: integer }
+        license_issue_count: { type: integer }
+        channel_rules_count: { type: integer }
+        exports_ready: { type: integer }
+        exports_accepted: { type: integer }
+        active_shares: { type: integer }
+        avg_completeness_pct: { type: number }
+    Product:
+      type: object
+      required: [id, code, title, category_id, status, version]
+      properties:
+        id: { type: string }
+        code: { type: string, examples: ["SPU-CUP-001"] }
+        style_code: { type: string, examples: ["000012"], description: "Preserves leading zeros." }
+        title: { type: string }
+        brand: { type: string }
+        category_id: { type: string }
+        category_name: { type: string }
+        owner_id: { type: integer }
+        owner_name: { type: string }
+        status: { type: string, enum: [active, discontinued, archived] }
+        current_revision_id: { type: string }
+        current_revision_no: { type: integer }
+        sku_count: { type: integer }
+        missing_count: { type: integer }
+        completeness_scaled: { type: integer, description: "Basis points 0..10000 (9167 = 91.67%)." }
+        completeness_pct: { type: number }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    AttributeDef:
+      type: object
+      required: [id, code, name, type, constraint_version]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        name_en: { type: string }
+        type: { type: string, enum: [text, number, decimal, boolean, date, enum, reference, richtext] }
+        unit: { type: string }
+        enum_options:
+          type: array
+          items: { type: string }
+        scale: { type: integer }
+        is_localizable: { type: boolean }
+        constraint_version: { type: integer }
+        version: { type: integer }
+    ValidationResult:
+      type: object
+      properties:
+        id: { type: string }
+        product_id: { type: string }
+        channel_code: { type: string }
+        rule_version_id: { type: string }
+        satisfied_count: { type: integer }
+        total_count: { type: integer }
+        completeness_scaled: { type: integer }
+        completeness_pct: { type: number }
+        blocking_count: { type: integer }
+        pass: { type: boolean }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [blocking, warning] }
+              code: { type: string }
+              target: { type: string }
+              sku_code: { type: string }
+              locale: { type: string }
+              field: { type: string }
+              media_id: { type: string }
+              message: { type: string }
+    ProductRevision:
+      type: object
+      properties:
+        id: { type: string }
+        product_id: { type: string }
+        revision_no: { type: integer }
+        status: { type: string, enum: [draft, in_review, approved, published, returned, superseded] }
+        author_id: { type: integer }
+        author_name: { type: string }
+        reviewer_id: { type: integer }
+        reviewer_name: { type: string }
+        version: { type: integer }
+    ChannelExport:
+      type: object
+      properties:
+        id: { type: string }
+        product_id: { type: string }
+        revision_id: { type: string }
+        channel_code: { type: string }
+        rule_version_id: { type: string }
+        format: { type: string, enum: [csv, json, zip] }
+        status: { type: string, enum: [queued, validating, building, ready, failed] }
+        platform_status: { type: string }
+        file_id: { type: string }
+        download_url: { type: string }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated member, roles, and workspace defaults (R)
+      responses:
+        "200":
+          description: Current member context
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get catalog KPI overview including completeness, pending reviews, and license issues (R)
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /api/products:
+    get:
+      operationId: listProducts
+      summary: List products filtered by category, missing data, locale, status, or keyword (R)
+      parameters:
+        - name: category_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [all, active, discontinued, archived] }
+        - name: locale
+          in: query
+          schema: { type: string }
+        - name: missing_only
+          in: query
+          schema: { type: boolean }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100 }
+      responses:
+        "200":
+          description: Product list
+    post:
+      operationId: createProductDraft
+      summary: Create a new product SPU draft (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title, category_id]
+              properties:
+                code: { type: string }
+                style_code: { type: string }
+                title: { type: string }
+                brand: { type: string }
+                category_id: { type: string }
+      responses:
+        "201":
+          description: Draft product created
+  /api/products/{id}:
+    get:
+      operationId: getProduct
+      summary: Get product detail with SKUs, locales (optional fallback preview), media, and validations (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: preview_locale
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Product detail
+    patch:
+      operationId: updateProductDraft
+      summary: Update product draft fields and attribute values with optimistic version check (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+                title: { type: string }
+                style_code: { type: string }
+                brand: { type: string }
+      responses:
+        "200":
+          description: Updated product detail
+  /api/attributes:
+    get:
+      operationId: listProductAttributes
+      summary: List typed attribute definitions with units and constraint versions (R)
+      responses:
+        "200":
+          description: Attribute definitions
+    post:
+      operationId: createProductAttribute
+      summary: Create attribute definition or versioned type migration (H - Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, type]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                type: { type: string, enum: [text, number, decimal, boolean, date, enum, reference, richtext] }
+                unit: { type: string }
+      responses:
+        "201":
+          description: Created attribute definition
+  /api/categories/{id}/attributes:
+    put:
+      operationId: configureCategoryAttributes
+      summary: Configure category attribute bindings and conditional required rules (H - Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items: { type: object }
+      responses:
+        "200":
+          description: Configured category attributes
+  /api/products/{id}/variants/preview:
+    post:
+      operationId: previewProductVariants
+      summary: Preview Cartesian variant combinations, exclusions, and code/barcode conflicts (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                axes:
+                  type: array
+                  items: { type: object }
+                exclude_keys:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: Variant preview result
+  /api/products/{id}/variants:
+    post:
+      operationId: commitProductVariants
+      summary: Atomically commit new SKU variants without modifying existing SKU codes (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Committed SKU list
+  /api/products/{id}/locales/{locale}:
+    put:
+      operationId: saveProductLocaleDraft
+      summary: Save localized title, sanitized HTML description, and SKU attribute translations (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: locale
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Saved locale draft
+  /api/products/{id}/media:
+    put:
+      operationId: assignProductMedia
+      summary: Assign local files or licensed external asset references to SPU/SKU (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Assigned media list
+  /api/channel-rules:
+    post:
+      operationId: createChannelRuleDraft
+      summary: Create a draft channel validation and mapping rule version (D)
+      responses:
+        "201":
+          description: Created draft channel rule
+  /api/channel-rules/{id}/publish:
+    post:
+      operationId: publishChannelRule
+      summary: Freeze and publish a channel rule version (H - Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Published rule version
+  /api/products/{id}/validate:
+    post:
+      operationId: validateProduct
+      summary: Run hard validation and exact completeness denominator calculation for a target channel (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel_code: { type: string }
+                rule_version_id: { type: string }
+      responses:
+        "200":
+          description: Validation result with exact satisfied/total counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationResult"
+  /api/products/{id}/submit:
+    post:
+      operationId: submitProductRevision
+      summary: Submit current product snapshot for independent review (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Submitted revision
+  /api/product-revisions/{id}/review:
+    post:
+      operationId: reviewProductRevision
+      summary: Independently approve or return a submitted revision (H - Author cannot self-review)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Reviewed revision
+  /api/product-revisions/{id}/publish:
+    post:
+      operationId: publishProductRevision
+      summary: Freeze and publish an approved revision with immutable media manifest (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Published frozen revision
+  /api/products/{id}/revisions:
+    get:
+      operationId: listProductRevisions
+      summary: List product revision history and frozen manifests (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Revision list
+  /api/channel-exports/preview:
+    post:
+      operationId: previewChannelExport
+      summary: Preview channel export eligibility, field mappings, and copyright/completeness blockers (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                product_id: { type: string }
+                revision_id: { type: string }
+                channel_code: { type: string }
+                format: { type: string, enum: [csv, json, zip] }
+      responses:
+        "200":
+          description: Export preview
+  /api/channel-exports:
+    post:
+      operationId: createChannelExport
+      summary: Build a channel export package (CSV/JSON/ZIP) for a published revision (H)
+      responses:
+        "201":
+          description: Export record
+  /api/channel-exports/{id}:
+    get:
+      operationId: getChannelExport
+      summary: Get channel export status, manifest digests, and receipts (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Channel export detail
+  /api/channel-exports/{id}/receipts:
+    post:
+      operationId: recordChannelReceipt
+      summary: Record external platform import batch acceptance or SKU rejections (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Recorded receipt
+  /api/products/{id}/archive:
+    post:
+      operationId: archiveProduct
+      summary: Archive a product without releasing historical SKU codes (H - Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Archived product
+  /api/product-revisions/{id}/shares:
+    post:
+      operationId: createProductShare
+      summary: Create a time-limited public projection share for a published revision (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Share grant created
+  /api/product-shares/{id}:
+    delete:
+      operationId: revokeProductShare
+      summary: Immediately revoke a public product share and its media access (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Share revoked
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: Parse and validate a CSV batch preserving leading zeros without writing to catalog (D)
+      responses:
+        "200":
+          description: Import preview with per-row errors
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: Commit a validated CSV import run idempotently (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Committed import run
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: Get CSV import run summary and row outcomes (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Import run detail
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: Create a channel export snapshot (H)
+      responses:
+        "201":
+          description: Export created
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Get background job state and checkpoint (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Job status
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: Upload private product media or attachment with magic-byte and pixel-budget checks (H)
+      responses:
+        "201":
+          description: Uploaded file metadata
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: Download authorized private file or export bundle (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Binary file stream
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Query append-only audit trail (H - Admin only)
+      responses:
+        "200":
+          description: Audit events
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Get workspace catalog settings (H - Admin only)
+      responses:
+        "200":
+          description: Settings
+    put:
+      operationId: updateSettings
+      summary: Update workspace catalog settings (H - Admin only)
+      responses:
+        "200":
+          description: Updated settings
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List versioned import/attribute templates (R)
+      responses:
+        "200":
+          description: Templates
+    post:
+      operationId: createTemplate
+      summary: Create a versioned template (H - Admin only)
+      responses:
+        "201":
+          description: Created template
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: Add a new version to an existing template (H - Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Template version created
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced draft (product or channel_rule) with audit log (H)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [product, channel_rule] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Draft deleted

@@ -1,0 +1,11 @@
+# Runtime & build artifacts
+src/backend/planogram-server
+src/backend/data/
+src/frontend/node_modules/
+src/frontend/dist/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+*.log
+tmp/

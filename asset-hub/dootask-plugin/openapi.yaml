@@ -1,0 +1,1633 @@
+openapi: 3.0.3
+info:
+  title: Asset Hub API
+  version: 1.0.0
+  description: >-
+    DooTask 资产管理（Asset Hub）插件后端接口规范，用于 `doo app call asset-hub <operationId>`。
+
+    所有路径均以容器内真实路径 `/apps/asset-hub/api/` 开头（Next.js basePath = /apps/asset-hub）。
+
+    鉴权由宿主自动注入 `Authorization: Bearer <应用令牌>`，后端向 DooTask 验证令牌得到当前用户，调用方无需手动声明这个 header。
+
+    覆盖范围：资产、耗材、审批、报表、系统配置（公司/角色/告警/报表视图/版本）、数据库备份、文件上传等。
+tags:
+  - name: assets
+    description: 资产管理
+  - name: asset-categories
+    description: 资产类别
+  - name: asset-operations
+    description: 资产操作记录
+  - name: inventory
+    description: 盘点任务
+  - name: consumables
+    description: 耗材管理
+  - name: consumable-categories
+    description: 耗材类别
+  - name: consumable-operations
+    description: 耗材操作记录
+  - name: consumable-alerts
+    description: 耗材库存告警
+  - name: approvals
+    description: 审批流程
+  - name: config
+    description: 操作与审批配置 / 操作模板
+  - name: reports
+    description: 报表与统计
+  - name: system
+    description: 系统管理（公司 / 角色 / 报表视图 / 告警设置 / 版本 / 概览）
+  - name: backup
+    description: 数据库备份与恢复
+  - name: uploads
+    description: 文件上传
+  - name: misc
+    description: 健康检查 / 当前用户
+
+paths:
+  # ============================ assets ============================
+  /apps/asset-hub/api/assets:
+    get:
+      operationId: listAssets
+      summary: 分页查询资产列表
+      tags: [assets]
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, default: 1 }, description: 页码 }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, default: 10 }, description: 每页条数 }
+        - { name: search, in: query, required: false, schema: { type: string }, description: 关键字搜索 }
+        - { name: category, in: query, required: false, schema: { type: string }, description: 资产类别编码 }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，可逗号分隔或重复传参：pending/in-use/idle/maintenance/retired" }
+        - { name: company, in: query, required: false, schema: { type: string }, description: 公司编码（自动转大写） }
+      responses:
+        "200": { description: 资产分页结果（data + meta） }
+    post:
+      operationId: createAsset
+      summary: 创建资产（仅管理员）
+      tags: [assets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category, status, companyCode, owner, location]
+              properties:
+                name: { type: string, description: 资产名称 }
+                category: { type: string, description: 资产类别编码（须已存在） }
+                status: { type: string, enum: [pending, in-use, idle, maintenance, retired], description: 资产状态 }
+                companyCode: { type: string, description: 公司编码（自动转大写，须已存在） }
+                owner: { type: string, description: 使用人 }
+                location: { type: string, description: 存放位置 }
+                assetNo: { type: string, description: 资产编号（可选，最长 64，须唯一） }
+                specModel: { type: string, description: 规格型号（可选，最长 255） }
+                purchaseDate: { type: string, description: "购入日期 YYYY-MM-DD（可选）" }
+                expiresAt: { type: string, description: "过期时间 YYYY-MM-DD（可选）" }
+                purchasePriceCents: { type: integer, nullable: true, description: 采购价格（分，非负整数，可选） }
+                purchaseCurrency: { type: string, description: 采购币种（默认 CNY，最长 10） }
+                note: { type: string, description: 备注（最长 5000，可选） }
+      responses:
+        "201": { description: 创建成功，返回 data }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/assets/{id}:
+    get:
+      operationId: getAssetById
+      summary: 查询资产详情
+      tags: [assets]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      responses:
+        "200": { description: 资产详情 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateAsset
+      summary: 更新资产（仅管理员）
+      tags: [assets]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category, status, companyCode, owner, location]
+              properties:
+                name: { type: string }
+                category: { type: string, description: 资产类别编码 }
+                status: { type: string, enum: [pending, in-use, idle, maintenance, retired] }
+                companyCode: { type: string }
+                owner: { type: string }
+                location: { type: string }
+                assetNo: { type: string, description: "资产编号（唯一，排除自身）" }
+                specModel: { type: string }
+                purchaseDate: { type: string, description: "YYYY-MM-DD" }
+                expiresAt: { type: string, description: "YYYY-MM-DD" }
+                purchasePriceCents: { type: integer, nullable: true }
+                purchaseCurrency: { type: string }
+                note: { type: string }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    delete:
+      operationId: deleteAsset
+      summary: 软删除资产（仅管理员，需填删除原因）
+      tags: [assets]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, description: 删除原因（必填，最长 500） }
+      responses:
+        "200": { description: 删除成功 }
+        "400": { description: 删除原因不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/assets/{id}/dispose:
+    post:
+      operationId: disposeAsset
+      summary: 报废资产（仅管理员；若配置要求审批则返回 409）
+      tags: [assets]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, description: 报废原因（可选） }
+      responses:
+        "200": { description: 报废成功，资产状态置为 retired }
+        "401": { description: 缺少操作人信息 }
+        "403": { description: 非管理员 }
+        "404": { description: 资产不存在 }
+        "409": { description: 该操作配置为必须走审批 }
+
+  /apps/asset-hub/api/assets/{id}/operations:
+    get:
+      operationId: listAssetOperations
+      summary: 查询资产操作记录
+      tags: [asset-operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      responses:
+        "200": { description: 操作记录列表 }
+        "404": { description: 资产不存在 }
+    post:
+      operationId: createAssetOperation
+      summary: 录入资产操作记录（仅管理员；需审批的类型返回 409）
+      tags: [asset-operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, actor]
+              properties:
+                type: { type: string, enum: [purchase, inbound, receive, borrow, return, maintenance, dispose, other], description: 操作类型 }
+                actor: { type: string, description: 操作人标识 }
+                description: { type: string, description: 操作说明 }
+                status: { type: string, enum: [pending, done, cancelled], description: 操作状态（可选） }
+                metadata: { type: object, additionalProperties: true, description: 附加元数据（可选） }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 资产不存在 }
+        "409": { description: 该操作类型需审批 }
+
+  /apps/asset-hub/api/assets/{id}/permanent:
+    delete:
+      operationId: permanentlyDeleteAsset
+      summary: 永久删除资产（仅管理员，危险操作）
+      tags: [assets]
+      x-doo-cli: false
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "403": { description: 非管理员 }
+        "404": { description: 资产不存在或未被删除 }
+
+  /apps/asset-hub/api/assets/{id}/restore:
+    post:
+      operationId: restoreAsset
+      summary: 恢复已删除资产（仅管理员）
+      tags: [assets]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 资产 ID }
+      responses:
+        "200": { description: 恢复成功 }
+        "403": { description: 非管理员 }
+        "404": { description: 资产不存在或未被删除 }
+
+  /apps/asset-hub/api/assets/borrows/overdue:
+    get:
+      operationId: listOverdueBorrows
+      summary: 查询逾期借用记录
+      tags: [asset-operations]
+      responses:
+        "200": { description: 逾期借用记录列表 }
+    post:
+      operationId: sendOverdueBorrowNotifications
+      summary: 触发逾期借用提醒（仅管理员）
+      tags: [asset-operations]
+      parameters:
+        - { name: referenceDate, in: query, required: false, schema: { type: string }, description: "参考日期（可选，YYYY-MM-DD）" }
+      responses:
+        "200": { description: 已发送提醒，返回结果 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/assets/categories:
+    get:
+      operationId: listAssetCategories
+      summary: 查询资产类别列表
+      tags: [asset-categories]
+      responses:
+        "200": { description: 资产类别列表 }
+    post:
+      operationId: createAssetCategory
+      summary: 创建资产类别
+      tags: [asset-categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [labelZh, labelEn]
+              properties:
+                code: { type: string, description: 类别编码（可选，缺省自动生成） }
+                labelZh: { type: string, description: 中文名称 }
+                labelEn: { type: string, description: 英文名称 }
+                assetNoPrefix: { type: string, nullable: true, description: "默认资产编号前缀（1-10 位大写字母/数字）" }
+                description: { type: string, description: 描述（可选） }
+                color: { type: string, description: 颜色（可选） }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+
+  /apps/asset-hub/api/assets/categories/{id}:
+    get:
+      operationId: getAssetCategoryById
+      summary: 查询资产类别详情
+      tags: [asset-categories]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 类别 ID }
+      responses:
+        "200": { description: 类别详情 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateAssetCategory
+      summary: 更新资产类别
+      tags: [asset-categories]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 类别 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                labelZh: { type: string }
+                labelEn: { type: string }
+                assetNoPrefix: { type: string, nullable: true }
+                description: { type: string }
+                color: { type: string }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "404": { description: 不存在 }
+    delete:
+      operationId: deleteAssetCategory
+      summary: 删除资产类别（被引用时拒绝）
+      tags: [asset-categories]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 类别 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "400": { description: 类别正在被使用，无法删除 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/assets/deleted:
+    get:
+      operationId: listDeletedAssets
+      summary: 查询已删除资产（仅管理员）
+      tags: [assets]
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, default: 10 } }
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: category, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔" }
+        - { name: company, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: 已删除资产分页结果 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/assets/export:
+    get:
+      operationId: exportAssets
+      summary: 导出资产为 XLSX 文件（二进制）
+      tags: [assets]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en }, description: 导出语言 }
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: category, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔" }
+        - { name: company, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: XLSX 二进制文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "404": { description: 无可导出数据 }
+
+  /apps/asset-hub/api/assets/export/template:
+    get:
+      operationId: downloadAssetImportTemplate
+      summary: 下载资产导入模板（XLSX）
+      tags: [assets]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+      responses:
+        "200":
+          description: XLSX 模板文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+
+  /apps/asset-hub/api/assets/import:
+    post:
+      operationId: importAssets
+      summary: 从 XLSX 文件导入资产（multipart 上传）
+      tags: [assets]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: XLSX 文件 }
+                allOrNothing: { type: string, description: "是否全有或全无（默认开启，传 0 关闭）" }
+      responses:
+        "200": { description: 导入完成，返回 imported/skipped/errors }
+        "400": { description: 文件缺失或内容不合法 }
+        "500": { description: 导入失败 }
+
+  /apps/asset-hub/api/assets/inventory-tasks:
+    get:
+      operationId: listInventoryTasks
+      summary: 查询资产盘点任务（仅管理员）
+      tags: [inventory]
+      responses:
+        "200": { description: 盘点任务列表 }
+        "403": { description: 非管理员 }
+    post:
+      operationId: createInventoryTask
+      summary: 创建资产盘点任务（仅管理员）
+      tags: [inventory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: 任务名称 }
+                scope: { type: string, description: 盘点范围（可选） }
+                filters: { type: object, additionalProperties: true, description: 过滤条件（可选） }
+                owner: { type: string, description: 负责人（可选） }
+                description: { type: string, description: 描述（可选） }
+                status: { type: string, enum: [draft, in-progress, completed], description: 状态（可选） }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/assets/inventory-tasks/{id}:
+    get:
+      operationId: getInventoryTaskById
+      summary: 查询盘点任务详情（仅管理员）
+      tags: [inventory]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 任务 ID }
+      responses:
+        "200": { description: 任务详情 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateInventoryTaskStatus
+      summary: 更新盘点任务状态（仅管理员）
+      tags: [inventory]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 任务 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [draft, in-progress, completed], description: 新状态 }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 状态不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/assets/inventory-tasks/{id}/export:
+    get:
+      operationId: exportInventoryTask
+      summary: 导出盘点清单为 XLSX（二进制）
+      tags: [inventory]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 任务 ID }
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+      responses:
+        "200":
+          description: XLSX 二进制文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "404": { description: 任务不存在或无符合条件的资产 }
+
+  /apps/asset-hub/api/assets/operations/export:
+    get:
+      operationId: exportAssetOperations
+      summary: 导出全部资产操作记录为 XLSX（二进制）
+      tags: [asset-operations]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+      responses:
+        "200":
+          description: XLSX 二进制文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "404": { description: 无可导出数据 }
+
+  # ============================ consumables ============================
+  /apps/asset-hub/api/consumables:
+    get:
+      operationId: listConsumables
+      summary: 分页查询耗材列表
+      tags: [consumables]
+      parameters:
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: category, in: query, required: false, schema: { type: string } }
+        - { name: company, in: query, required: false, schema: { type: string }, description: 公司编码（自动转大写） }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔：in-stock/reserved/low-stock/out-of-stock/archived" }
+        - { name: page, in: query, required: false, schema: { type: integer } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200": { description: 耗材分页结果 }
+    post:
+      operationId: createConsumable
+      summary: 创建耗材（仅管理员）
+      tags: [consumables]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category, unit, keeper, location, companyCode, quantity]
+              properties:
+                name: { type: string }
+                category: { type: string, description: 耗材类别 }
+                unit: { type: string, description: 单位 }
+                keeper: { type: string, description: 保管人 }
+                location: { type: string, description: 存放位置 }
+                companyCode: { type: string, description: 公司编码（自动转大写，须已存在） }
+                quantity: { type: number, description: 数量（>=0） }
+                safetyStock: { type: number, description: 安全库存（>=0，默认 0） }
+                reservedQuantity: { type: number, description: 预留数量（>=0，<=quantity，默认 0） }
+                consumableNo: { type: string, description: 耗材编号（可选，唯一，最长 64） }
+                specModel: { type: string, description: 规格型号（可选，最长 255） }
+                status: { type: string, enum: [archived], description: "仅允许 archived 或留空（其余自动计算）" }
+                purchasePriceCents: { type: integer, nullable: true, description: 采购价格（分，非负整数，可选） }
+                purchaseCurrency: { type: string, description: 采购币种（默认 CNY，最长 10） }
+                description: { type: string }
+                metadata: { type: object, additionalProperties: true }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/consumables/{id}:
+    get:
+      operationId: getConsumableById
+      summary: 查询耗材详情
+      tags: [consumables]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      responses:
+        "200": { description: 耗材详情 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateConsumable
+      summary: 更新耗材（仅管理员）
+      tags: [consumables]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category, unit, keeper, location, companyCode, quantity]
+              properties:
+                name: { type: string }
+                category: { type: string }
+                unit: { type: string }
+                keeper: { type: string }
+                location: { type: string }
+                companyCode: { type: string }
+                quantity: { type: number }
+                safetyStock: { type: number }
+                reservedQuantity: { type: number }
+                consumableNo: { type: string }
+                specModel: { type: string }
+                status: { type: string, enum: [archived], description: "仅允许 archived 或留空" }
+                purchasePriceCents: { type: integer, nullable: true }
+                purchaseCurrency: { type: string }
+                description: { type: string }
+                metadata: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    delete:
+      operationId: deleteConsumable
+      summary: 软删除耗材（仅管理员，需填删除原因）
+      tags: [consumables]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, description: 删除原因（必填，最长 500） }
+      responses:
+        "200": { description: 删除成功 }
+        "400": { description: 删除原因不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/consumables/{id}/operations:
+    get:
+      operationId: listConsumableOperationsByConsumable
+      summary: 查询某耗材的操作记录
+      tags: [consumable-operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      responses:
+        "200": { description: 操作记录列表 }
+        "404": { description: 耗材不存在 }
+    post:
+      operationId: createConsumableOperation
+      summary: 录入耗材操作记录（管理员可直接记账，非管理员仅可提交需审批的待审批操作）
+      tags: [consumable-operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, actor]
+              properties:
+                type: { type: string, enum: [purchase, inbound, outbound, reserve, release, adjust, dispose], description: 操作类型 }
+                actor: { type: string, description: 操作人标识 }
+                description: { type: string }
+                status: { type: string, enum: [pending, done], description: 操作状态（可选） }
+                quantityDelta: { type: number, description: "数量变化（入库/采购为正，出库/处理为负）" }
+                reservedDelta: { type: number, description: "预留变化（预留为正，释放为负）" }
+                metadata: { type: object, additionalProperties: true }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 无权限直接记账 }
+        "404": { description: 耗材不存在 }
+
+  /apps/asset-hub/api/consumables/{id}/permanent:
+    delete:
+      operationId: permanentlyDeleteConsumable
+      summary: 永久删除耗材（仅管理员，危险操作）
+      tags: [consumables]
+      x-doo-cli: false
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在或未被删除 }
+
+  /apps/asset-hub/api/consumables/{id}/restore:
+    post:
+      operationId: restoreConsumable
+      summary: 恢复已删除耗材（仅管理员）
+      tags: [consumables]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 耗材 ID }
+      responses:
+        "200": { description: 恢复成功 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在或未被删除 }
+
+  /apps/asset-hub/api/consumables/alerts:
+    get:
+      operationId: listConsumableAlerts
+      summary: 查询耗材库存告警
+      tags: [consumable-alerts]
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, default: open }, description: "状态过滤，逗号分隔：open/resolved（默认 open）" }
+      responses:
+        "200": { description: 告警列表 }
+    delete:
+      operationId: resolveConsumableAlertsByConsumable
+      summary: 按耗材批量解决告警
+      tags: [consumable-alerts]
+      parameters:
+        - { name: consumableId, in: query, required: true, schema: { type: string }, description: 耗材 ID }
+      responses:
+        "200": { description: 已解决的告警 }
+        "400": { description: 缺少 consumableId }
+
+  /apps/asset-hub/api/consumables/alerts/{id}:
+    patch:
+      operationId: resolveConsumableAlert
+      summary: 将单条告警标记为已解决
+      tags: [consumable-alerts]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 告警 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [resolved], description: 仅支持 resolved }
+      responses:
+        "200": { description: 已解决 }
+        "400": { description: 参数不合法 }
+        "404": { description: 不存在或已处理 }
+
+  /apps/asset-hub/api/consumables/categories:
+    get:
+      operationId: listConsumableCategories
+      summary: 查询耗材类别列表
+      tags: [consumable-categories]
+      responses:
+        "200": { description: 耗材类别列表 }
+    post:
+      operationId: createConsumableCategory
+      summary: 创建耗材类别
+      tags: [consumable-categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, labelZh, labelEn]
+              properties:
+                code: { type: string, description: 类别编码 }
+                labelZh: { type: string }
+                labelEn: { type: string }
+                consumableNoPrefix: { type: string, nullable: true, description: "默认耗材编号前缀（1-10 位大写字母/数字）" }
+                description: { type: string }
+                unit: { type: string, description: 默认单位（可选） }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+
+  /apps/asset-hub/api/consumables/categories/{id}:
+    put:
+      operationId: updateConsumableCategory
+      summary: 更新耗材类别
+      tags: [consumable-categories]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 类别 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [labelZh, labelEn]
+              properties:
+                labelZh: { type: string }
+                labelEn: { type: string }
+                consumableNoPrefix: { type: string, nullable: true }
+                description: { type: string }
+                unit: { type: string }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "404": { description: 不存在 }
+    delete:
+      operationId: deleteConsumableCategory
+      summary: 删除耗材类别（被引用时拒绝）
+      tags: [consumable-categories]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 类别 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "404": { description: 不存在或已被使用 }
+
+  /apps/asset-hub/api/consumables/deleted:
+    get:
+      operationId: listDeletedConsumables
+      summary: 查询已删除耗材（仅管理员）
+      tags: [consumables]
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, default: 10 } }
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: category, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔" }
+        - { name: company, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: 已删除耗材分页结果 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/consumables/export:
+    get:
+      operationId: exportConsumables
+      summary: 导出耗材为 XLSX（二进制）
+      tags: [consumables]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: category, in: query, required: false, schema: { type: string } }
+        - { name: company, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔" }
+      responses:
+        "200":
+          description: XLSX 二进制文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "404": { description: 无可导出数据 }
+
+  /apps/asset-hub/api/consumables/export/template:
+    get:
+      operationId: downloadConsumableImportTemplate
+      summary: 下载耗材导入模板（XLSX）
+      tags: [consumables]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+      responses:
+        "200":
+          description: XLSX 模板文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+
+  /apps/asset-hub/api/consumables/import:
+    post:
+      operationId: importConsumables
+      summary: 从 XLSX 文件导入耗材（multipart 上传）
+      tags: [consumables]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: XLSX 文件 }
+                allOrNothing: { type: string, description: "是否全有或全无（默认开启，传 0 关闭）" }
+      responses:
+        "200": { description: 导入完成，返回 imported/skipped/errors }
+        "400": { description: 文件缺失或内容不合法 }
+        "500": { description: 导入失败 }
+
+  /apps/asset-hub/api/consumables/inventory:
+    get:
+      operationId: listConsumableInventoryTasks
+      summary: 查询耗材盘点任务（仅管理员）
+      tags: [inventory]
+      responses:
+        "200": { description: 盘点任务列表 }
+        "403": { description: 非管理员 }
+    post:
+      operationId: createConsumableInventoryTask
+      summary: 创建耗材盘点任务（仅管理员）
+      tags: [inventory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: 任务名称 }
+                description: { type: string }
+                owner: { type: string }
+                scope: { type: string }
+                filters:
+                  type: object
+                  description: "过滤条件（categories: string[], keeper: string）"
+                  properties:
+                    categories: { type: array, items: { type: string } }
+                    keeper: { type: string }
+                status: { type: string, enum: [draft, in-progress, completed] }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/consumables/inventory/{id}:
+    get:
+      operationId: getConsumableInventoryTask
+      summary: 查询耗材盘点任务详情（仅管理员）
+      tags: [inventory]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 任务 ID }
+      responses:
+        "200": { description: 任务详情 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateConsumableInventoryTask
+      summary: 更新耗材盘点任务（状态或盘点条目，仅管理员）
+      tags: [inventory]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 任务 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [draft, in-progress, completed] }
+                entries:
+                  type: array
+                  description: 盘点条目列表
+                  items:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string, description: 条目 ID }
+                      actualQuantity: { type: integer, nullable: true, description: 实盘数量 }
+                      actualReserved: { type: integer, nullable: true, description: 实盘预留数量 }
+                      note: { type: string, nullable: true }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/consumables/operations:
+    get:
+      operationId: listConsumableOperations
+      summary: 查询耗材操作审计记录（分页 + 汇总）
+      tags: [consumable-operations]
+      parameters:
+        - { name: type, in: query, required: false, schema: { type: string }, description: "操作类型过滤，可重复或逗号分隔" }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤：pending/done/cancelled" }
+        - { name: keyword, in: query, required: false, schema: { type: string } }
+        - { name: consumableId, in: query, required: false, schema: { type: string } }
+        - { name: keeper, in: query, required: false, schema: { type: string } }
+        - { name: actor, in: query, required: false, schema: { type: string } }
+        - { name: dateFrom, in: query, required: false, schema: { type: string }, description: "起始日期" }
+        - { name: dateTo, in: query, required: false, schema: { type: string }, description: "结束日期" }
+        - { name: page, in: query, required: false, schema: { type: integer } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200": { description: 操作记录分页结果（data + meta + summary） }
+
+  /apps/asset-hub/api/consumables/operations/export:
+    get:
+      operationId: exportConsumableOperations
+      summary: 导出耗材操作记录为 XLSX（二进制）
+      tags: [consumable-operations]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+        - { name: type, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: keyword, in: query, required: false, schema: { type: string } }
+        - { name: consumableId, in: query, required: false, schema: { type: string } }
+        - { name: keeper, in: query, required: false, schema: { type: string } }
+        - { name: actor, in: query, required: false, schema: { type: string } }
+        - { name: dateFrom, in: query, required: false, schema: { type: string } }
+        - { name: dateTo, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: XLSX 二进制文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+
+  # ============================ approvals ============================
+  /apps/asset-hub/api/approvals:
+    get:
+      operationId: listApprovals
+      summary: 查询审批请求列表（非管理员仅能查看自身相关）
+      tags: [approvals]
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔：pending/approved/rejected/cancelled" }
+        - { name: type, in: query, required: false, schema: { type: string }, description: "类型过滤，逗号分隔" }
+        - { name: applicantId, in: query, required: false, schema: { type: string } }
+        - { name: approverId, in: query, required: false, schema: { type: string } }
+        - { name: assetId, in: query, required: false, schema: { type: string } }
+        - { name: consumableId, in: query, required: false, schema: { type: string } }
+        - { name: operationId, in: query, required: false, schema: { type: string } }
+        - { name: consumableOperationId, in: query, required: false, schema: { type: string } }
+        - { name: userId, in: query, required: false, schema: { type: string }, description: "视图用户（非管理员强制为当前用户）" }
+        - { name: role, in: query, required: false, schema: { type: string, enum: [all, my-requests, my-tasks] }, description: 视图角色 }
+        - { name: page, in: query, required: false, schema: { type: integer } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200": { description: 审批分页结果 }
+        "401": { description: 缺少用户信息 }
+    post:
+      operationId: createApproval
+      summary: 创建审批请求
+      tags: [approvals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, title, applicant]
+              properties:
+                type: { type: string, enum: [purchase, inbound, receive, borrow, return, maintenance, dispose, outbound, reserve, release, adjust, generic], description: 审批类型 }
+                title: { type: string, description: 审批标题 }
+                applicant:
+                  type: object
+                  required: [id]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                  description: 申请人
+                reason: { type: string, description: 申请理由（可选） }
+                assetId: { type: string, description: 关联资产 ID（可选） }
+                operationId: { type: string, description: 关联资产操作 ID（需配合 assetId） }
+                consumableId: { type: string, description: 关联耗材 ID（可选） }
+                consumableOperationId: { type: string, description: 关联耗材操作 ID（需配合 consumableId） }
+                metadata: { type: object, additionalProperties: true, description: 附加元数据（采购新资产等场景必填字段在此） }
+                cc:
+                  type: array
+                  description: 抄送人列表（最多 20）
+                  items:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                approver:
+                  type: object
+                  description: 指定审批人（在配置允许时生效）
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 / 该类型无需审批 / 未指定审批人 }
+        "401": { description: 缺少用户信息 }
+
+  /apps/asset-hub/api/approvals/{id}:
+    get:
+      operationId: getApprovalById
+      summary: 查询审批请求详情（仅本人/审批人/抄送人/管理员）
+      tags: [approvals]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 审批 ID }
+      responses:
+        "200": { description: 审批详情 }
+        "401": { description: 缺少用户信息 }
+        "403": { description: 无权查看 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/approvals/{id}/actions:
+    post:
+      operationId: applyApprovalAction
+      summary: 执行审批动作（通过 / 驳回 / 撤销）
+      tags: [approvals]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 审批 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [approve, reject, cancel], description: 审批动作 }
+                comment: { type: string, description: 审批意见（可选） }
+                syncPurchasePrice: { type: boolean, description: "通过采购审批时是否同步采购价格（仅 approve 生效）" }
+      responses:
+        "200": { description: 操作成功 }
+        "400": { description: 参数不合法 }
+        "401": { description: 缺少用户信息 }
+        "403": { description: 无权限 }
+        "404": { description: 不存在 }
+        "409": { description: 状态冲突，无法再次操作 }
+
+  /apps/asset-hub/api/approvals/{id}/approver:
+    patch:
+      operationId: reassignApprovalApprover
+      summary: 更换审批人（仅在配置允许时，需备注）
+      tags: [approvals]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 审批 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approver]
+              properties:
+                approver:
+                  type: object
+                  required: [id]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                comment: { type: string, description: 更换说明（更换审批人时必填） }
+                actor:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+      responses:
+        "200": { description: 更换成功 }
+        "400": { description: 参数不合法 / 缺少备注 }
+        "401": { description: 缺少用户信息 }
+        "403": { description: 无权限 / 配置不允许更换 }
+        "404": { description: 不存在 }
+        "409": { description: 审批已处理 }
+
+  /apps/asset-hub/api/approvals/{id}/detail:
+    get:
+      operationId: getApprovalDetail
+      summary: 查询审批详情（含关联资产/耗材/操作与抄送人）
+      tags: [approvals]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 审批 ID }
+      responses:
+        "200": { description: 审批聚合详情 }
+        "401": { description: 缺少用户信息 }
+        "403": { description: 无权查看 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/approvals/export:
+    get:
+      operationId: exportApprovals
+      summary: 导出审批记录为 XLSX（二进制）
+      tags: [approvals]
+      parameters:
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [en, zh], default: en } }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "状态过滤，逗号分隔" }
+        - { name: type, in: query, required: false, schema: { type: string }, description: "类型过滤，逗号分隔" }
+        - { name: applicantId, in: query, required: false, schema: { type: string } }
+        - { name: approverId, in: query, required: false, schema: { type: string } }
+        - { name: assetId, in: query, required: false, schema: { type: string } }
+        - { name: operationId, in: query, required: false, schema: { type: string } }
+        - { name: userId, in: query, required: false, schema: { type: string } }
+        - { name: role, in: query, required: false, schema: { type: string, enum: [all, my-requests, my-tasks] } }
+        - { name: token, in: query, required: false, schema: { type: string }, description: "可选用户 token，用于解析当前用户" }
+      responses:
+        "200":
+          description: XLSX 二进制文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401": { description: 缺少用户信息 }
+        "404": { description: 无可导出数据 }
+
+  # ============================ config ============================
+  /apps/asset-hub/api/config/approvals:
+    get:
+      operationId: listActionConfigs
+      summary: 查询全部操作审批配置
+      tags: [config]
+      responses:
+        "200": { description: 操作配置列表 }
+
+  /apps/asset-hub/api/config/approvals/{id}:
+    get:
+      operationId: getActionConfig
+      summary: 查询单个操作审批配置（仅管理员）
+      tags: [config]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, enum: [purchase, inbound, receive, borrow, return, maintenance, dispose, outbound, reserve, release, adjust, other] }, description: 配置 ID }
+      responses:
+        "200": { description: 配置详情 }
+        "403": { description: 非管理员 }
+        "404": { description: 配置不存在 }
+    put:
+      operationId: upsertActionConfig
+      summary: 更新操作审批配置（仅管理员）
+      tags: [config]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, enum: [purchase, inbound, receive, borrow, return, maintenance, dispose, outbound, reserve, release, adjust, other] }, description: 配置 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requiresApproval, defaultApproverType]
+              properties:
+                requiresApproval: { type: boolean, description: 是否需要审批 }
+                defaultApproverType: { type: string, enum: [none, user, role], description: 默认审批人类型 }
+                defaultApproverRefs: { type: array, items: { type: string }, description: 默认审批人引用（用户 ID 或角色 ID） }
+                allowOverride: { type: boolean, description: 是否允许更换审批人（默认 true） }
+                metadata: { type: object, additionalProperties: true, nullable: true }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 配置不存在 }
+
+  /apps/asset-hub/api/config/operations:
+    get:
+      operationId: listOperationTemplates
+      summary: 查询全部操作模板
+      tags: [config]
+      responses:
+        "200": { description: 操作模板列表 }
+
+  /apps/asset-hub/api/config/operations/{type}:
+    get:
+      operationId: getOperationTemplate
+      summary: 查询单个操作模板
+      tags: [config]
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string, enum: [purchase, inbound, receive, borrow, return, maintenance, dispose, other] }, description: 操作类型 }
+      responses:
+        "200": { description: 模板详情 }
+        "400": { description: 不支持的操作类型 }
+        "404": { description: 模板不存在 }
+    put:
+      operationId: updateOperationTemplate
+      summary: 更新操作模板（仅管理员）
+      tags: [config]
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string, enum: [purchase, inbound, receive, borrow, return, maintenance, dispose, other] }, description: 操作类型 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                descriptionZh: { type: string }
+                descriptionEn: { type: string }
+                requireAttachment: { type: boolean }
+                metadata: { type: object, additionalProperties: true, nullable: true }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 不支持的操作类型 }
+        "403": { description: 非管理员 }
+        "404": { description: 模板不存在 }
+
+  # ============================ reports ============================
+  /apps/asset-hub/api/reports/overview:
+    get:
+      operationId: getDashboardOverview
+      summary: 获取仪表盘概览数据
+      tags: [reports]
+      parameters:
+        - { name: days, in: query, required: false, schema: { type: integer, enum: [7, 14, 30], default: 14 }, description: 统计天数 }
+      responses:
+        "200": { description: 概览数据 }
+
+  /apps/asset-hub/api/reports/summary:
+    get:
+      operationId: getReportsSummary
+      summary: 获取资产/耗材/审批的多维度统计汇总
+      tags: [reports]
+      responses:
+        "200": { description: 统计汇总数据 }
+
+  # ============================ system ============================
+  /apps/asset-hub/api/system/config:
+    get:
+      operationId: getSystemOverviewStats
+      summary: 获取系统概览统计（资产/公司/角色/耗材数量，仅管理员）
+      tags: [system]
+      responses:
+        "200": { description: 系统统计数据 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/system/version:
+    get:
+      operationId: getSystemVersion
+      summary: 获取系统版本信息
+      tags: [system]
+      responses:
+        "200": { description: 版本信息 }
+
+  /apps/asset-hub/api/system/companies:
+    get:
+      operationId: listCompanies
+      summary: 查询公司列表
+      tags: [system]
+      responses:
+        "200": { description: 公司列表 }
+    post:
+      operationId: createCompany
+      summary: 创建公司（仅管理员）
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code]
+              properties:
+                name: { type: string, description: 公司名称 }
+                code: { type: string, description: 公司编码（自动转大写，最长 32，唯一） }
+                description: { type: string }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "409": { description: 编码已存在 }
+
+  /apps/asset-hub/api/system/companies/{id}:
+    get:
+      operationId: getCompanyById
+      summary: 查询公司详情（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 公司 ID }
+      responses:
+        "200": { description: 公司详情 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateCompany
+      summary: 更新公司（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 公司 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code]
+              properties:
+                name: { type: string }
+                code: { type: string, description: 公司编码（自动转大写） }
+                description: { type: string }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+        "409": { description: 编码冲突 / 编码被资产或耗材占用 }
+    delete:
+      operationId: deleteCompany
+      summary: 删除公司（仅管理员，被引用时拒绝）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 公司 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "400": { description: 删除失败 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+        "409": { description: 仍关联资产或耗材，无法删除 }
+
+  /apps/asset-hub/api/system/roles:
+    get:
+      operationId: listRoles
+      summary: 查询角色列表
+      tags: [system]
+      responses:
+        "200": { description: 角色列表 }
+    post:
+      operationId: createRole
+      summary: 创建角色（仅管理员）
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope]
+              properties:
+                name: { type: string, description: 角色名称 }
+                scope: { type: string, description: 角色范围 }
+                description: { type: string }
+                members: { type: array, items: { type: string }, description: 成员用户 ID 列表 }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/system/roles/{id}:
+    get:
+      operationId: getRoleById
+      summary: 查询角色详情
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 角色 ID }
+      responses:
+        "200": { description: 角色详情 }
+        "404": { description: 不存在 }
+    put:
+      operationId: updateRole
+      summary: 更新角色（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 角色 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope]
+              properties:
+                name: { type: string }
+                scope: { type: string }
+                description: { type: string }
+                members: { type: array, items: { type: string } }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    delete:
+      operationId: deleteRole
+      summary: 删除角色（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 角色 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/system/settings/alerts:
+    get:
+      operationId: getAlertSettings
+      summary: 查询告警设置（仅管理员）
+      tags: [system]
+      responses:
+        "200": { description: 告警设置 }
+        "403": { description: 非管理员 }
+    put:
+      operationId: updateAlertSettings
+      summary: 更新告警设置（仅管理员）
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alertsEnabled, pushEnabled]
+              properties:
+                alertsEnabled: { type: boolean, description: 是否启用告警 }
+                pushEnabled: { type: boolean, description: 是否启用推送 }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/system/report-views:
+    get:
+      operationId: listReportViews
+      summary: 查询自定义报表视图（仅管理员）
+      tags: [system]
+      responses:
+        "200": { description: 报表视图列表 }
+        "403": { description: 非管理员 }
+    post:
+      operationId: createReportView
+      summary: 创建自定义报表视图（仅管理员）
+      tags: [system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, dataSource, fields]
+              properties:
+                name: { type: string, description: 报表名称 }
+                dataSource: { type: string, enum: [assets, approvals], description: 数据源 }
+                fields: { type: array, items: { type: string }, description: 字段列表（至少一个） }
+                filters: { type: object, additionalProperties: true, description: 过滤条件（可选） }
+      responses:
+        "201": { description: 创建成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+
+  /apps/asset-hub/api/system/report-views/{id}:
+    put:
+      operationId: updateReportView
+      summary: 更新自定义报表视图（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 报表视图 ID }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, dataSource, fields]
+              properties:
+                name: { type: string }
+                dataSource: { type: string, enum: [assets, approvals] }
+                fields: { type: array, items: { type: string } }
+                filters: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: 更新成功 }
+        "400": { description: 参数不合法 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+    delete:
+      operationId: deleteReportView
+      summary: 删除自定义报表视图（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 报表视图 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "400": { description: 删除失败 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  /apps/asset-hub/api/system/report-views/{id}/run:
+    get:
+      operationId: runReportView
+      summary: 运行自定义报表视图并返回结果（仅管理员）
+      tags: [system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 报表视图 ID }
+      responses:
+        "200": { description: 报表运行结果 }
+        "403": { description: 非管理员 }
+        "404": { description: 不存在 }
+
+  # ============================ backup ============================
+  /apps/asset-hub/api/system/backups:
+    get:
+      operationId: listBackups
+      summary: 查询数据库备份列表（仅管理员）
+      tags: [backup]
+      responses:
+        "200": { description: 备份列表 }
+        "403": { description: 非管理员 }
+    post:
+      operationId: createBackup
+      summary: 创建数据库备份（仅管理员）
+      tags: [backup]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, description: 备份备注（最长 200，可选） }
+      responses:
+        "201": { description: 创建成功 }
+        "403": { description: 非管理员 }
+        "500": { description: 备份失败 }
+
+  /apps/asset-hub/api/system/backups/{id}:
+    delete:
+      operationId: deleteBackup
+      summary: 删除备份（仅管理员）
+      tags: [backup]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 备份 ID }
+      responses:
+        "200": { description: 删除成功 }
+        "400": { description: 缺少备份标识 }
+        "403": { description: 非管理员 }
+        "500": { description: 删除失败 }
+
+  /apps/asset-hub/api/system/backups/{id}/download:
+    get:
+      operationId: downloadBackup
+      summary: 下载备份文件（仅管理员，二进制）
+      tags: [backup]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 备份 ID }
+      responses:
+        "200":
+          description: 备份数据库文件
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { description: 非管理员 }
+        "404": { description: 文件不存在 }
+
+  /apps/asset-hub/api/system/backups/{id}/restore:
+    post:
+      operationId: restoreBackup
+      summary: 从备份还原数据库（仅管理员，危险操作）
+      tags: [backup]
+      x-doo-cli: false
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 备份 ID }
+      responses:
+        "200": { description: 还原成功 }
+        "400": { description: 缺少备份标识 }
+        "403": { description: 非管理员 }
+        "500": { description: 还原失败 }
+
+  # ============================ uploads ============================
+  /apps/asset-hub/api/uploads:
+    post:
+      operationId: uploadFiles
+      summary: 上传文件（multipart，单次最多 10 个）
+      tags: [uploads]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files: { type: array, items: { type: string, format: binary }, description: 文件列表（也可用 file 字段） }
+                file: { type: string, format: binary, description: 单个文件 }
+      responses:
+        "201": { description: 上传成功，返回上传记录列表 }
+        "400": { description: 文件缺失 / 数量超限 / 全部失败 }
+        "500": { description: 上传失败 }
+
+  /apps/asset-hub/api/uploads/{id}:
+    get:
+      operationId: getUploadFile
+      summary: 读取已上传文件（二进制）
+      tags: [uploads]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: 上传记录 ID }
+      responses:
+        "200":
+          description: 文件二进制内容
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404": { description: 文件不存在或已删除 }
+
+  # ============================ misc ============================
+  /apps/asset-hub/api/health:
+    get:
+      operationId: healthCheck
+      summary: 健康检查
+      tags: [misc]
+      x-doo-cli: false
+      responses:
+        "200": { description: 服务状态 }
+
+  /apps/asset-hub/api/me:
+    get:
+      operationId: getCurrentUser
+      summary: 获取当前用户信息（从宿主注入的请求头解析）
+      tags: [misc]
+      responses:
+        "200": { description: 当前用户信息 }
+        "400": { description: 缺少 user_id }

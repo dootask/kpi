@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  title: Mailroom (收发室) API
+  version: 0.1.0
+  description: >
+    Enterprise mailroom API for querying personal parcels, shelf load, overdue parcels,
+    and drafting outbound shipping requests. High-risk actions (handover verification,
+    proxy revocation, dispute return witnessing, and carrier returns) remain UI-only.
+servers:
+  - url: /apps/mailroom
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Host platform user app token (`dta_...`)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        error:
+          type: string
+    ParcelSummary:
+      type: object
+      properties:
+        id: { type: string }
+        parcel_no: { type: string }
+        depot_id: { type: integer }
+        depot_name: { type: string }
+        carrier: { type: string }
+        tracking_no: { type: string }
+        tracking_no_masked: { type: string }
+        unit_count: { type: integer }
+        picked_unit_count: { type: integer }
+        remaining_unit_count: { type: integer }
+        recipient_name: { type: string }
+        recipient_dept: { type: string }
+        shelf_code: { type: string }
+        status:
+          type: string
+          enum: [unclaimed, ready, partial_picked, picked, quarantined, returned, disputed, voided]
+        is_cold: { type: boolean }
+        is_valuable: { type: boolean }
+        is_damaged: { type: boolean }
+        arrived_at: { type: string }
+    ShelfLoad:
+      type: object
+      properties:
+        id: { type: integer }
+        depot_id: { type: integer }
+        depot_name: { type: string }
+        code: { type: string }
+        zone: { type: string }
+        rack_type:
+          type: string
+          enum: [standard, cold, valuable, quarantine]
+        capacity: { type: integer }
+        occupied: { type: integer }
+    OutboundDraftRequest:
+      type: object
+      required: [recipient_name, destination]
+      properties:
+        depot_id:
+          type: integer
+          description: Target site ID (defaults to 1)
+          example: 1
+        department_name:
+          type: string
+          description: Billing department name for cost allocation
+          example: 产品研发部
+        cost_center:
+          type: string
+          example: CC-RD-01
+        recipient_name:
+          type: string
+          example: 合作硬件实验室
+        recipient_phone_tail:
+          type: string
+          example: "8012"
+        destination:
+          type: string
+          example: 深圳市南山区科技园
+        carrier:
+          type: string
+          example: 顺丰速运
+        weight_kg:
+          type: number
+          example: 1.5
+        notes:
+          type: string
+          example: 测试样机寄回
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current user profile, mailroom roles, and accessible sites
+      responses:
+        '200':
+          description: Authenticated user context and sites
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get scoped mailroom KPI statistics
+      parameters:
+        - name: depot_id
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Dashboard KPI summary
+        '401':
+          description: Unauthorized
+  /api/parcels/my:
+    get:
+      operationId: listMyParcels
+      summary: List parcels addressed to the current user and active proxy grants
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, pending_pickup, ready, partial_picked, quarantined, picked]
+      responses:
+        '200':
+          description: Current user's parcels and proxy grants
+        '401':
+          description: Unauthorized
+  /api/shelves:
+    get:
+      operationId: getShelfLoad
+      summary: List shelves and current occupancy load for accessible sites
+      parameters:
+        - name: depot_id
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Shelf occupancy list
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for unassigned site
+  /api/parcels/overdue:
+    get:
+      operationId: listOverdueParcels
+      summary: List overdue uncollected parcels (site staff / supervisor / admin only)
+      parameters:
+        - name: depot_id
+          in: query
+          required: false
+          schema: { type: integer }
+        - name: hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 24
+      responses:
+        '200':
+          description: Overdue parcels list
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for non-staff or unassigned site
+  /api/outbound:
+    post:
+      operationId: draftDispatch
+      summary: Create an outbound shipping request draft for front-desk processing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboundDraftRequest'
+      responses:
+        '201':
+          description: Outbound shipping request created
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict
+        '422':
+          description: Unprocessable payload
+        '429':
+          description: Rate limited

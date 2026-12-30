@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>内容排期 · Content Cal</title>
+    <style>
+      html,body{min-height:100%;margin:0}
+      html:not(.cc-embed){background:#F2F3F5}
+      html.dark:not(.cc-embed){background:#0F0F11}
+      html.cc-embed,html.cc-embed body{background:transparent!important;background-color:transparent!important}
+      html.cc-embed .cc-boot-sk{display:none}
+      .cc-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);min-height:100vh;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .cc-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .cc-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .cc-sk-row{display:flex;align-items:center;gap:10px}
+      .cc-sk-bar{border-radius:8px;background:var(--sk-pill);animation:cc-sk-p 1.4s ease-in-out infinite}
+      .cc-sk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:1;min-height:320px;border-radius:16px;background:var(--sk-card);padding:16px;box-sizing:border-box}
+      .cc-sk-cell{border-radius:10px;background:var(--sk-pill);min-height:68px;animation:cc-sk-p 1.4s ease-in-out infinite}
+      .cc-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .cc-boot-sk{padding:12px 24px 20px;gap:16px}
+        .cc-sk-tabbar{display:block;width:280px;height:30px;border-radius:12px;background:var(--sk-pill)}
+      }
+      @keyframes cc-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.cc-sk-bar,.cc-sk-cell{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          var isEmbed = sp.get('embed') === '1';
+          if (isEmbed) {
+            root.classList.add('cc-embed');
+          }
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="cc-boot-sk" aria-hidden="true">
+        <div class="cc-sk-hd">
+          <div class="cc-sk-row">
+            <div class="cc-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="cc-sk-bar" style="width:96px;height:16px"></div>
+            <div class="cc-sk-tabbar"></div>
+          </div>
+          <div class="cc-sk-bar" style="width:92px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="cc-sk-grid">
+          <div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div>
+          <div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div><div class="cc-sk-cell"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

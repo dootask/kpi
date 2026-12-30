@@ -1,0 +1,97 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: SUBSCRIPTIONS_ADMIN_USER_IDS
+    label:
+      en: Subscription & Finance Administrators
+      zh: 订阅账单管理员
+    placeholder:
+      en: Select members who can manage all subscriptions, alert rules, and archived records
+      zh: 选择可管理全部订阅台账、续费提醒规则与停用归档的成员
+    description:
+      en: Leave empty to let system administrators manage all subscriptions. Regular members can view and manage subscriptions they own. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备订阅管理员权限；普通成员默认可查看并维护自己负责的订阅；修改后需重启应用生效
+    type: user_select
+  - name: SUBSCRIPTIONS_DEFAULT_ALERT_DIALOG_ID
+    label:
+      en: Default Renewal Alert Group ID
+      zh: 默认续费提醒群 ID
+    placeholder:
+      en: Enter group dialog ID (or pick a group directly inside app settings)
+      zh: 填写接收续费到期预警的默认群聊 ID（亦可在应用内直接选群覆盖）
+    description:
+      en: Optional default group chat for 30 / 7 / 1-day renewal reminders and auto-renew warnings.
+      zh: 可选，当订阅项未单独指定通知群聊时，提前 30 / 7 / 1 天自动续费预警将推送至该群聊
+    type: text
+  - name: SUBSCRIPTIONS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the ledger is empty.
+      zh: 仅在首次启动且台账为空时生效
+    type: select
+    options:
+      - label:
+          en: Create 9 realistic recurring subscriptions, renewal history, and alert logs
+          zh: 创建 9 项典型企业订阅账单（域名/SSL/云服务器/SaaS/AI API/宽带物业）与续费记录
+        value: "false"
+      - label:
+          en: Start with empty ledger
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Subscriptions
+      zh: 订阅账单
+    url: "apps/subscriptions/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: subscriptions
+    name:
+      en: Subscriptions
+      zh: 订阅账单
+    endpoint: apps/subscriptions/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 74
+
+openapi:
+  file: ./openapi.yaml
+  service: subscriptions
+  port: 3000
+
+knowledge_base: ./ai-kb

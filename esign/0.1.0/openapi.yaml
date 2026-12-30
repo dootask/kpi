@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: E-Sign (电子签约)
+  version: "0.1.0"
+  description: >-
+    电子签约工作台后端接口规范。AI 助手默认仅开放只读查询、模板发前校验、信封草稿创建与公开验真能力；
+    严禁向 AI 授予代签、完结合成、撤回作废、签名原图读取或外签一次性链接读取权限，所有实质性签署与发送动作须回到界面由本人确认。
+
+servers:
+  - url: /apps/esign
+    description: 工作台插件统一入口
+
+tags:
+  - name: system
+    description: 当前用户与统计概览
+  - name: templates
+    description: PDF 模板查询与发前校验
+  - name: envelopes
+    description: 签约信封查询、进度追踪与草稿创建
+  - name: verify
+    description: 公开验真与组织公钥公布
+
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: 获取当前登录用户角色、待签统计与组织密钥启用状态
+      tags: [system]
+      responses:
+        "200":
+          description: 当前用户上下文与仪表盘概览
+        "401":
+          description: 未授权
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: 获取当前用户的待签数、待批用印数、进行中数、完成数及完成率
+      tags: [system]
+      responses:
+        "200":
+          description: 统计概览 JSON
+        "401":
+          description: 未授权
+
+  /api/envelopes:
+    get:
+      operationId: listMyEnvelopes
+      summary: 按视角与状态筛选当前用户有权查看的签约信封列表
+      tags: [envelopes]
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: 视角范围（inbox 待我签 / sent 我发起的 / archive 归档）
+          schema:
+            type: string
+            enum: [inbox, sent, archive]
+            default: inbox
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, draft, sent, in_progress, synthesizing, completed, declined, expired, voided]
+            default: all
+        - name: q
+          in: query
+          required: false
+          description: 标题、信封编号或验证编号关键词
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 信封列表
+        "401":
+          description: 未授权
+    post:
+      operationId: draftEnvelope
+      summary: 基于已启用模板创建待人工复核的签约信封草稿（sendNow 强制为 false）
+      tags: [envelopes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, templateId, recipients]
+              properties:
+                title:
+                  type: string
+                  example: "劳动合同 - 张三"
+                message:
+                  type: string
+                templateId:
+                  type: string
+                expiresAt:
+                  type: string
+                  format: date-time
+                sendNow:
+                  type: boolean
+                  const: false
+                  default: false
+                variables:
+                  type: object
+                  additionalProperties:
+                    type: string
+                recipients:
+                  type: array
+                  items:
+                    type: object
+                    required: [roleKey, roleType, stepOrder, authLevel, name]
+                    properties:
+                      roleKey:
+                        type: string
+                      roleLabel:
+                        type: string
+                      roleType:
+                        type: string
+                        enum: [signer, cc]
+                      stepOrder:
+                        type: integer
+                        minimum: 1
+                      authLevel:
+                        type: string
+                        enum: [internal_host, external_passcode, external_otp]
+                      userId:
+                        type: integer
+                      name:
+                        type: string
+                      email:
+                        type: string
+      responses:
+        "201":
+          description: 草稿创建成功，需用户回到界面复核后发送
+        "401":
+          description: 未授权
+        "422":
+          description: 参数校验失败
+
+  /api/envelopes/{id}:
+    get:
+      operationId: getSigningProgress
+      summary: 查询指定信封的签署进度、各步骤签署人状态、用印授权及哈希审计链（不含签名原图及外签令牌）
+      tags: [envelopes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 信封详情与进度
+        "401":
+          description: 未授权
+        "403":
+          description: 无权限查看
+        "404":
+          description: 信封不存在
+
+  /api/templates/{id}/validate:
+    post:
+      operationId: validateTemplate
+      summary: 对指定 PDF 模板执行发前预检（缺域、越界、重叠检查）
+      tags: [templates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 校验报告（errors 与 warnings）
+        "401":
+          description: 未授权
+        "404":
+          description: 模板不存在
+
+  /api/public/keys:
+    get:
+      operationId: listPublicKeys
+      summary: 获取已公布的组织 Ed25519 验真公钥及 SHA-256 指纹
+      tags: [verify]
+      responses:
+        "200":
+          description: 公钥列表
+
+  /api/public/verify:
+    post:
+      operationId: verifyPublicDocument
+      summary: 通过验证编号与成品 SHA-256 摘要校验文件是否被篡改（零原件泄露）
+      tags: [verify]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                verifyCode:
+                  type: string
+                  example: "ES-ABCD-1234-EFGH"
+                sha256:
+                  type: string
+      responses:
+        "200":
+          description: 验真结果（包含 digestMatch、orgSignatureValid、auditChainValid 及 caTrustStatus）
+        "422":
+          description: 缺少验证参数

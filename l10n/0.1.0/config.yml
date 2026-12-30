@@ -1,0 +1,75 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/basic
+
+service_permissions:
+  - dialog/msg/sendbot
+
+fields:
+  - name: L10N_ADMIN_USER_IDS
+    label:
+      en: Localization Administrators
+      zh: 多语翻译管理员
+    placeholder:
+      en: Select members who can manage all localization projects, roles, and releases
+      zh: 选择可管理全部翻译项目、成员权限与版本发布的管理员
+    description:
+      en: Leave empty to let system administrators manage all settings. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: L10N_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize sample order localization project, multi-format files, glossary, and QA cases
+          zh: 初始化演示订单业务多语项目、多格式语言包、术语库与质检样例
+        value: "false"
+      - label:
+          en: Skip sample data (start with an empty workspace)
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Localization
+      zh: 多语翻译
+    url: "apps/l10n/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: l10n
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: l10n
+    name:
+      en: Localization
+      zh: 多语翻译
+    endpoint: apps/l10n/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 93

@@ -1,0 +1,23 @@
+name:
+  en: Customer Loyalty
+  zh: 客户忠诚
+description:
+  en: Enterprise loyalty ledger and benefits workspace covering version-frozen tier and point rules, immutable append-only point ledgers with balance conservation, idempotent order earning and refund reversals, atomic coupon stock and point redemptions, approval-gated manual adjustments, anti-fraud flagging and freezing, customer consent governance, and idempotent nightly expiry processing.
+  zh: 面向门店与全渠道运营的客户忠诚与积分账本工作台，覆盖版本冻结的等级与积分规则、不可变流水与余额守恒账本、订单幂等入账与退款冲正、优惠券库存与积分原子兑换、人工补偿审批流、疑似刷分冻结风控、客户隐私同意治理，以及可重启不重复扣减的过期积分结算。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/loyalty
+tags:
+  - 客户忠诚
+  - 会员积分
+  - 优惠券兑换
+  - 等级权益
+  - 积分账本
+  - loyalty
+  - points
+  - membership
+  - coupons
+  - rewards
+categories:
+  - operations
+  - sales

@@ -1,0 +1,79 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/basic
+  - dialog/lists
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+service_permissions:
+  - dialog/msg/sendbot
+  - dialog/msg/sendtext
+
+fields:
+  - name: EVENTS_ADMIN_USER_IDS
+    label:
+      en: Event Administrators
+      zh: 活动管理员
+    placeholder:
+      en: Select members who can manage all events, approve registrations, run on-site lucky draws, and export check-in sheets
+      zh: 选择可管理全部活动、审核报名、发起现场抽奖与导出签到名单的活动管理员
+    description:
+      en: Leave empty to let system administrators manage all events. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备全部活动管理权限；修改后需重启应用生效
+    type: user_select
+  - name: EVENTS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 是否跳过演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize 4 sample events with ticket tiers, sessions, waitlist, e-tickets, and feedback
+          zh: 初始化 4 场全状态演示活动（含多票种、分会场、候补、电子门票与满意度评价）
+        value: "false"
+      - label:
+          en: Skip sample data (start empty)
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Events
+      zh: 活动报名
+    url: "apps/events/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: events
+    name:
+      en: Events
+      zh: 活动报名
+    endpoint: apps/events/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 74
+
+openapi:
+  file: ./openapi.yaml
+  service: events
+  port: 3000
+
+knowledge_base: ./ai-kb

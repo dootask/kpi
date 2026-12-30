@@ -1,0 +1,82 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+  - users/search
+
+service_permissions:
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: VISITORS_ADMIN_USER_IDS
+    label:
+      en: Visitor Administrators
+      zh: 访客管理员
+    placeholder:
+      en: Select users who can manage all visits, blacklist rules, NDA templates, and settings
+      zh: 选择可查看全部访客台账、管理黑名单规则、保密协议模板与系统设置的成员
+    description:
+      en: Leave empty to let workspace system administrators act as visitor admins. Changes take effect after app restart.
+      zh: 留空时默认由系统管理员担任访客管理员；修改后需重启应用生效
+    type: user_select
+  - name: VISITORS_RECEPTION_USER_IDS
+    label:
+      en: Front Desk & Reception Staff
+      zh: 前台/门卫核验员
+    placeholder:
+      en: Select reception or security staff who can scan QR passes and check visitors in or out
+      zh: 选择负责前台扫码核验、签入签出与现场协助签署保密协议的成员
+    description:
+      en: Reception staff can view today's arrival queue, verify pass codes, collect NDA signatures, and complete check-in/check-out.
+      zh: 前台/门卫核验员可查看全员访客通行码、执行扫码核验签入签出与现场收集保密协议手写签名
+    type: user_select
+  - name: VISITORS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the visitor ledger is empty.
+      zh: 仅在首次启动且访客台账为空时生效
+    type: select
+    options:
+      - label:
+          en: Create sample invitations, pending registrations, in-house visit with NDA signature, frequent visitors, and blacklist rules
+          zh: 创建示例邀约、待审批公开预约、含保密协议签名的在访记录、常客档案与黑名单规则
+        value: "false"
+      - label:
+          en: Start with empty ledger
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Visitors
+      zh: 访客登记
+    url: "apps/visitors/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: visitors
+  port: 3000
+
+knowledge_base: ./ai-kb

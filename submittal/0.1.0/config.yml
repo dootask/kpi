@@ -1,0 +1,108 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+fields:
+  - name: SUB_ORG_NAME
+    label:
+      en: Engineering Control Organization
+      zh: 工程资料控制机构名称
+    description:
+      en: Displayed on watermarked controlled distribution PDF packages.
+      zh: 显示在带水印的受控发行包 PDF 及签收回执中
+    type: text
+    default: "Engineering Document Control"
+  - name: SUB_DEFAULT_TIMEZONE
+    label:
+      en: Default Project Timezone
+      zh: 默认项目时区
+    description:
+      en: Used to format submittal timestamps and CSV exports when a project does not override timezone.
+      zh: 项目未单独指定时区时，用于页面显示与 CSV 导出的时间格式化
+    type: select
+    options:
+      - label:
+          en: Asia/Shanghai (UTC+8)
+          zh: 亚洲/上海 (UTC+8)
+        value: "Asia/Shanghai"
+      - label:
+          en: UTC
+          zh: UTC 协调世界时
+        value: "UTC"
+      - label:
+          en: Asia/Singapore (UTC+8)
+          zh: 亚洲/新加坡 (UTC+8)
+        value: "Asia/Singapore"
+      - label:
+          en: Asia/Tokyo (UTC+9)
+          zh: 亚洲/东京 (UTC+9)
+        value: "Asia/Tokyo"
+    default: "Asia/Shanghai"
+  - name: SUB_MAX_UPLOAD_MB
+    label:
+      en: Max Attachment Size (MB)
+      zh: 单份报审附件大小上限 (MB)
+    description:
+      en: Maximum size per uploaded technical submittal PDF, drawing, or test report.
+      zh: 单份技术报审主文件、深化图或检测报告允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: 10 MB
+          zh: 10 MB
+        value: "10"
+      - label:
+          en: 25 MB (Recommended)
+          zh: 25 MB（推荐）
+        value: "25"
+      - label:
+          en: 50 MB
+          zh: 50 MB
+        value: "50"
+    default: "25"
+  - name: SUB_ADMIN_USER_IDS
+    label:
+      en: Document Controllers & Administrators
+      zh: 资料总控与管理员
+    placeholder:
+      en: Select users who manage precheck rules, distribution sets, and review routes
+      zh: 选择负责资料预检、审查路线配置与受控发行的成员
+    description:
+      en: Leave empty to grant controller/admin capabilities to system administrators.
+      zh: 留空时默认系统管理员具备资料总控与管理权限
+    type: user_select
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Technical Submittal
+      zh: 技术报审
+    url: "apps/submittal/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: submittal
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: submittal
+    name:
+      en: Technical Submittal
+      zh: 技术报审
+    endpoint: apps/submittal/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 88

@@ -1,0 +1,20 @@
+name:
+  en: Roster
+  zh: 花名册
+description:
+  en: Enterprise employee directory synced with organization structure, extended HR profiles, contract expiry alerts, birthday and work anniversary group greetings, job movement ledger, and one-click A4 certificate printing.
+  zh: 与组织架构自动同步的企业员工花名册，提供扩展 HR 档案、司龄自动计算、劳动合同到期预警、生日与入职周年群聊自动祝福、调岗晋升异动台账及可自定义模板的在职/收入证明一键 A4 套打导出。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/roster
+tags:
+  - 花名册
+  - 员工档案
+  - 人事管理
+  - 合同预警
+  - 在职证明
+  - 异动台账
+  - roster
+  - hr
+categories:
+  - hr

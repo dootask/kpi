@@ -1,0 +1,71 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - dialog/lists
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+  - project/lists
+  - project/task/add
+
+service_permissions:
+  - dialog/msg/sendbot
+  - dialog/msg/sendtext
+
+fields:
+  - name: LUNCH_ADMIN_USER_IDS
+    label:
+      en: Catering Administrators
+      zh: 订餐管理员
+    placeholder:
+      en: Select members who can manage sites, menus, lock orders, subsidy policies, and monthly settlements
+      zh: 选择可管理供餐园区、周菜单、锁单备餐、餐补规则与财务结算的订餐管理员
+    description:
+      en: Leave empty to let system administrators manage all catering workflows. Changes take effect after restart.
+      zh: 留空时默认系统管理员具备全部订餐管理权限；修改后需重启应用生效
+    type: user_select
+  - name: LUNCH_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据为空时生效
+    type: select
+    options:
+      - label:
+          en: Initialize 2 campuses, 3 vendors, 5 days of menus, ¥20 subsidy policy, and historical settlement records
+          zh: 初始化 2 个供餐园区、3 家供应商、5 日菜单、20 元工作餐补贴规则与历史结算演示数据
+        value: "false"
+      - label:
+          en: Start with an empty database
+          zh: 跳过演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Team Lunch
+      zh: 企业订餐
+    url: "apps/lunch/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: lunch
+  port: 3000
+
+knowledge_base: ./ai-kb

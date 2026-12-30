@@ -1,0 +1,3 @@
+image: dootask/procurement
+context: src
+dockerfile: src/Dockerfile

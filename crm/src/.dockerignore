@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/_build
+**/.mooncakes
+**/data
+**/*.db
+**/*.db-wal
+**/*.db-shm
+.DS_Store
+*.local
+.env
+.git

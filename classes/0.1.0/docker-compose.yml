@@ -1,0 +1,23 @@
+services:
+  classes:
+    image: "dootask/classes:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - CLASSES_ADMIN_USER_IDS=${CLASSES_ADMIN_USER_IDS}
+      - CLASSES_TEACHER_USER_IDS=${CLASSES_TEACHER_USER_IDS}
+      - CLASSES_REVIEWER_USER_IDS=${CLASSES_REVIEWER_USER_IDS}
+      - CLASSES_GUARDIAN_VIEWER_IDS=${CLASSES_GUARDIAN_VIEWER_IDS}
+      - CLASSES_SKIP_SEED=${CLASSES_SKIP_SEED:-false}
+      - CLASSES_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-classes}
+    volumes:
+      - classes-data:/app/data
+
+volumes:
+  classes-data:

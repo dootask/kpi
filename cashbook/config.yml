@@ -1,0 +1,22 @@
+name:
+  en: Cashbook & Blind Count
+  zh: 现金盘点
+description:
+  en: Physical cash register shifts, blind denomination counting, dual-signer handoff, independent variance review, and conserved in-transit cash transfers for retail stores and petty cash custodians.
+  zh: 面向门店收银员、备用金保管人、现金主管与独立复核人的实物现金管理与盲盘交班工作台，覆盖单币种钱箱与开班期初交接、定点最小单位现金收付、首轮封存前严格盲盘、双人不同主体签交、长短款独立复核调整与在途移交守恒。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/cashbook
+tags:
+  - 现金盘点
+  - 盲盘交班
+  - 备用金
+  - 门店收银
+  - 在途移交
+  - cashbook
+  - blind-count
+  - petty-cash
+  - shift-handoff
+categories:
+  - finance
+  - operations

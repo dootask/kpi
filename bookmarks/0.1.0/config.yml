@@ -1,0 +1,85 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: BOOKMARKS_ADMIN_USER_IDS
+    label:
+      en: Bookmark Administrators
+      zh: 书签管理员
+    placeholder:
+      en: Select members who can manage folders, all shared bookmarks, and trigger dead-link scans
+      zh: 选择可管理目录、维护团队书签及手动触发死链巡检的成员
+    description:
+      en: Leave empty to let system administrators act as bookmark admins. Restart the app after changing.
+      zh: 留空时默认系统管理员为书签管理员；修改后需重启应用生效
+    type: user_select
+  - name: BOOKMARKS_HEALTH_CHECK_INTERVAL_MINUTES
+    label:
+      en: Dead-Link Check Interval (Minutes)
+      zh: 死链定时巡检间隔（分钟）
+    placeholder:
+      en: "360"
+      zh: "360"
+    description:
+      en: Background dead-link check interval in minutes (minimum 15; set 0 to disable scheduled scans).
+      zh: 后台自动检测书签可达性的时间间隔（分钟，最小 15；设为 0 则仅支持手动巡检）
+    type: number
+    default: 360
+  - name: BOOKMARKS_SKIP_SEED
+    label:
+      en: Sample Bookmarks Data
+      zh: 预置示范书签、目录与新人导航包
+    description:
+      en: Only takes effect on first startup when no folders, bookmarks, or collections exist.
+      zh: 仅在首次启动且尚无目录、书签或专题合集数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample folders, tags, pinned portals with aliases, onboarding pack, and a demo dead-link entry
+          zh: 创建示范目录树、带短别名的置顶常用入口、新人入职导航包及 1 条失效预警示例
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Bookmarks
+      zh: 团队书签
+    url: "apps/bookmarks/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: bookmarks
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: bookmarks
+    name:
+      en: Bookmarks
+      zh: 团队书签
+    endpoint: apps/bookmarks/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 85

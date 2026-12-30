@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: API Lab (Read-Only & Spec Comparison API)
+  version: 0.1.0
+  description: >
+    Read-only API for team API collaboration, request schema inspection, OpenAPI/Postman spec
+    comparison, and static Mock coverage analytics. Live API execution, personal secrets,
+    environment forward toggles, and write mutations are strictly excluded from AI access.
+servers:
+  - url: /apps/api-lab
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace user bearer token.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          example: validation_error
+        message:
+          type: string
+          example: collectionId is required
+    CollectionStatus:
+      type: string
+      enum: [all, draft, shared, archived]
+      default: all
+    CompareSpecRequest:
+      type: object
+      required: [format, content]
+      properties:
+        collectionId:
+          type: string
+          description: Optional target collection ID to compare against.
+        format:
+          type: string
+          enum: [openapi, postman]
+          description: Specification format (OpenAPI 3.0/3.1 JSON/YAML or Postman Collection v2.1 JSON).
+        content:
+          type: string
+          description: Raw specification text. Remote $ref references are strictly rejected and scripts are never executed.
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Insufficient permission for requested scope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Resource state conflict
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    UnprocessableEntity:
+      description: Validation error (including forbidden remote $ref)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+paths:
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current user context, role capabilities, active environments, and dashboard KPIs
+      responses:
+        '200':
+          description: User profile, role permissions, environments summary, and workspace KPIs
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get workspace KPI overview including collections, requests, examples, active mocks, and coverage
+      responses:
+        '200':
+          description: Aggregated workspace metrics and recent activity summary
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/collections:
+    get:
+      operationId: listCollections
+      summary: List API collections accessible to the current user with folder and request counts
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/CollectionStatus' }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+          description: Optional keyword filter matching collection name or description
+      responses:
+        '200':
+          description: List of collections and their request summaries
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/requests/{id}/schema:
+    get:
+      operationId: getRequestSchema
+      summary: Get redacted request definition, parameter schema, auth type declaration, and saved examples
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: Request ID
+      responses:
+        '200':
+          description: Full redacted request contract without any secret values
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/spec/compare:
+    post:
+      operationId: compareSpec
+      summary: Dry-run compare an OpenAPI 3.0/3.1 or Postman v2.1 specification against an existing collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompareSpecRequest' }
+      responses:
+        '200':
+          description: Read-only comparison report listing additions, method+path conflicts, skipped scripts, and unsupported 3.1 features
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/mocks/coverage:
+    get:
+      operationId: listMockCoverage
+      summary: List static Mock route coverage across requests, priority rules, status counts, and uncovered endpoints
+      parameters:
+        - name: collectionId
+          in: query
+          required: false
+          schema: { type: string }
+          description: Optional collection ID to scope coverage calculation
+      responses:
+        '200':
+          description: Mock coverage metrics, active routes, and uncovered requests
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }

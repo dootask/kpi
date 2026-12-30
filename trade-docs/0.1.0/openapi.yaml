@@ -1,0 +1,244 @@
+openapi: 3.1.0
+info:
+  title: Trade Documents API (外贸制单)
+  version: "0.1.0"
+  description: >-
+    Export trade documentation API covering Commercial Invoice (CI), Packing List (PL),
+    Shipping Instruction (SI), and Packing Details (PD).
+    All `/api/*` endpoints (except `/api/health` and `/api/public/*`) require
+    `Authorization: Bearer <appToken>`.
+    Per governance policy, AI tools are scoped to read, totals calculation, cross-document validation,
+    revision diff inspection, and draft shipment creation; issuing snapshots, voiding revisions,
+    and creating/revoking external forwarder shares must be confirmed in the UI.
+
+servers:
+  - url: /apps/trade-docs
+    description: Application base path
+
+tags:
+  - name: system
+    description: Health, authenticated profile, roles, and workspace dashboard KPIs
+  - name: shipments
+    description: Shipment batches, exact totals, cross-document validation, revision diffs, and draft creation
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: Service health check (no authentication required)
+      tags: [system]
+      responses:
+        "200":
+          description: Service status, version, and SQLite WAL status
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user, trade-docs roles, permissions, and pending counts
+      tags: [system]
+      responses:
+        "200":
+          description: User profile, role flags, and shipment review/validation counters
+        "401":
+          description: Unauthorized (missing or invalid bearer token)
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get trade documentation KPIs by destination country, currency, carton volume, missing-doc rate, and upcoming ETD/cutoff reminders
+      tags: [system]
+      parameters:
+        - name: currency
+          in: query
+          required: false
+          description: Optional currency code filter (e.g., USD, EUR)
+          schema: { type: string, example: "USD" }
+        - name: country
+          in: query
+          required: false
+          description: Optional destination country filter
+          schema: { type: string, example: "Sweden" }
+      responses:
+        "200":
+          description: Aggregated shipment values, volume metrics, missing-doc rate, and upcoming deadlines
+        "401":
+          description: Unauthorized
+
+  /api/shipments:
+    get:
+      operationId: listShipments
+      summary: List export shipment batches within authorized scope
+      tags: [shipments]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [draft, validation_failed, pending_review, issued, revised, voided]
+        - name: q
+          in: query
+          required: false
+          description: Search keyword matching shipment no, invoice no, container no, or consignee
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: Paginated list of shipments with computed totals and validation summary
+        "401":
+          description: Unauthorized
+
+  /api/shipments/{id}/totals:
+    get:
+      operationId: getShipmentTotals
+      summary: Compute exact totals (total amount, amount in words, qty, package count, net/gross weight, header-level CBM) for a shipment or issued revision
+      tags: [shipments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Shipment ID
+          schema: { type: string, example: "shp-202612-001" }
+        - name: revision
+          in: query
+          required: false
+          description: Optional issued revision number (reads immutable snapshot when specified)
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Exact totals calculated via math/big with mixed-carton header-level volume
+        "401":
+          description: Unauthorized
+        "404":
+          description: Shipment or revision not found
+
+  /api/shipments/{id}/validate:
+    get:
+      operationId: validateDocumentSet
+      summary: Run cross-document validation across Commercial Invoice, Packing List, Shipping Instruction, and Packing Details
+      tags: [shipments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Shipment ID
+          schema: { type: string, example: "shp-202612-003" }
+      responses:
+        "200":
+          description: Structured validation report listing blocking errors, warnings, affected documents, and exact field conflicts
+        "401":
+          description: Unauthorized
+        "404":
+          description: Shipment not found
+
+  /api/shipments/{id}/diff:
+    get:
+      operationId: diffDocRevisions
+      summary: Compare two issued document revisions or compare an issued revision against the current draft
+      tags: [shipments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Shipment ID
+          schema: { type: string, example: "shp-202612-001" }
+        - name: from_rev
+          in: query
+          required: false
+          description: Base revision number (defaults to previous revision or latest issued revision)
+          schema: { type: integer, minimum: 1 }
+        - name: to_rev
+          in: query
+          required: false
+          description: Target revision number (omit or pass 0 to compare against current live draft)
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Field-by-field header, totals, line item, and package differences between versions
+        "401":
+          description: Unauthorized
+        "404":
+          description: Shipment or revision not found
+
+  /api/shipments/draft:
+    post:
+      operationId: draftShipment
+      summary: Create a new draft export shipment with optional source order line allocations (validated against remaining order quantities)
+      tags: [shipments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shipper_id, consignee_id]
+              properties:
+                idempotency_key:
+                  type: string
+                  description: Optional client idempotency key to prevent duplicate draft creation
+                shipper_id:
+                  type: string
+                  example: "pty-shipper-sh"
+                consignee_id:
+                  type: string
+                  example: "pty-consignee-se"
+                notify_party_id:
+                  type: string
+                  example: "pty-notify-se"
+                incoterm:
+                  type: string
+                  example: "FOB"
+                incoterm_version:
+                  type: string
+                  example: "Incoterms 2020"
+                incoterm_place:
+                  type: string
+                  example: "Shanghai"
+                port_of_loading:
+                  type: string
+                  example: "Shanghai, China"
+                port_of_discharge:
+                  type: string
+                  example: "Gothenburg, Sweden"
+                destination_country:
+                  type: string
+                  example: "Sweden"
+                currency:
+                  type: string
+                  example: "USD"
+                etd:
+                  type: string
+                  example: "2026-12-30"
+                cutoff_date:
+                  type: string
+                  example: "2026-12-27"
+                allocations:
+                  type: array
+                  items:
+                    type: object
+                    required: [order_line_id, allocated_qty]
+                    properties:
+                      order_line_id:
+                        type: string
+                        example: "ol-1001-1"
+                      allocated_qty:
+                        type: string
+                        example: "20"
+      responses:
+        "201":
+          description: Created draft shipment with initial validation status
+        "401":
+          description: Unauthorized
+        "403":
+          description: Insufficient role permissions
+        "409":
+          description: Concurrent order allocation conflict or idempotency payload mismatch
+        "422":
+          description: Allocation exceeds remaining order quantity or invalid parameters

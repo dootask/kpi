@@ -1,0 +1,23 @@
+services:
+  shift:
+    image: "dootask/shift:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - SHIFT_ADMIN_USER_IDS=${SHIFT_ADMIN_USER_IDS}
+      - SHIFT_MANAGER_USER_IDS=${SHIFT_MANAGER_USER_IDS}
+      - SHIFT_SUPERVISOR_USER_IDS=${SHIFT_SUPERVISOR_USER_IDS}
+      - SHIFT_AUDITOR_USER_IDS=${SHIFT_AUDITOR_USER_IDS}
+      - SHIFT_SKIP_SEED=${SHIFT_SKIP_SEED:-false}
+      - SHIFT_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-shift}
+    volumes:
+      - shift-data:/app/data
+
+volumes:
+  shift-data:

@@ -1,0 +1,14 @@
+# 应用窗口新配置（key / chrome）+ @dootask/tools 2.x；MCP 客户端用 DooTask 个人访问令牌鉴权
+menu_items:
+  - key: guide
+    location: application
+    label:
+      en: MCP Guide
+      zh: MCP 指南
+    url: "apps/mcp_server/?theme={system_theme}"
+    chrome: immersive
+require_version:
+  version: ">= 1.12.0"
+  reason:
+    en: "Requires task custom field and cross-project task move APIs introduced in v1.12.0"
+    zh: "需要主程序 1.12.0 新增的任务自定义字段与跨项目移动接口支持"

@@ -1,0 +1,19 @@
+services:
+  tables:
+    image: "dootask/tables:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-tables}
+      - APP_SECRET=${APP_SECRET}
+      - TABLES_ADMIN_USER_IDS=${TABLES_ADMIN_USER_IDS}
+      - TABLES_SKIP_SEED=${TABLES_SKIP_SEED:-false}
+    volumes:
+      - tables-data:/app/data
+
+volumes:
+  tables-data:

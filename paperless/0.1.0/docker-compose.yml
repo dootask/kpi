@@ -1,0 +1,22 @@
+services:
+  paperless:
+    image: "dootask/paperless:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - PAPERLESS_ADMIN_USER_IDS=${PAPERLESS_ADMIN_USER_IDS}
+      - PAPERLESS_MAX_FILE_MB=${PAPERLESS_MAX_FILE_MB:-20}
+      - PAPERLESS_QUOTA_MB=${PAPERLESS_QUOTA_MB:-2048}
+      - PAPERLESS_SKIP_SEED=${PAPERLESS_SKIP_SEED:-false}
+      - PAPERLESS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-paperless}
+    volumes:
+      - paperless-data:/app/data
+
+volumes:
+  paperless-data:

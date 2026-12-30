@@ -1,0 +1,660 @@
+openapi: 3.1.0
+info:
+  title: Customer Loyalty API
+  version: 0.1.0
+  description: >
+    REST API for the Customer Loyalty workspace managing version-frozen tier and
+    point rules, immutable append-only point ledgers with strict balance
+    conservation, idempotent order earning and refund reversals, atomic coupon
+    stock and point redemptions, approval-gated manual adjustments, fraud
+    flagging and account freeze, customer consent governance, and idempotent
+    expiry settlement. AI assistants are strictly limited to read-only queries,
+    earn/redemption previews, ledger explanation, and support reply drafting; AI
+    must never deduct points, issue or revoke coupons, approve adjustments,
+    unfreeze accounts, or alter rules. Global host `search:` protocol is
+    intentionally not implemented.
+servers:
+  - url: /apps/loyalty
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    CreateMemberRequest:
+      type: object
+      required: [displayName]
+      properties:
+        memberNo:
+          type: string
+          example: M-TH-000728
+        displayName:
+          type: string
+          example: 陈思远
+        phone:
+          type: string
+          example: "13800134728"
+        email:
+          type: string
+        tierCode:
+          type: string
+          enum: [bronze, silver, gold, platinum]
+        storeScope:
+          type: string
+        channelScope:
+          type: string
+        openingPoints:
+          type: integer
+          format: int64
+        consentLoyalty:
+          type: boolean
+        consentMarketing:
+          type: boolean
+        consentAnalytics:
+          type: boolean
+        externalSourceSystem:
+          type: string
+        externalSourceId:
+          type: string
+        externalSourceVersion:
+          type: string
+    EarnEventRequest:
+      type: object
+      required: [memberId, sourceSystem, sourceId, orderAmountCents]
+      properties:
+        memberId:
+          type: string
+          description: Member ID or memberNo (e.g. M-TH-000728)
+        sourceSystem:
+          type: string
+          example: pos
+        sourceId:
+          type: string
+          example: ORD-260506-1028
+        version:
+          type: string
+          default: "1"
+        orderAmountCents:
+          type: integer
+          format: int64
+          example: 25600
+        pointsOverride:
+          type: integer
+          format: int64
+        storeScope:
+          type: string
+        channelScope:
+          type: string
+        ruleId:
+          type: string
+        reason:
+          type: string
+    ReverseEventRequest:
+      type: object
+      required: [memberId, sourceSystem, sourceId, reason]
+      properties:
+        memberId:
+          type: string
+        sourceSystem:
+          type: string
+        sourceId:
+          type: string
+        version:
+          type: string
+          default: "refund-1"
+        originalLedgerId:
+          type: string
+        pointsToReverse:
+          type: integer
+          format: int64
+        reason:
+          type: string
+    RedemptionRequest:
+      type: object
+      required: [memberId, couponId]
+      properties:
+        memberId:
+          type: string
+        couponId:
+          type: string
+          description: Coupon ID or couponCode (e.g. C-50OFF-2606)
+        quantity:
+          type: integer
+          default: 1
+    RevokeCouponRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+        approverUserid:
+          type: integer
+        approverName:
+          type: string
+        redemptionId:
+          type: string
+    CreateAdjustmentRequest:
+      type: object
+      required: [memberId, pointsDelta, reason, sourceRef]
+      properties:
+        memberId:
+          type: string
+        pointsDelta:
+          type: integer
+          format: int64
+        reason:
+          type: string
+        sourceRef:
+          type: string
+        approverUserid:
+          type: integer
+        approverName:
+          type: string
+    CreateFraudFlagRequest:
+      type: object
+      required: [memberId, ruleTriggered, description]
+      properties:
+        memberId:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        ruleTriggered:
+          type: string
+        description:
+          type: string
+        freezeAccount:
+          type: boolean
+          default: true
+paths:
+  /api/health:
+    get:
+      summary: Service health check
+      security: []
+      responses:
+        "200":
+          description: Healthy service status
+  /api/me:
+    get:
+      summary: Current user identity, roles, and loyalty capabilities
+      responses:
+        "200":
+          description: Authenticated user profile and permissions
+  /api/dashboard:
+    get:
+      summary: Loyalty workspace summary metrics, recent events, and alerts
+      responses:
+        "200":
+          description: Dashboard payload
+  /api/members:
+    get:
+      summary: List members filtered by authorized memberNo, phoneLast4, tier, status, store, or date
+      parameters:
+        - name: memberNo
+          in: query
+          schema:
+            type: string
+        - name: phoneLast4
+          in: query
+          schema:
+            type: string
+        - name: tier
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: store
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paginated member list
+    post:
+      summary: Register a loyalty member account
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMemberRequest'
+      responses:
+        "201":
+          description: Member created
+        "409":
+          description: Idempotency payload mismatch or duplicate memberNo
+  /api/members/{id}:
+    get:
+      summary: Retrieve member detail with balance snapshot, tier cycle, consents, redemptions, and fraud flags
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Member detail
+        "404":
+          description: Member not found
+  /api/members/{id}/consents:
+    post:
+      summary: Update or withdraw customer consent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Consent recorded
+  /api/members/{id}/tier-recompute:
+    post:
+      summary: Recompute member tier using frozen cycle snapshot without altering historical rules
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tier snapshot evaluated
+  /api/events/earn-preview:
+    post:
+      summary: Read-only preview of order points calculation (AI-safe)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EarnEventRequest'
+      responses:
+        "200":
+          description: Simulated points calculation breakdown
+  /api/events/earn:
+    post:
+      summary: Post an idempotent earn event to the immutable point ledger
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EarnEventRequest'
+      responses:
+        "200":
+          description: Ledger entry created or idempotently replayed
+        "409":
+          description: Conflicting payload for same idempotency key or source event
+  /api/events/reverse:
+    post:
+      summary: Post a refund/cancellation reversal entry linked to an earn ledger entry
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReverseEventRequest'
+      responses:
+        "200":
+          description: Reversal entry recorded
+  /api/accounts/{id}/ledger:
+    get:
+      summary: Query immutable point ledger and balance conservation equation for an account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: entryType
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ledger entries and verified balance breakdown
+  /api/redemptions/preview:
+    post:
+      summary: Read-only preview of coupon redemption eligibility, stock, and point cost (AI-safe)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedemptionRequest'
+      responses:
+        "200":
+          description: Redemption preview result
+  /api/redemptions:
+    get:
+      summary: List coupon redemptions
+      responses:
+        "200":
+          description: Redemptions list
+    post:
+      summary: Atomically deduct points, decrement coupon stock, and issue redemption voucher
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedemptionRequest'
+      responses:
+        "201":
+          description: Redemption confirmed and voucher issued
+        "409":
+          description: Insufficient points, out of stock, frozen account, or idempotency conflict
+  /api/coupons:
+    get:
+      summary: List coupons and stock status
+      responses:
+        "200":
+          description: Coupon catalog
+    post:
+      summary: Create a loyalty coupon
+      responses:
+        "201":
+          description: Coupon created
+  /api/coupons/{id}/revoke:
+    post:
+      summary: Revoke a coupon or issued voucher with mandatory reason and approver
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeCouponRequest'
+      responses:
+        "200":
+          description: Coupon revoked
+  /api/adjustments:
+    get:
+      summary: List manual point adjustment requests
+      responses:
+        "200":
+          description: Adjustment queue
+    post:
+      summary: Submit a manual point compensation request (stays pending until approved)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAdjustmentRequest'
+      responses:
+        "201":
+          description: Pending adjustment created
+  /api/adjustments/{id}/approve:
+    post:
+      summary: Approve a pending manual adjustment and post to point ledger
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Adjustment approved and posted
+  /api/adjustments/{id}/reject:
+    post:
+      summary: Reject a pending manual adjustment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Adjustment rejected
+  /api/fraud-flags:
+    get:
+      summary: List anti-fraud flags and frozen accounts
+      responses:
+        "200":
+          description: Fraud flag list
+    post:
+      summary: Flag suspicious point activity and optionally freeze account without deleting ledger
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFraudFlagRequest'
+      responses:
+        "201":
+          description: Fraud flag created
+  /api/fraud-flags/{id}/resolve:
+    post:
+      summary: Review and resolve a fraud flag (confirm fraud or clear and unfreeze)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Fraud flag resolved
+  /api/rules:
+    get:
+      summary: List tier rules, point rules, and benefits
+      responses:
+        "200":
+          description: Rules and benefits payload
+  /api/point-rules:
+    post:
+      summary: Create a draft point rule
+      responses:
+        "201":
+          description: Draft point rule created
+  /api/point-rules/{id}/publish:
+    post:
+      summary: Publish and freeze a point rule version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Point rule published and frozen
+  /api/tier-rules/{id}/publish:
+    post:
+      summary: Publish and freeze a tier rule version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tier rule published and frozen
+  /api/jobs/expire-points:
+    post:
+      summary: Execute idempotent nightly point expiration job
+      responses:
+        "200":
+          description: Expiry run summary
+  /api/reports:
+    get:
+      summary: Loyalty KPI and liability report with fixed denominator and timezone
+      parameters:
+        - name: asOfDate
+          in: query
+          schema:
+            type: string
+        - name: store
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Loyalty analytics report
+  /api/export/members.csv:
+    get:
+      summary: Export filtered members CSV with formula injection protection and timezone header
+      responses:
+        "200":
+          description: CSV file download
+  /api/export/ledger.csv:
+    get:
+      summary: Export filtered point ledger CSV with formula injection protection
+      responses:
+        "200":
+          description: CSV file download
+  /api/import/members-preview:
+    post:
+      summary: Preview CSV member import with row-level validation errors
+      responses:
+        "200":
+          description: Import validation preview
+  /api/import/members:
+    post:
+      summary: Commit validated CSV member rows
+      responses:
+        "200":
+          description: Import commit summary
+  /api/attachments:
+    post:
+      summary: Upload authenticated attachment (max 20 MB, SHA-256 deduplicated)
+      responses:
+        "201":
+          description: Attachment metadata
+  /api/attachments/{id}/download:
+    get:
+      summary: Re-authenticated download of an attachment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attachment binary stream
+  /api/outbox:
+    get:
+      summary: List outbox notification delivery records
+      responses:
+        "200":
+          description: Outbox items
+  /api/outbox/{id}/retry:
+    post:
+      summary: Retry a failed outbox notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Outbox retry queued
+  /api/events:
+    get:
+      summary: Query append-only loyalty audit timeline
+      responses:
+        "200":
+          description: Audit events
+  /api/views:
+    get:
+      summary: List saved filter views for current user
+      responses:
+        "200":
+          description: Saved views
+    post:
+      summary: Save a filter view
+      responses:
+        "201":
+          description: Saved view created
+  /api/views/{id}:
+    delete:
+      summary: Delete a saved filter view
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Saved view deleted

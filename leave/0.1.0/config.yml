@@ -1,0 +1,100 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要系统 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/search
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - users/basic
+  - users/bot/list
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: LEAVE_ADMIN_USER_IDS
+    label:
+      en: HR & Leave Administrators
+      zh: 假期账户管理员 / HR
+    placeholder:
+      en: Select administrators who can configure policies, work calendars, year-end close, and role bindings
+      zh: 选择可管理假期政策、工作日历、年结批结与角色权限的管理员或 HR
+    description:
+      en: Leave empty to let workspace system administrators act as admins. Regular members can view their own leave balances and team availability.
+      zh: 留空时默认系统管理员担任假期管理员；普通成员可查看本人假期余额与团队忙闲日历
+    type: user_select
+  - name: LEAVE_REVIEWER_USER_IDS
+    label:
+      en: Adjustment Reviewers
+      zh: 调账复核人
+    placeholder:
+      en: Select independent reviewers authorized to approve or reject manual balance adjustments
+      zh: 选择负责双人复核审批手工调账的独立复核人（禁止发起人自审）
+    description:
+      en: Can also be configured inside the app under Roles & Audit.
+      zh: 也可在应用内「权限与审计」中按角色维护
+    type: user_select
+  - name: LEAVE_DEFAULT_TIMEZONE
+    label:
+      en: Default Work Timezone
+      zh: 默认工作时区
+    placeholder:
+      en: Asia/Shanghai
+      zh: Asia/Shanghai
+    description:
+      en: IANA timezone used for calendar day boundaries and shift calculations.
+      zh: 用于工作日历截点与班段换算的 IANA 时区
+    type: text
+    default: "Asia/Shanghai"
+  - name: LEAVE_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when no leave types or policies exist.
+      zh: 仅在首次启动且尚无假种和政策时生效
+    type: select
+    options:
+      - label:
+          en: Create realistic sample leave types, versioned policies, shifts, holiday calendar, and sample balances
+          zh: 创建完整示例假种（年假/调休/病假/事假）、版本化政策、标准与跨夜班段、节假日历及演示台账
+        value: "false"
+      - label:
+          en: Start with baseline leave types and default shift only
+          zh: 仅初始化基础假种与标准班段，不创建演示人员余额
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Leave Balance
+      zh: 假期账户
+    url: "apps/leave/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: leave
+  port: 3000
+
+knowledge_base: ./ai-kb

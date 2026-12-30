@@ -1,0 +1,22 @@
+services:
+  queue:
+    image: "dootask/queue:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - QUEUE_ADMIN_USER_IDS=${QUEUE_ADMIN_USER_IDS}
+      - QUEUE_ALLOW_REMOTE_TAKE=${QUEUE_ALLOW_REMOTE_TAKE:-false}
+      - QUEUE_DEFAULT_PRIORITY_RATIO=${QUEUE_DEFAULT_PRIORITY_RATIO:-3}
+      - QUEUE_SKIP_SEED=${QUEUE_SKIP_SEED:-false}
+      - QUEUE_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-queue}
+    volumes:
+      - queue-data:/app/data
+
+volumes:
+  queue-data:

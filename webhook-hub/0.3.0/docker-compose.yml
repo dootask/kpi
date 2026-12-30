@@ -1,0 +1,16 @@
+services:
+  webhook-hub:
+    image: "dootask/webhook-hub:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - WEBHOOK_HUB_ADMIN_USER_IDS=${WEBHOOK_HUB_ADMIN_USER_IDS}
+      - WEBHOOK_HUB_SKIP_SEED=${WEBHOOK_HUB_SKIP_SEED:-false}
+      - WEBHOOK_HUB_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-webhook-hub}
+    volumes:
+      - webhook-hub-data:/app/data
+
+volumes:
+  webhook-hub-data:

@@ -1,0 +1,298 @@
+// Generated file, DON'T EDIT IT
+package "dootask/plugin_kit"
+
+import {
+  "dootask/tools/server",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const DEFAULT_AUTH_CACHE_TTL_MS : Int64 = 60_000
+
+pub const DEFAULT_MAX_UPLOAD_BYTES : Int32 = 20_971_520
+
+pub const DEFAULT_SERVICE_TOKEN_TTL_MS : Int64 = 6_000_000
+
+pub const DEFAULT_SHORT_LINK_TTL_MS : Int64 = 60_000
+
+pub const MAX_SHORT_LINK_MEMORY_BYTES : Int32 = 15728640
+
+pub fn accepts_encoding(String, String) -> Bool
+
+pub fn api_fail_code(ApiFail) -> String
+
+pub fn api_fail_message(ApiFail) -> String
+
+pub fn api_fail_status(ApiFail) -> Int32
+
+pub fn api_fail_to_json(ApiFail) -> @json.Json
+
+pub fn base32_decode(String) -> Bytes?
+
+pub fn base64_decode(String) -> Bytes?
+
+pub fn base64_encode(Bytes) -> String
+
+pub fn base64_encode_url(Bytes) -> String
+
+pub fn build_open_micro_app_link(String, String, query? : Map[String, String], app_key? : String) -> String
+
+pub fn bytes_to_hex(Bytes) -> String
+
+pub fn check_ssrf_url(String, block_private? : Bool) -> Result[String, ApiFail]
+
+pub fn constant_time_eq_bytes(Bytes, Bytes) -> Bool
+
+pub fn constant_time_eq_str(String, String) -> Bool
+
+pub fn content_disposition_header(String, String) -> String
+
+pub async fn create_task(@server.DooTaskClient, Int32, String, content? : String, owner? : Array[Int32], column_id? : Int32, times? : (String, String)) -> CreatedTask raise @server.ClientError
+
+pub fn csv_escape(String) -> String
+
+pub fn datetime_to_unix_ms(Int32, Int32, Int32, hour? : Int32, minute? : Int32, second? : Int32, millisecond? : Int32) -> Int64
+
+pub fn datetime_to_unix_sec(Int32, Int32, Int32, hour? : Int32, minute? : Int32, second? : Int32) -> Int64
+
+pub fn extract_bearer_token(Map[@http.CaseInsensitiveString, String]) -> String?
+
+pub fn format_date_utc(Int64) -> String
+
+pub fn format_iso_ms(Int64) -> String
+
+pub fn format_iso_sec(Int64) -> String
+
+pub fn format_time_utc(Int64) -> String
+
+pub async fn generate_token(bytes? : Int32) -> String noraise
+
+pub async fn get_departments(@server.DooTaskClient) -> Array[DepartmentInfo] raise @server.ClientError
+
+pub fn hex_to_bytes(String) -> Bytes?
+
+pub fn hmac_sha1(Bytes, Bytes) -> Bytes
+
+pub fn hmac_sha1_hex(Bytes, Bytes) -> String
+
+pub fn hmac_sha256(Bytes, Bytes) -> Bytes
+
+pub fn hmac_sha256_hex(Bytes, Bytes) -> String
+
+pub fn is_safe_inline_mime(String) -> Bool
+
+pub fn is_safe_relative_path(String) -> Bool
+
+pub fn mime_for_path(String) -> String
+
+pub fn now_iso() -> String
+
+pub fn now_ms() -> Int64
+
+pub fn now_sec() -> Int64
+
+pub fn parse_admin_ids(String) -> Array[Int32]
+
+pub fn parse_iso_to_ms(String) -> Int64?
+
+pub fn parse_iso_to_sec(String) -> Int64?
+
+pub fn parse_multipart(String, Bytes) -> Array[MultipartPart] raise ApiFail
+
+pub fn parse_target(String) -> (String, Map[String, String])
+
+pub async fn random_bytes(Int32) -> Bytes noraise
+
+pub async fn random_hex(Int32) -> String noraise
+
+pub async fn read_body_bytes(&@io.Reader, Int32) -> Bytes raise ApiFail
+
+pub async fn read_body_json(&@io.Reader, Int32) -> @json.Json raise ApiFail
+
+pub async fn read_body_json_object(&@io.Reader, Int32) -> Map[String, @json.Json] raise ApiFail
+
+pub async fn run_periodic(Int32, async () -> Unit, label? : String, run_immediately? : Bool, max_iterations? : Int32) -> Unit
+
+pub fn sanitize_filename(String, fallback? : String) -> String
+
+pub async fn search_users(@server.DooTaskClient, keyword? : String, departments? : Array[Int32], page? : Int32, pagesize? : Int32, include_bots? : Bool, include_disabled? : Bool) -> Array[UserSearchItem] raise @server.ClientError
+
+pub async fn send_bot_card_link(@server.DooTaskClient, Int32, String, Array[String], String, String, query? : Map[String, String], app_key? : String, bot_type? : String, bot_name? : String, silence? : Bool) -> @json.Json raise @server.ClientError
+
+pub async fn send_bytes(@http.ServerConnection, Int32, Bytes, content_type? : String, extra_headers? : Map[@http.CaseInsensitiveString, String], is_head? : Bool) -> Unit
+
+pub async fn send_error(@http.ServerConnection, ApiFail) -> Unit
+
+pub async fn send_json(@http.ServerConnection, Int32, @json.Json, extra_headers? : Map[@http.CaseInsensitiveString, String]) -> Unit
+
+pub async fn send_text(@http.ServerConnection, Int32, String, content_type? : String, extra_headers? : Map[@http.CaseInsensitiveString, String], is_head? : Bool) -> Unit
+
+pub async fn serve_static(String, String, String, Bool, @http.ServerConnection, accept_encoding? : String) -> Unit
+
+pub async fn serve_static_with_headers(String, String, String, Bool, Map[@http.CaseInsensitiveString, String], @http.ServerConnection) -> Unit
+
+pub fn sha1(Bytes) -> Bytes
+
+pub fn sha1_hex(Bytes) -> String
+
+pub fn sha256(Bytes) -> Bytes
+
+pub fn sha256_hex(Bytes) -> String
+
+pub fn split_path_segments(String) -> Array[String]
+
+pub fn status_reason(Int32) -> String
+
+pub fn strip_app_prefix(String, String) -> String
+
+pub fn to_api_fail(Error) -> ApiFail
+
+pub fn totp_generate(String, Int64, step? : Int64, digits? : Int32) -> String?
+
+pub fn totp_verify(String, String, Int64, step? : Int64, digits? : Int32, window? : Int32) -> Bool
+
+pub fn unix_ms_to_datetime(Int64) -> UtcDateTime
+
+pub fn unix_sec_to_datetime(Int64) -> UtcDateTime
+
+pub fn url_decode(String, plus_as_space? : Bool) -> String
+
+pub fn url_encode(String) -> String
+
+pub fn utc_weekday(Int64) -> Int32
+
+pub fn utc_weekday_from_ymd(Int32, Int32, Int32) -> Int32
+
+pub fn validate_upload(String, String, Bytes, allowed_exts? : Array[String], max_bytes? : Int32) -> Result[ValidatedUpload, ApiFail]
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ApiFail {
+  BadRequest(String, String)
+  Unauthorized(String)
+  Forbidden(String)
+  NotFound(String)
+  Conflict(String, String)
+  PayloadTooLarge(String)
+  Internal(String)
+}
+
+// Types and methods
+type AuthStore
+pub async fn AuthStore::authenticate(Self, Map[@http.CaseInsensitiveString, String]) -> UserContext raise ApiFail
+pub fn AuthStore::clear_cache(Self) -> Unit
+pub fn AuthStore::invalidate(Self, String) -> Unit
+pub fn AuthStore::is_admin_user(Self, Int32, Array[String]) -> Bool
+pub fn AuthStore::new(dootask_server? : String, admin_user_ids? : Array[Int32], dev_bypass_auth? : Bool, cache_ttl_ms? : Int64) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CreatedTask {
+  id : Int32
+  name : String
+  project_id : Int32
+  raw : @json.Json
+}
+pub fn CreatedTask::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DepartmentInfo {
+  id : Int32
+  name : String
+  parent_id : Int32
+  owner_userid : Int32
+  level : Int32
+  member_count : Int32
+  total_count : Int32
+}
+pub fn DepartmentInfo::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MultipartPart {
+  name : String
+  filename : String?
+  content_type : String
+  data : Bytes
+}
+
+type ServiceTokenManager
+pub async fn ServiceTokenManager::get_client(Self, force_refresh? : Bool) -> @server.DooTaskClient raise ApiFail
+pub async fn ServiceTokenManager::get_token(Self, force_refresh? : Bool) -> String raise ApiFail
+pub fn ServiceTokenManager::invalidate(Self) -> Unit
+pub fn ServiceTokenManager::new(dootask_server? : String, appid? : String, secret? : String, ttl_ms? : Int64) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ShortLinkEntry {
+  filename : String
+  mime : String
+  payload : ShortLinkPayload
+  inline : Bool
+  expires_at : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ShortLinkPayload {
+  Memory(Bytes)
+  FilePath(String)
+}
+
+type ShortLinkStore
+pub async fn ShortLinkStore::create_base64(Self, String, String, mime? : String, inline? : Bool, ttl_ms? : Int64) -> String raise ApiFail
+pub async fn ShortLinkStore::create_bytes(Self, String, Bytes, mime? : String, inline? : Bool, ttl_ms? : Int64) -> String raise ApiFail
+pub async fn ShortLinkStore::create_file(Self, String, String, mime? : String, inline? : Bool, ttl_ms? : Int64) -> String raise ApiFail
+pub fn ShortLinkStore::delete(Self, String) -> Unit
+pub fn ShortLinkStore::get(Self, String, consume? : Bool) -> ShortLinkEntry?
+pub fn ShortLinkStore::len(Self) -> Int32
+pub fn ShortLinkStore::new(ttl_ms? : Int64, max_memory_bytes? : Int32) -> Self
+pub async fn ShortLinkStore::serve(Self, String, @http.ServerConnection, consume? : Bool, is_head? : Bool) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserContext {
+  userid : Int32
+  nickname : String
+  email : String
+  userimg : String
+  identity : Array[String]
+  is_admin : Bool
+  token : String
+}
+pub fn UserContext::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserSearchItem {
+  userid : Int32
+  nickname : String
+  email : String
+  userimg : String
+  profession : String
+  department : Array[Int32]
+  department_name : String
+  bot : Bool
+}
+pub fn UserSearchItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UtcDateTime {
+  year : Int32
+  month : Int32
+  day : Int32
+  hour : Int32
+  minute : Int32
+  second : Int32
+  millisecond : Int32
+  weekday : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ValidatedUpload {
+  filename : String
+  ext : String
+  content_type : String
+  size : Int32
+}
+
+// Type aliases
+
+// Traits

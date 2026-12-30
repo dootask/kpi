@@ -1,0 +1,117 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+
+fields:
+  - name: INSURANCE_ADMIN_USER_IDS
+    label:
+      en: Insurance Administrators
+      zh: 保险理赔管理员
+    placeholder:
+      en: Select administrators with configuration, template, and governance access
+      zh: 选择具备系统配置、材料模板与治理权限的管理员
+    description:
+      en: Leave empty to grant workspace administrators configuration permissions. Note that configuration admins do not automatically receive injury or beneficiary privacy access.
+      zh: 留空时默认工作台管理员具备配置权限；注意管理员配置权限不默认拥有伤情与受益信息阅读权
+    type: user_select
+  - name: INSURANCE_HANDLER_USER_IDS
+    label:
+      en: Claim Handlers & Document Coordinators
+      zh: 理赔经办与材料提交人
+    placeholder:
+      en: Select staff who manage policies, report incidents, prepare documents, and log estimates
+      zh: 选择负责保单建档、事故报案、补件材料与估赔测算的经办与材料人员
+    description:
+      en: Leave empty to allow authorized workspace members to collaborate during pilot setup.
+      zh: 留空时允许工作台成员协作录入；配置后按角色严格隔离操作权限
+    type: user_select
+  - name: INSURANCE_REVIEWER_USER_IDS
+    label:
+      en: Independent Claim Reviewers
+      zh: 独立理赔复核人
+    placeholder:
+      en: Select independent reviewers for policy verification, document checks, settlement confirmation, and reopens
+      zh: 选择负责保单核对、材料核验、双人核赔确认、异议与复开审批的独立复核人
+    description:
+      en: Independent reviewers cannot self-confirm settlements or policies they drafted themselves.
+      zh: 独立复核人不可对本人起草的保单或核赔单进行自提自审
+    type: user_select
+  - name: INSURANCE_FINANCE_USER_IDS
+    label:
+      en: Finance Receipt Verifiers
+      zh: 财务到账核验人
+    placeholder:
+      en: Select finance verifiers responsible for payout receipt verification and reversal approval
+      zh: 选择负责分批赔款到账核验与退回冲回审批的财务核验人
+    description:
+      en: Finance verifiers confirm actual received payouts against confirmed settlement receivables without altering policy limits.
+      zh: 财务核验人负责核验实际到账并结清应收余额，不重复占用保单限额
+    type: user_select
+  - name: INSURANCE_PRIVACY_USER_IDS
+    label:
+      en: Injury & Beneficiary Privacy Authorized Users
+      zh: 伤情与受益信息授权人员
+    placeholder:
+      en: Explicitly select users authorized to view injury details, medical summaries, and beneficiary information
+      zh: 显式选择有权查看事故伤情摘要、医疗证据与保单受益信息的授权人员
+    description:
+      en: Strictly isolated from system administrator roles; unauthorized users cannot view or export protected fields or attachments.
+      zh: 与系统管理员角色严格隔离；未授权人员在列表、详情、导出、附件与助手查询中均不可见且不泄漏敏感数量
+    type: user_select
+  - name: INSURANCE_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Create demo data (Lanchuan Equipment Mfg., BX-2027-C01, SG-2027-004 Warehouse Water Damage)
+          zh: 创建演示数据（澜川设备制造、BX-2027-C01、SG-2027-004 仓库水损）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Insurance Claims
+      zh: 保险理赔
+    url: "apps/insurance/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: insurance
+    name:
+      en: Insurance Claims
+      zh: 保险理赔
+    endpoint: apps/insurance/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100
+
+openapi:
+  file: ./openapi.yaml
+  service: insurance
+  port: 3000
+
+knowledge_base: ./ai-kb

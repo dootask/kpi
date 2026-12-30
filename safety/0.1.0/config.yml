@@ -1,0 +1,101 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: SAFETY_ADMIN_USER_IDS
+    label:
+      en: Safety Managers & Administrators
+      zh: 安全负责人与管理员
+    placeholder:
+      en: Select members authorized for severity downgrade approval, incident closure review, and workhour configuration
+      zh: 选择具备分级降级审批、异人关闭复核、工时分母维护与监管报送包权限的安全负责人
+    description:
+      en: Leave empty to grant full safety management permissions to system administrators. Takes effect after app restart.
+      zh: 留空时默认系统管理员具备全部安全管理权限；修改后需重启应用生效
+    type: user_select
+  - name: SAFETY_MEDICAL_HR_USER_IDS
+    label:
+      en: Authorized Medical & HR Roles
+      zh: 医疗与人事隐私授权人员
+    placeholder:
+      en: Select medical or HR staff permitted to view and maintain restricted injured person identities
+      zh: 选择有权查看和维护伤者姓名、联系方式及医疗记录的授权人员
+    description:
+      en: Injured person identities are isolated from regular incident views. Standard roles only see anonymized counts and injury levels.
+      zh: 伤者隐私信息与普通事件分表隔离；未在此列表且未获单案授权的普通角色仅见脱敏摘要
+    type: user_select
+  - name: SAFETY_INVESTIGATOR_USER_IDS
+    label:
+      en: Investigation Team Leads
+      zh: 事故调查组负责人
+    placeholder:
+      en: Select staff who can lead 5-Why and barrier investigations and verify corrective actions
+      zh: 选择负责时间线重建、5-Why 与屏障根因分析及整改验证的调查组成员
+    description:
+      en: Investigators can record root causes, assign corrective actions, and log verification conclusions.
+      zh: 调查组成员可开展根因分析、派发四级整改措施并登记整改验证结论
+    type: user_select
+  - name: SAFETY_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Create demo projects, seed incident SI-TH-260503-004, restricted injury sample, corrective actions, and metrics
+          zh: 创建演示项目、B2脚手架未遂事件 SI-TH-260503-004、紧急隔离样本、四级整改及工时统计样例
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Safety Incident
+      zh: 安全事件
+    url: "apps/safety/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: safety
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: safety
+    name:
+      en: Safety Incident
+      zh: 安全事件
+    endpoint: apps/safety/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 89

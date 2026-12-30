@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>入离职与转正中心 · Onboarding</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      html.light {
+        background-color: #f2f3f5;
+      }
+      html.dark {
+        background-color: #0f0f11;
+      }
+      body {
+        background: transparent;
+      }
+      .ob-boot-skeleton {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 14px 24px 20px;
+        gap: 16px;
+        box-sizing: border-box;
+      }
+      .ob-boot-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 32px;
+      }
+      .ob-boot-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ob-boot-bar,
+      .ob-boot-card {
+        border-radius: 12px;
+        background: rgba(8, 20, 56, 0.06);
+        animation: ob-boot-pulse 1.4s ease-in-out infinite;
+      }
+      html.dark .ob-boot-bar,
+      html.dark .ob-boot-card {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .ob-boot-kpi {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .ob-boot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+        flex: 1;
+        min-height: 0;
+      }
+      .ob-boot-card {
+        border-radius: 16px;
+        background: #ffffff;
+        min-height: 84px;
+      }
+      html.dark .ob-boot-card {
+        background: #1c1c1e;
+      }
+      @media (max-width: 767px) {
+        .ob-boot-skeleton {
+          padding: 12px 16px 16px;
+        }
+        .ob-boot-kpi {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @keyframes ob-boot-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="ob-boot-skeleton" aria-hidden="true">
+        <div class="ob-boot-top">
+          <div class="ob-boot-left">
+            <div class="ob-boot-bar" style="width: 28px; height: 28px; border-radius: 8px"></div>
+            <div class="ob-boot-bar" style="width: 124px; height: 18px; border-radius: 6px"></div>
+            <div class="ob-boot-bar" style="width: 220px; height: 28px; border-radius: 10px"></div>
+          </div>
+          <div class="ob-boot-bar" style="width: 96px; height: 30px; border-radius: 999px"></div>
+        </div>
+        <div class="ob-boot-kpi">
+          <div class="ob-boot-card"></div>
+          <div class="ob-boot-card"></div>
+          <div class="ob-boot-card"></div>
+          <div class="ob-boot-card"></div>
+        </div>
+        <div class="ob-boot-grid">
+          <div class="ob-boot-card" style="min-height: 200px"></div>
+          <div class="ob-boot-card" style="min-height: 200px"></div>
+          <div class="ob-boot-card" style="min-height: 200px"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

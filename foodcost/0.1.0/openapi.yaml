@@ -1,0 +1,846 @@
+openapi: 3.1.0
+info:
+  title: Food Cost & Usage Variance API
+  version: 0.1.0
+  description: >
+    Managerial restaurant food cost workbench covering ingredient masters,
+    ingredient-specific unit/density conversions, versioned net-yield rates,
+    bounded cycle-checked recursive recipe & subrecipe expansion, period
+    weighted-average pricing, What-If simulations, POS sales mapping &
+    deduplicated imports, actual/theory/known/unexplained conservation
+    variances, atomic period closing snapshots, post-close adjustments, and
+    append-only audit logs. Explicit filter queries only; does not implement
+    or register workspace global search protocol.
+servers:
+  - url: /apps/foodcost/api
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        error: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        "200":
+          description: Service status and version
+  /me:
+    get:
+      operationId: getMe
+      summary: Get current authenticated user context and role capabilities
+      responses:
+        "200":
+          description: User profile, role flags, and capabilities
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get food cost dashboard metrics (separated by store and currency)
+      responses:
+        "200":
+          description: Store-level food cost rates, actual consumption rates, and variance alerts
+  /foodcost-metrics:
+    get:
+      operationId: getFoodCostMetrics
+      summary: Get managerial food cost rates and actual usage variance metrics separated per store and currency (R)
+      parameters:
+        - name: site_id
+          in: query
+          schema: { type: string }
+        - name: period_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Separate per-store theory food cost rate and actual consumption rate metrics
+  /sites:
+    get:
+      operationId: listFoodSites
+      summary: List active restaurant stores/sites (R)
+      responses:
+        "200":
+          description: Active store list with timezone and currency
+  /ingredients:
+    get:
+      operationId: listFoodIngredients
+      summary: List ingredients with base units, net yield versions, custom conversions, and period weighted-average prices (R)
+      parameters:
+        - name: period_id
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 100 }
+      responses:
+        "200":
+          description: Ingredient list with missing-price flags and active yields
+    post:
+      operationId: createFoodIngredient
+      summary: Create an ingredient with base unit and initial net yield (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, base_unit]
+              properties:
+                code: { type: string, example: "ING-001" }
+                name: { type: string, example: "去骨鸡腿肉" }
+                base_unit: { type: string, enum: [g, ml, pcs] }
+                purchase_unit: { type: string, example: "kg" }
+                cost_category: { type: string, enum: [food, packaging, other_variable], default: food }
+                yield_pct: { type: number, minimum: 0.01, maximum: 100 }
+                brand_spec: { type: string }
+      responses:
+        "201":
+          description: Ingredient created
+        "409":
+          description: Duplicate code or idempotency payload conflict
+  /ingredients/{id}/conversions:
+    post:
+      operationId: configureFoodUnitConversion
+      summary: Configure an ingredient-specific unit or density conversion with non-overlapping validity dates (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_unit, to_unit, numerator, denominator]
+              properties:
+                from_unit: { type: string, example: "l" }
+                to_unit: { type: string, example: "g" }
+                numerator: { type: integer, minimum: 1 }
+                denominator: { type: integer, minimum: 1 }
+                valid_from: { type: string, format: date }
+                valid_to: { type: string, format: date }
+                note: { type: string }
+      responses:
+        "201":
+          description: Conversion configured
+        "409":
+          description: Overlapping validity window
+  /ingredients/{id}/yields:
+    post:
+      operationId: recordIngredientYield
+      summary: Record a measured net-yield version (0 < y <= 100%) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                net_yield_scaled: { type: integer, minimum: 1, maximum: 10000 }
+                yield_pct: { type: number, exclusiveMinimum: 0, maximum: 100 }
+                effective_on: { type: string, format: date }
+                test_source: { type: string }
+                season_tag: { type: string }
+      responses:
+        "201":
+          description: Yield version recorded
+        "400":
+          description: Invalid yield rate (<= 0 or > 100%)
+  /menu-prices:
+    put:
+      operationId: configureMenuPrice
+      summary: Configure reference menu price for a dish at a store and tax basis (H)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dish_code, site_id, price_minor]
+              properties:
+                dish_code: { type: string }
+                site_id: { type: string }
+                price_minor: { type: integer, minimum: 0 }
+                tax_basis: { type: string, enum: [tax_included, tax_excluded] }
+                effective_on: { type: string, format: date }
+      responses:
+        "200":
+          description: Menu price saved
+  /recipes:
+    get:
+      operationId: listFoodRecipes
+      summary: List recipes and subrecipes by store, status, and period with expanded cost cards (R)
+      parameters:
+        - name: site_id
+          in: query
+          schema: { type: string }
+        - name: period_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, reviewing, approved, active, superseded] }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Recipe versions with expanded standard cost cards
+    post:
+      operationId: createFoodRecipeDraft
+      summary: Create a recipe or subrecipe draft with output quantity and ingredient/subrecipe lines (D)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dish_code, dish_name]
+              properties:
+                dish_code: { type: string }
+                dish_name: { type: string }
+                site_id: { type: string }
+                channel: { type: string, enum: [dine_in, delivery, both, subrecipe] }
+                is_subrecipe: { type: boolean }
+                output_quantity: { type: number, exclusiveMinimum: 0 }
+                output_unit: { type: string }
+                effective_from: { type: string, format: date }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      ingredient_id: { type: string }
+                      subrecipe_version_id: { type: string }
+                      net_quantity: { type: number, exclusiveMinimum: 0 }
+                      input_unit: { type: string }
+                      cost_category: { type: string, enum: [food, packaging, other_variable] }
+      responses:
+        "201":
+          description: Recipe draft created
+  /recipes/{id}/versions:
+    post:
+      operationId: createFoodRecipeVersion
+      summary: Create a new draft version derived from an existing recipe version (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                effective_from: { type: string, format: date }
+                lines: { type: array, items: { type: object } }
+      responses:
+        "201":
+          description: New recipe version draft created
+  /recipe-versions/{id}/validate:
+    post:
+      operationId: validateFoodRecipe
+      summary: Validate recipe for cycles, unit conversions, yield bounds, and expanded cost breakdown (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period_id: { type: string }
+                effective_date: { type: string, format: date }
+      responses:
+        "200":
+          description: Validation result and expanded cost card
+        "400":
+          description: Cycle detected or missing unit conversion
+  /recipe-versions/{id}/submit:
+    post:
+      operationId: submitFoodRecipe
+      summary: Submit recipe draft for independent cost review (draft -> reviewing) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+      responses:
+        "200":
+          description: Recipe moved to reviewing
+        "409":
+          description: Version or state conflict
+  /recipe-versions/{id}/review:
+    post:
+      operationId: reviewFoodRecipe
+      summary: Independent cost review of submitted recipe (approve -> approved, return -> draft) (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, return] }
+                comment: { type: string }
+                expected_version: { type: integer }
+      responses:
+        "200":
+          description: Review recorded
+        "403":
+          description: Reviewer cannot self-approve own submission
+  /recipe-versions/{id}/activate:
+    post:
+      operationId: activateFoodRecipe
+      summary: Activate an approved recipe version with non-overlapping effective date window (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                effective_from: { type: string, format: date }
+                effective_to: { type: string, format: date }
+                expected_version: { type: integer }
+      responses:
+        "200":
+          description: Recipe activated and prior open-ended active version capped/superseded
+        "409":
+          description: Effective window overlap
+  /cost-simulations:
+    post:
+      operationId: simulateFoodCost
+      summary: Run read-only What-If simulation on menu prices, ingredient prices, yields, and substitutions (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipe_version_id]
+              properties:
+                recipe_version_id: { type: string }
+                period_id: { type: string }
+                menu_price_minor: { type: integer, minimum: 0 }
+                price_overrides: { type: array, items: { type: object } }
+                yield_overrides: { type: array, items: { type: object } }
+                substitutions: { type: array, items: { type: object } }
+      responses:
+        "200":
+          description: Baseline vs simulated standard cost comparison without mutating ledger
+  /cost-periods:
+    get:
+      operationId: listFoodCostPeriods
+      summary: List cost periods by store (R)
+      parameters:
+        - name: site_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cost periods list
+    post:
+      operationId: openFoodCostPeriod
+      summary: Open a new store cost period with currency and tax/freight basis (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [site_id, start_on, end_on]
+              properties:
+                site_id: { type: string }
+                name: { type: string }
+                start_on: { type: string, format: date }
+                end_on: { type: string, format: date }
+                currency: { type: string, default: CNY }
+                cost_basis: { type: string, enum: [tax_included, tax_excluded], default: tax_included }
+                freight_included: { type: boolean, default: true }
+      responses:
+        "201":
+          description: Cost period opened
+  /cost-periods/{id}/receipts:
+    post:
+      operationId: importFoodCostReceipts
+      summary: Import pre-validated receipt cost copies with source_key deduplication (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ingredient_id: { type: string }
+                quantity: { type: number, exclusiveMinimum: 0 }
+                unit: { type: string }
+                cost_minor: { type: integer, minimum: 0 }
+                source_key: { type: string }
+      responses:
+        "201":
+          description: Receipt costs imported
+  /cost-periods/{id}/flows:
+    post:
+      operationId: recordFoodQuantityFlow
+      summary: Record transfer_in, transfer_out, or purchase_return quantity flow (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ingredient_id, kind, quantity]
+              properties:
+                ingredient_id: { type: string }
+                kind: { type: string, enum: [transfer_in, transfer_out, purchase_return] }
+                quantity: { type: number, exclusiveMinimum: 0 }
+                unit: { type: string }
+                cost_minor: { type: integer }
+                source_key: { type: string }
+      responses:
+        "201":
+          description: Quantity flow recorded
+  /cost-periods/{id}/stock-counts:
+    post:
+      operationId: recordFoodStockCount
+      summary: Record opening or closing stock snapshot in a convertible unit (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ingredient_id, kind, quantity]
+              properties:
+                ingredient_id: { type: string }
+                kind: { type: string, enum: [opening, closing] }
+                quantity: { type: number, minimum: 0 }
+                unit: { type: string }
+                cost_minor: { type: integer }
+      responses:
+        "200":
+          description: Stock count snapshot saved
+  /cost-periods/{id}/known-uses:
+    get:
+      operationId: listKnownFoodUses
+      summary: List recorded known uses (waste, staff meal, tasting) for a period (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Known uses log
+    post:
+      operationId: recordKnownFoodUse
+      summary: Record known usage attribution (waste, staff_meal, tasting, promo_sample) with reason and evidence (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ingredient_id, kind, quantity, reason]
+              properties:
+                ingredient_id: { type: string }
+                kind: { type: string, enum: [waste, staff_meal, tasting, promo_sample] }
+                quantity: { type: number, exclusiveMinimum: 0 }
+                unit: { type: string }
+                reason: { type: string }
+                evidence_id: { type: string }
+      responses:
+        "201":
+          description: Known use recorded
+  /cost-periods/{id}/calculate:
+    post:
+      operationId: previewFoodCostVariance
+      summary: Calculate period actual, theory, known, and unexplained usage variances in quantity and minor currency units (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                persist: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Conservation variance breakdown and closing readiness summary
+  /cost-periods/{id}/submit-review:
+    post:
+      operationId: submitFoodCostPeriod
+      summary: Cost accountant confirms data completeness and submits period to reviewing (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer }
+      responses:
+        "200":
+          description: Period moved to reviewing
+  /cost-periods/{id}/close:
+    post:
+      operationId: closeFoodCostPeriod
+      summary: Independent verification and atomic snapshot freeze of a reviewing period (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision: { type: string, enum: [close, return], default: close }
+                expected_version: { type: integer }
+                disclose_exceptions: { type: boolean, default: false }
+                exception_note: { type: string }
+      responses:
+        "200":
+          description: Period closed and immutable snapshots frozen
+        "400":
+          description: Precondition failed (e.g. blocked sales rows or missing closing count)
+        "409":
+          description: Concurrent close conflict or already closed
+  /cost-periods/{id}/adjustments:
+    post:
+      operationId: adjustClosedFoodPeriod
+      summary: Record a post-close adjustment linked to an open current period without mutating original snapshots (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_period_id, reason]
+              properties:
+                current_period_id: { type: string }
+                ingredient_id: { type: string }
+                delta_quantity: { type: number }
+                delta_cost_minor: { type: integer }
+                reason: { type: string }
+                delta_manifest: { type: object }
+      responses:
+        "201":
+          description: Adjustment created while original closed snapshots remain intact
+  /cost-periods/{id}/snapshots:
+    get:
+      operationId: getFoodPeriodSnapshots
+      summary: List frozen cost snapshots and linked post-close adjustments for a period (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Frozen snapshots and adjustments
+  /usage-variances/{id}/review:
+    post:
+      operationId: reviewFoodVariance
+      summary: Record investigation reason and evidence for an unexplained variance without auto-posting waste (H)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+                evidence_id: { type: string }
+      responses:
+        "200":
+          description: Variance investigation recorded
+  /sales:
+    get:
+      operationId: listFoodSales
+      summary: List imported POS sales rows with mapping and order_kind status (R)
+      parameters:
+        - name: site_id
+          in: query
+          schema: { type: string }
+        - name: period_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [imported, mapped, validated, included, blocked] }
+      responses:
+        "200":
+          description: Sales rows
+    post:
+      operationId: importFoodSales
+      summary: Commit POS sales rows with source_key deduplication and active recipe version freezing (H)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                site_id: { type: string }
+                period_id: { type: string }
+                csv_text: { type: string }
+                rows: { type: array, items: { type: object } }
+      responses:
+        "201":
+          description: Sales rows committed
+  /sales/preview:
+    post:
+      operationId: previewFoodSalesImport
+      summary: Preview POS sales import mapping, post-prep refund/cancel semantics, and duplicate detection (D)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                site_id: { type: string }
+                csv_text: { type: string }
+                rows: { type: array, items: { type: object } }
+      responses:
+        "200":
+          description: Row-by-row preview result
+  /dish-mappings:
+    get:
+      operationId: listDishMappings
+      summary: List configured POS source code to dish code mappings (R)
+      responses:
+        "200":
+          description: Dish mappings
+    put:
+      operationId: configureDishMapping
+      summary: Configure POS dish code mapping and automatically unblock matching blocked sales rows (H)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_code, dish_code]
+              properties:
+                site_id: { type: string }
+                source_code: { type: string }
+                source_name: { type: string }
+                dish_code: { type: string }
+                multiplier: { type: number, default: 1 }
+                valid_from: { type: string, format: date }
+                valid_to: { type: string, format: date }
+      responses:
+        "200":
+          description: Mapping configured
+  /imports/preview:
+    post:
+      operationId: previewImport
+      summary: Preview CSV import batch (C5 common)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: Import preview
+  /exports:
+    post:
+      operationId: createExport
+      summary: Export formula-guarded UTF-8 BOM CSV for cost cards or variance reports (H)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [variance_report, cost_cards] }
+                period_id: { type: string }
+      responses:
+        "201":
+          description: Export ready
+  /audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Query append-only audit trail (R)
+      parameters:
+        - name: entity_type
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: Audit events
+  /settings:
+    get:
+      operationId: getSettings
+      summary: Get module default settings (R)
+      responses:
+        "200":
+          description: Settings object
+    put:
+      operationId: updateSettings
+      summary: Update module default settings (admin H)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: Updated settings
+  /templates:
+    get:
+      operationId: listTemplates
+      summary: List versioned CSV import templates and sample files (R)
+      responses:
+        "200":
+          description: Template catalog
+  /drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: Delete an unreferenced draft from the allowed whitelist (recipe_version) (H)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [recipe_version] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Draft deleted
+        "409":
+          description: Not a draft or referenced by another recipe

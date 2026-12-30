@@ -1,0 +1,21 @@
+name:
+  en: Roadmap
+  zh: 需求反馈
+description:
+  en: Collect product feedback with voting, review workflows, public roadmap kanban, and versioned changelogs.
+  zh: 收集客户与成员的产品建议、一键投票评审、公示路线图看板并同步版本更新日志。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/roadmap
+tags:
+  - 需求反馈
+  - 路线图
+  - 更新日志
+  - 投票
+  - 客户声音
+  - roadmap
+  - feedback
+  - changelog
+categories:
+  - customer
+  - project

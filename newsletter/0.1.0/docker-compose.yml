@@ -1,0 +1,22 @@
+services:
+  newsletter:
+    image: "dootask/newsletter:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - NEWSLETTER_ADMIN_USER_IDS=${NEWSLETTER_ADMIN_USER_IDS}
+      - NEWSLETTER_TIMEZONE=${NEWSLETTER_TIMEZONE:-Asia/Shanghai}
+      - NEWSLETTER_PUBLIC_BASE_URL=${NEWSLETTER_PUBLIC_BASE_URL:-}
+      - NEWSLETTER_SKIP_SEED=${NEWSLETTER_SKIP_SEED:-false}
+      - NEWSLETTER_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-newsletter}
+    volumes:
+      - newsletter-data:/app/data
+
+volumes:
+  newsletter-data:

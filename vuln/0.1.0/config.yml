@@ -1,0 +1,122 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and app token support"
+    zh: "需要工作台宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+fields:
+  - name: VULN_ORG_NAME
+    label:
+      en: Organization Name
+      zh: 组织名称
+    description:
+      en: Shown on vulnerability metrics exports and governance reports.
+      zh: 显示在漏洞趋势统计与脱敏治理报表中
+    type: text
+    default: "云帆电商"
+  - name: VULN_TIMEZONE
+    label:
+      en: Default Timezone
+      zh: 默认业务时区
+    description:
+      en: Used for SLA deadline calculation, aging buckets, and CSV export timestamps.
+      zh: 用于 SLA 到期日计算、账龄分桶与 CSV 导出统计口径
+    type: select
+    options:
+      - label:
+          en: Asia/Shanghai (UTC+8)
+          zh: 亚洲/上海 (UTC+8)
+        value: "Asia/Shanghai"
+      - label:
+          en: UTC
+          zh: UTC 协调世界时
+        value: "UTC"
+      - label:
+          en: Asia/Singapore (UTC+8)
+          zh: 亚洲/新加坡 (UTC+8)
+        value: "Asia/Singapore"
+      - label:
+          en: Asia/Tokyo (UTC+9)
+          zh: 亚洲/东京 (UTC+9)
+        value: "Asia/Tokyo"
+    default: "Asia/Shanghai"
+  - name: VULN_MAX_UPLOAD_MB
+    label:
+      en: Max Evidence/Scan Upload (MB)
+      zh: 单文件上传上限 (MB)
+    description:
+      en: Maximum size per uploaded scan report or verification evidence attachment (default 20 MB).
+      zh: 单份扫描文件或复测证据附件允许上传的最大体积（默认 20 MB）
+    type: select
+    options:
+      - label:
+          en: 10 MB
+          zh: 10 MB
+        value: "10"
+      - label:
+          en: 20 MB (Recommended)
+          zh: 20 MB（推荐）
+        value: "20"
+    default: "20"
+  - name: VULN_ADMIN_USER_IDS
+    label:
+      en: Security Administrators
+      zh: 安全管理员
+    placeholder:
+      en: Select members who can manage systems, SLA policies, exception approvals, and scope bindings
+      zh: 选择可管理系统范围、SLA 策略、豁免审批与角色授权的成员
+    description:
+      en: Leave empty to grant security admin capabilities to system administrators.
+      zh: 留空时默认系统管理员具备安全管理员权限
+    type: user_select
+  - name: VULN_SKIP_SEED
+    label:
+      en: Sample Vulnerability Data
+      zh: 预置示范漏洞演示数据
+    description:
+      en: Only takes effect on first startup when no systems exist. Contains purely defensive synthetic data.
+      zh: 仅在首次启动且尚无系统台账时生效，所有数据均为纯防御性合成演示数据
+    type: select
+    options:
+      - label:
+          en: Create sample systems, scan runs, deduplicated instances, plans, and retest records
+          zh: 创建示范系统、多源扫描、归并漏洞实例、修复计划与复测记录
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 空白初始化（不创建演示数据）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Vulnerability Management
+      zh: 漏洞管理
+    url: "apps/vuln/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: vuln
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: vuln
+    name:
+      en: Vulnerability Management
+      zh: 漏洞管理
+    endpoint: apps/vuln/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 94

@@ -1,0 +1,126 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: PROOF_ADMIN_USER_IDS
+    label:
+      en: Proofing Administrators
+      zh: 审稿管理员
+    placeholder:
+      en: Select members who can manage all projects, templates, quotas, and archive batches
+      zh: 选择可管理全部项目、轮次模板、存储配额与批量归档的成员
+    description:
+      en: Leave empty to let system administrators manage proofing settings. Restart the app after changing.
+      zh: 留空时默认系统管理员为审稿管理员；修改后需重启应用生效
+    type: user_select
+  - name: PROOF_MAX_FILE_MB
+    label:
+      en: Max Image/PDF Size (MB)
+      zh: 单件图片/PDF 上限 (MB)
+    description:
+      en: Maximum size per uploaded image or PDF file.
+      zh: 单个图片或 PDF 素材允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: 50 MB
+          zh: 50 MB
+        value: "50"
+      - label:
+          en: 200 MB (Recommended)
+          zh: 200 MB（推荐）
+        value: "200"
+      - label:
+          en: 500 MB
+          zh: 500 MB
+        value: "500"
+    default: "200"
+  - name: PROOF_VIDEO_MAX_MB
+    label:
+      en: Max Video Size (MB)
+      zh: 单件视频上限 (MB)
+    description:
+      en: Maximum size per uploaded browser-native MP4/WebM video file.
+      zh: 单个浏览器原生可播 MP4/WebM 视频允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: 200 MB
+          zh: 200 MB
+        value: "200"
+      - label:
+          en: 500 MB (Recommended)
+          zh: 500 MB（推荐）
+        value: "500"
+      - label:
+          en: 1024 MB
+          zh: 1024 MB
+        value: "1024"
+    default: "500"
+  - name: PROOF_WORKSPACE_QUOTA_MB
+    label:
+      en: Workspace Storage Quota (MB)
+      zh: 工作区存储配额 (MB)
+    description:
+      en: Total storage quota across all proofing media assets. New uploads pause at 100% while read and export stay available.
+      zh: 审稿素材总存储上限；达到 80% 时预警，满额后暂停新上传但保持查阅与导出
+    type: number
+    default: 2048
+  - name: PROOF_SKIP_SEED
+    label:
+      en: Sample Proofing Workspace
+      zh: 预置示范审稿项目与素材
+    description:
+      en: Only takes effect on first startup when no projects exist.
+      zh: 仅在首次启动且尚无项目数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample campaign project with versioned images, rotated PDF, review rounds, and annotations
+          zh: 创建示范品牌审稿项目、双版本海报、旋转 PDF、内外审轮次与批注示例
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Creative Proofing
+      zh: 协同审稿
+    url: "apps/proof/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: proof
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: proof
+    name:
+      en: Creative Proofing
+      zh: 协同审稿
+    endpoint: apps/proof/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 86

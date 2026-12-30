@@ -1,0 +1,89 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: EXPENSES_ADMIN_USER_IDS
+    label:
+      en: Finance & Expense Administrators
+      zh: 财务/管理员
+    placeholder:
+      en: Select users who can view all claims, manage budgets, expense policies, and payouts
+      zh: 选择可查看全部报销台账、管理预算池、费用标准与财务打款的成员
+    description:
+      en: Leave empty to let system administrators act as expense admins. Changes take effect after app restart.
+      zh: 留空时默认系统管理员具备财务与管理员权限；修改后需重启应用生效
+    type: user_select
+  - name: EXPENSES_FINANCE_USER_IDS
+    label:
+      en: Finance Payout Officers
+      zh: 财务打款员
+    placeholder:
+      en: Select finance staff who can create payout batches, disburse loans, and export ledgers
+      zh: 选择负责财务批次打款核销、借款放款及导出的财务人员
+    description:
+      en: Finance payout officers can view approved claims, execute batch payouts, disburse advance loans, and export tax & bank sheets.
+      zh: 财务打款员可查看全员报销与借款单、执行批次打款核销与借款放款，并导出进项税及银行代发清册
+    type: user_select
+  - name: EXPENSES_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the ledger is empty.
+      zh: 仅在首次启动且台账为空时生效
+    type: select
+    options:
+      - label:
+          en: Create sample budgets, policies, advance loan, and 5 expense claims
+          zh: 创建 3 个预算池、4 条费用标准、1 笔预支借款与 5 张示例报销单
+        value: "false"
+      - label:
+          en: Start with empty ledger
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Expenses
+      zh: 费用报销
+    url: "apps/expenses/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: expenses
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: expenses
+    name:
+      en: Expenses
+      zh: 费用报销
+    endpoint: apps/expenses/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 70

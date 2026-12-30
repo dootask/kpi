@@ -1,0 +1,23 @@
+name:
+  en: Safety Incident
+  zh: 安全事件
+description:
+  en: Field safety incident management workspace covering rapid mobile reporting for near-miss, injury, environmental, and property events, emergency isolation dispatch, restricted medical/HR person privacy isolation, 5-Why and barrier root-cause investigation, hierarchy-of-controls corrective actions with auto-reopen verification, independent close review, regulatory packet preparation, and workhour-denominated TRIR analytics.
+  zh: 面向项目安全经理、现场施工员、调查组与医疗人事授权角色的安全事件管理工作台，覆盖未遂/伤害/环境/财产事件快速上报、紧急分级自动隔离、伤者隐私分表与授权脱敏、5-Why 与屏障根因调查、四级整改验证与失败自动重开、异人复核关闭、监管报送包准备及基于工时分母的 TRIR 安全指标分析。
+author: kuaifan
+website: https://github.com/
+github: https://github.com/dootask/plugins/tree/main/safety
+tags:
+  - 安全事件
+  - 未遂上报
+  - 隐患整改
+  - 根因调查
+  - 监管报送
+  - TRIR
+  - safety
+  - hse
+  - incident
+  - near-miss
+categories:
+  - project
+  - productivity

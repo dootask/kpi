@@ -1,0 +1,21 @@
+name:
+  en: E-Sign
+  zh: 电子签约
+description:
+  en: "End-to-end electronic signature workbench for PDF contracts, offers, and authorization letters: visual drag-and-drop field designer, sequential/parallel/CC workflows, CSV batch envelopes, custodian-authorized seals, SHA-256 tamper-evident audit certificates with Ed25519 detached signatures, and standalone verification."
+  zh: "面向合同、Offer、授权书等任意 PDF 的全流程电子签约工作台：可视化拖拽制模与发前校验、串签/并签/抄送与 CSV 批量信封、印章保管人按摘要授权、成品 PDF 叠印合成、SHA-256 哈希链审计证书与 Ed25519 分离签名验真。"
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/esign
+tags:
+  - 电子签约
+  - 电子签名
+  - 合同签署
+  - PDF
+  - 审计证书
+  - 防篡改验真
+  - esign
+  - e-signature
+categories:
+  - document
+  - collaboration

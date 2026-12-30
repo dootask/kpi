@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: 合同台账与回款续签 Contracts
+  version: "0.2.2"
+  description: >-
+    DooTask「合同台账与回款续签（contracts）」插件接口规范，供 `doo app call` 与产品内 AI 助手调用。
+
+    鉴权说明：主程序会自动注入当前用户的 `Authorization: Bearer <appToken>`，后端据此识别用户身份与管理员/普通成员权限隔离。
+
+servers:
+  - url: http://contracts:3000
+    description: 容器内部服务地址（由 0.2.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: identity
+    description: 当前用户身份与提醒配置
+  - name: contracts
+    description: 合同台账查询、创建、修改、续签与导出
+  - name: plans
+    description: 分期收付款计划查询与实收付登记
+  - name: settings
+    description: 提醒规则与测试预警
+
+paths:
+  /apps/contracts/api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、管理员角色与提醒设置
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与配置信息
+
+  /apps/contracts/api/contracts:
+    get:
+      operationId: list-contracts
+      summary: 查询合同台账列表与 KPI 汇总
+      tags: [contracts]
+      parameters:
+        - name: direction
+          in: query
+          schema:
+            type: string
+            enum: [all, receivable, payable, framework]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, expiring_soon, overdue, draft, completed, terminated]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 合同列表与 KPI 财务汇总
+    post:
+      operationId: create-contract
+      summary: 新建合同记录
+      tags: [contracts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, counterpartyName]
+              properties:
+                contractNo:
+                  type: string
+                title:
+                  type: string
+                direction:
+                  type: string
+                  enum: [receivable, payable, framework]
+                category:
+                  type: string
+                  enum: [sales, maintenance, cloud_saas, procurement, lease_admin, nda]
+                counterpartyName:
+                  type: string
+                totalAmount:
+                  type: number
+                currency:
+                  type: string
+                endDate:
+                  type: string
+      responses:
+        "201":
+          description: 新建合同详情
+
+  /apps/contracts/api/contracts/{id}:
+    get:
+      operationId: get-contract
+      summary: 获取合同全要素详情及分期收付款计划
+      tags: [contracts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 合同详情
+    patch:
+      operationId: update-contract
+      summary: 更新合同信息或流转合同状态
+      tags: [contracts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: 更新后的合同详情
+    delete:
+      operationId: delete-contract
+      summary: 删除合同
+      tags: [contracts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除结果
+
+  /apps/contracts/api/contracts/{id}/renew:
+    post:
+      operationId: renew-contract
+      summary: 一键续签生成新合同
+      tags: [contracts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: 续签生成的新合同
+
+  /apps/contracts/api/plans:
+    get:
+      operationId: list-plans
+      summary: 查询全公司（按权限）分期收付款计划汇总
+      tags: [plans]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, overdue, pending, paid]
+        - name: direction
+          in: query
+          schema:
+            type: string
+            enum: [all, receivable, payable]
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 收付款节点列表
+
+  /apps/contracts/api/plans/{planId}:
+    patch:
+      operationId: update-plan
+      summary: 登记实收/实付或更新分期收付款节点
+      tags: [plans]
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [pending, paid]
+                actualAmount:
+                  type: number
+                actualDate:
+                  type: string
+                invoiceStatus:
+                  type: string
+                  enum: [unbilled, billed, not_required]
+                invoiceNo:
+                  type: string
+      responses:
+        "200":
+          description: 更新后的节点与重算后的合同详情
+
+  /apps/contracts/api/settings/test-alert:
+    post:
+      operationId: test-alert
+      summary: 发送测试预警消息到当前用户 DooTask 私聊
+      tags: [settings]
+      responses:
+        "200":
+          description: 发送结果

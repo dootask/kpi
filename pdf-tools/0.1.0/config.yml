@@ -1,0 +1,61 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+fields:
+  - name: PDF_TOOLS_MAX_UPLOAD_MB
+    label:
+      en: Max Server Upload Size (MB)
+      zh: 服务端单文件大小上限 (MB)
+    description:
+      en: Maximum size per PDF file for server-side encryption, optimization, inspection, and large-file merge/split.
+      zh: 服务端加密、解密、优化、校验及大文件合并/拆分接口允许上传的单文件最大体积
+    type: select
+    options:
+      - label:
+          en: 20 MB
+          zh: 20 MB
+        value: "20"
+      - label:
+          en: 50 MB (Recommended)
+          zh: 50 MB（推荐）
+        value: "50"
+      - label:
+          en: 100 MB
+          zh: 100 MB
+        value: "100"
+    default: "50"
+  - name: PDF_TOOLS_ADMIN_USER_IDS
+    label:
+      en: Team Preset Administrators
+      zh: 团队水印预设管理员
+    placeholder:
+      en: Select users who can manage shared team watermark presets
+      zh: 选择可管理团队共享水印预设的成员
+    description:
+      en: Leave empty to allow system administrators to manage shared team presets. Restart the app after changing.
+      zh: 留空时默认系统管理员可管理团队共享水印预设；修改后需重启应用生效
+    type: user_select
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: PDF Tools
+      zh: PDF 工具箱
+    url: "apps/pdf-tools/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: pdf-tools
+  port: 3000
+
+knowledge_base: ./ai-kb

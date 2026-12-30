@@ -1,0 +1,112 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: CLASSES_ADMIN_USER_IDS
+    label:
+      en: Academic Directors & Scheduling Admins
+      zh: 教务主管与排课管理员
+    placeholder:
+      en: Select leads who can configure campuses, rooms, classes, schedules, and consumption policies
+      zh: 选择可维护校区教室、班级排课、调课停课与消课规则的教务主管成员
+    description:
+      en: Leave empty to allow system administrators academic operations access. Sensitive guardian data still requires explicit authorization below.
+      zh: 留空时默认系统管理员具备教务配置权限；监护人敏感联系方式仍需在下方单独授权，修改后重启应用生效
+    type: user_select
+  - name: CLASSES_TEACHER_USER_IDS
+    label:
+      en: Instructors & Teachers
+      zh: 授课老师
+    placeholder:
+      en: Select instructors who view their own sessions and record attendance facts
+      zh: 选择可查看本人课表、确认开课并提交点名考勤的授课老师
+    description:
+      en: Teachers only see their own assigned sessions and minimal student info, and cannot self-approve hour additions.
+      zh: 授课老师仅见本人课次与必要学员信息，不能自批增补课时
+    type: user_select
+  - name: CLASSES_REVIEWER_USER_IDS
+    label:
+      en: Independent Academic & Hour Reviewers
+      zh: 消课与课时调整独立复核人
+    placeholder:
+      en: Select independent reviewers for attendance settlement, corrections, and hour package approvals
+      zh: 选择负责消课确认、考勤更正与课时包/调整独立审批的复核成员
+    description:
+      en: Independent reviewers verify hour grants, adjustments, and attendance corrections without self-approval.
+      zh: 独立复核人负责课时增减、冻结解冻与考勤更正审批，严禁自提自审
+    type: user_select
+  - name: CLASSES_GUARDIAN_VIEWER_IDS
+    label:
+      en: Authorized Guardian Contact Viewers
+      zh: 学员监护关系与联系方式授权成员
+    placeholder:
+      en: Select members explicitly authorized to view guardian contact details
+      zh: 选择被明确授权查看学员监护人完整联系方式的教务或前台成员
+    description:
+      en: System administrators do not automatically inherit guardian contact read access unless explicitly granted here.
+      zh: 遵循未成年人最小隐私原则，系统管理员不默认拥有监护人联系方式读取权，需在此显式授权
+    type: user_select
+  - name: CLASSES_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: "Create demo data (Xingqiao Art Center: Shanghai & Suzhou campuses, CL-P01 Piano Class)"
+          zh: "创建演示数据（星桥艺术中心·上海/苏州两校区、CL-P01 少儿钢琴基础 A 班）"
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Class Scheduling
+      zh: 教务排课
+    url: "apps/classes/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+search:
+  - key: classes
+    name:
+      en: Class Scheduling
+      zh: 教务排课
+    endpoint: apps/classes/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 100
+
+openapi:
+  file: ./openapi.yaml
+  service: classes
+  port: 3000
+
+knowledge_base: ./ai-kb

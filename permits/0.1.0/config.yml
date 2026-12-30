@@ -1,0 +1,90 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires workspace platform 1.11.0+ app window and application token support"
+    zh: "需要工作台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: PERMITS_ADMIN_USER_IDS
+    label:
+      en: Permit Administrators & Area Managers
+      zh: 许可管理员与项目负责人
+    placeholder:
+      en: Select members who can waive area conflicts, manage permit rules, and revoke permits
+      zh: 选择具备区域冲突豁免审批、许可规则管理与强制作废权限的成员
+    description:
+      en: Leave empty to allow system administrators full management permissions. Takes effect after app restart.
+      zh: 留空时默认系统管理员具备全部管理权限；修改后需重启应用生效
+    type: user_select
+  - name: PERMITS_SAFETY_OFFICER_IDS
+    label:
+      en: Safety Officers
+      zh: 安全员
+    placeholder:
+      en: Select safety officers authorized to sign off, issue, close, and revoke high-risk permits
+      zh: 选择具备高风险许可安全联签、正式签发、关闭复核与作废权限的安全员
+    description:
+      en: Safety officers perform mandatory sign-off before permit issuance and review closure & residual risks.
+      zh: 安全员负责签发前的必需联签、暂停复工复核及关闭前隔离拆除/遗留风险审查
+    type: user_select
+  - name: PERMITS_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Create demo permits (PTW-TH-260504-009 B1 Hot Work & 5 additional lifecycle scenarios)
+          zh: 创建演示许可（PTW-TH-260504-009 B1 机房动火及 5 项全生命周期场景）
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Permit to Work
+      zh: 作业许可
+    url: "apps/permits/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: permits
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: permits
+    name:
+      en: Permit to Work
+      zh: 作业许可
+    endpoint: apps/permits/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 90

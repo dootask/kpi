@@ -1,0 +1,46 @@
+fields:
+  - name: CRM_ADMIN_USER_IDS
+    label:
+      en: Administrator
+      zh: 管理员
+    placeholder:
+      en: Select users with admin privileges
+      zh: 选择具有管理员权限的用户
+    type: user_select
+
+# 0.2.0 起：应用窗口新配置（key / chrome / permissions）+ @dootask/tools 2.x，后端只认应用令牌
+permissions:
+  - search/task # 关联任务时搜索任务
+  - project/lists # 新建任务时选项目和列表
+  - project/task/add # 新建关联任务
+  - project/task/dialog # 打开任务对话
+  - dialog/group/adduser # 把机器人拉进任务对话
+  - dialog/open/user # 机器人私聊
+  - dialog/msg/sendtext # 机器人发动态
+  - dialog/msg/list # 校验机器人会话
+  - users/bot/list # 查找「CRM」机器人
+  - users/bot/edit # 创建或改名机器人
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: CRM
+      zh: 客户关系管理
+    url: "apps/crm/?theme={system_theme}&lang={system_lang}"
+    chrome: immersive
+
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires the new app window and app token support"
+    zh: "需要主程序的新版应用窗口和应用令牌"
+
+# AI 助手知识库：随包发布，安装后并入产品内 AI 助手检索
+knowledge_base: ./ai-kb
+
+# 应用指令接口：声明 OpenAPI 规范，支持 doo app call crm <指令>
+openapi:
+  file: ./openapi.yaml
+  service: crm
+  port: 3000

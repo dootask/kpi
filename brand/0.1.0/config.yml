@@ -1,0 +1,117 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+
+fields:
+  - name: BRAND_ADMIN_USER_IDS
+    label:
+      en: Brand & Copyright Administrators
+      zh: 品牌与版权管理员
+    placeholder:
+      en: Select members who can review brand versions, verify licenses, manage presets, and create external portals
+      zh: 选择可进行品牌审核、版权复核、衍生预设管理与受控外链分发的成员
+    description:
+      en: Leave empty to let system administrators manage brand governance. Restart the app after changing.
+      zh: 留空时默认系统管理员为品牌管理员；修改后需重启应用生效
+    type: user_select
+  - name: BRAND_MAX_UPLOAD_MB
+    label:
+      en: Single Asset Upload Limit (MB)
+      zh: 单件素材上传上限（MB）
+    description:
+      en: Maximum size allowed per uploaded master asset, license file, or preview image.
+      zh: 单个素材原件、许可证附件或配套预览图允许上传的最大体积
+    type: select
+    options:
+      - label:
+          en: "10 MB"
+          zh: "10 MB"
+        value: "10"
+      - label:
+          en: "20 MB (Recommended)"
+          zh: "20 MB（推荐）"
+        value: "20"
+      - label:
+          en: "50 MB"
+          zh: "50 MB"
+        value: "50"
+    default: "20"
+  - name: BRAND_MAX_PIXELS
+    label:
+      en: Rendition Source Pixel Budget
+      zh: 本地衍生像素总量上限
+    description:
+      en: Maximum total pixels (width x height) decoded locally for image renditions to prevent memory exhaustion.
+      zh: 本地解码生成衍生图时的最大总像素数（宽×高），用于保护服务内存预算
+    type: select
+    options:
+      - label:
+          en: "16 MP (4000x4000)"
+          zh: "1600 万像素（4000×4000）"
+        value: "16000000"
+      - label:
+          en: "25 MP (Recommended, supports 4000x3000)"
+          zh: "2500 万像素（推荐，支持 4000×3000）"
+        value: "25000000"
+      - label:
+          en: "40 MP"
+          zh: "4000 万像素"
+        value: "40000000"
+    default: "25000000"
+  - name: BRAND_SKIP_SEED
+    label:
+      en: Demo Brand Workspace
+      zh: 预置示范品牌与版权样本
+    description:
+      en: Only takes effect on first startup when no brand records exist.
+      zh: 仅在首次启动且尚无品牌数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample brand, logo versions, VI 2027 guideline, photos, fonts, licenses, presets, and campaign collection
+          zh: 创建示范品牌“禾光生活”、Logo v1/v2、VI 2027、保温杯主图、字体席位许可、预设与春季精选集
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Brand Assets
+      zh: 品牌素材库
+    url: "apps/brand/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: brand
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: brand
+    name:
+      en: Brand Assets
+      zh: 品牌素材库
+    endpoint: apps/brand/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 92

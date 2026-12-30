@@ -1,0 +1,21 @@
+name:
+  en: Leave Balance
+  zh: 假期账户
+description:
+  en: Enterprise leave entitlement, accrual policy engine, work calendar & shift calculator, FEFO expiry bucket ledger, dual-review adjustments, external leave reconciliation, team availability calendar, and year-end close management.
+  zh: 企业级假期余额与权益台账管理，支持多假种版本化政策与司龄阶梯、节假日/调班与跨夜班段分钟级试算、按先到期先用（FEFO）分桶核算、双人复核调账、外部审批单对账与异常队列、团队忙闲日历、个人对账单打印及年度结转批结。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/leave
+tags:
+  - 假期账户
+  - 年假管理
+  - 调休台账
+  - 假期余额
+  - 团队日历
+  - 人事管理
+  - leave
+  - time-off
+  - hr
+categories:
+  - hr

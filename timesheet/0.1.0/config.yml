@@ -1,0 +1,78 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/lists
+  - project/task/easylists
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: TIMESHEET_ADMIN_USER_IDS
+    label:
+      en: Administrator
+      zh: 管理员
+    placeholder:
+      en: Select users who can approve timesheets and view team workload
+      zh: 选择可审批周报与查看全员资源负荷的用户
+    description:
+      en: Leave empty to let DooTask administrators act as admins. Restart the app after changing.
+      zh: 留空时由 DooTask 系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: TIMESHEET_WEEKLY_CAPACITY
+    label:
+      en: Weekly Capacity (Hours)
+      zh: 默认周工时容量（小时）
+    placeholder:
+      en: "40"
+      zh: "40"
+    description:
+      en: Standard weekly working hours per member used to calculate utilization rate.
+      zh: 每位成员每周的标准工时容量，用于计算资源负荷率（默认 40 小时）
+    type: number
+    default: 40
+  - name: TIMESHEET_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 示例数据
+    description:
+      en: Only takes effect on first startup when no timesheet records exist.
+      zh: 仅在首次启动且尚无工时记录时生效
+    type: select
+    options:
+      - label:
+          en: Create sample timesheets and workload data
+          zh: 创建示例工时与审批数据
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Timesheet
+      zh: 工时与负荷
+    url: "apps/timesheet/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+
+openapi:
+  file: ./openapi.yaml
+  service: timesheet
+  port: 3000
+
+knowledge_base: ./ai-kb

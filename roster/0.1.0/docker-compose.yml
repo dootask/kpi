@@ -1,0 +1,21 @@
+services:
+  roster:
+    image: "dootask/roster:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ROSTER_ADMIN_USER_IDS=${ROSTER_ADMIN_USER_IDS}
+      - ROSTER_COMPANY_NAME=${ROSTER_COMPANY_NAME:-本公司}
+      - ROSTER_SKIP_SEED=${ROSTER_SKIP_SEED:-false}
+      - ROSTER_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-roster}
+    volumes:
+      - roster-data:/app/data
+
+volumes:
+  roster-data:

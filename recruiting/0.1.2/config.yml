@@ -1,0 +1,67 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires DooTask 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: RECRUITING_ADMINS
+    label:
+      en: Recruiting Administrators
+      zh: 招聘管理员（HR）
+    placeholder:
+      en: Select users who can manage all jobs, candidates, and analytics
+      zh: 选择可管理全部职位、候选人及招聘报表的 HR / 招聘管理员
+    description:
+      en: Leave empty to let DooTask system administrators act as recruiting admins. Interviewers can view and evaluate candidates assigned to them.
+      zh: 留空时默认 DooTask 系统管理员担任招聘管理员；面试官可查看并评价分配给自己的候选人；修改后需重启应用生效
+    type: user_select
+  - name: RECRUITING_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置示例职位与候选人
+    description:
+      en: Only takes effect on first startup when no jobs exist.
+      zh: 仅在首次启动且尚无职位时生效
+    type: select
+    options:
+      - label:
+          en: Create 3 open jobs and 6 sample candidates with interview scorecards
+          zh: 创建 3 个在招职位与 6 位跨阶段演示候选人（含示例面试与评分）
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Recruiting
+      zh: 招聘看板
+    url: "apps/recruiting/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: recruiting
+  port: 3000
+
+knowledge_base: ./ai-kb

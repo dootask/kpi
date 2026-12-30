@@ -1,0 +1,21 @@
+name:
+  en: Visitors
+  zh: 访客登记
+description:
+  en: Visitor invitations with QR passes, public self-registration, front-desk check-in, handwritten NDA signing, arrival alerts, and blacklist protection.
+  zh: 员工邀约签发通行二维码、免登录公开预约审批、前台扫码签入签出、入场保密协议手写签字、到达实时通知与黑名单拦截。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/visitors
+tags:
+  - 访客
+  - 登记
+  - 门禁
+  - 前台
+  - 保密协议
+  - 行政
+  - visitors
+  - reception
+categories:
+  - admin
+  - customer

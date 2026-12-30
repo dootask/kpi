@@ -1,0 +1,13 @@
+# Build & dependencies
+node_modules/
+dist/
+_build/
+.mooncakes/
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
+.env
+.env.local
+target/

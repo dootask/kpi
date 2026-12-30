@@ -1,0 +1,447 @@
+openapi: 3.1.0
+info:
+  title: Staff Shift API
+  version: 0.1.0
+  description: >
+    REST API for the Staff Shift frontline scheduling workspace (retail stores,
+    contact centers, warehouses, and clinics). Enforces store timezone rules,
+    qualification expiry validation at shift start, strict overlap and minimum
+    rest interval constraints, midnight-crossing shift hour splitting, immutable
+    published roster snapshots with explicit gap confirmation, two-party plus
+    supervisor shift swap approval gates, attendance verification, CSV preview
+    import/export, and strict employee permission isolation. AI assistants are
+    strictly scoped to read-only queries, coverage checks, and dry-run
+    generate-preview suggestions; AI must never directly publish rosters, commit
+    assignments, or accept/approve shift swaps on behalf of employees.
+servers:
+  - url: /apps/shift
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    CreateRosterRequest:
+      type: object
+      required:
+        - storeId
+        - weekStart
+      properties:
+        storeId:
+          type: string
+          example: store_thwxc
+        weekStart:
+          type: string
+          format: date
+          example: "2026-05-04"
+        notes:
+          type: string
+    AddAssignmentRequest:
+      type: object
+      required:
+        - employeeId
+        - position
+        - workDate
+        - startTime
+        - endTime
+      properties:
+        employeeId:
+          type: string
+          example: emp_zhangying
+        shiftTemplateId:
+          type: string
+          example: tpl_th_morning
+        position:
+          type: string
+          example: 收银
+        workDate:
+          type: string
+          format: date
+          example: "2026-05-04"
+        startTime:
+          type: string
+          example: "09:00"
+        endTime:
+          type: string
+          example: "17:00"
+        breakMinutes:
+          type: integer
+          default: 60
+        isTempCover:
+          type: boolean
+          default: false
+        notes:
+          type: string
+    PublishRosterRequest:
+      type: object
+      properties:
+        confirmGaps:
+          type: boolean
+          default: false
+          description: Must be explicitly true when open coverage gaps exist
+        confirmReason:
+          type: string
+    CreateSwapRequest:
+      type: object
+      required:
+        - requesterAssignmentId
+        - targetEmployeeId
+      properties:
+        requesterAssignmentId:
+          type: string
+        targetEmployeeId:
+          type: string
+        targetAssignmentId:
+          type: string
+        kind:
+          type: string
+          enum: [swap, cover, temp_overtime]
+          default: swap
+        reason:
+          type: string
+    RecordAttendanceRequest:
+      type: object
+      required:
+        - assignmentId
+        - status
+      properties:
+        assignmentId:
+          type: string
+        status:
+          type: string
+          enum: [present, late, early_leave, absent, replaced]
+        checkInAt:
+          type: string
+          example: "09:00"
+        checkOutAt:
+          type: string
+          example: "17:00"
+        actualMinutes:
+          type: integer
+        replacementEmployeeId:
+          type: string
+        evidenceUploadId:
+          type: string
+        notes:
+          type: string
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        "200":
+          description: Healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return current user identity, shift permissions, and pending swap badge count
+      responses:
+        "200":
+          description: Authenticated user context
+        "401":
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Frontline scheduling KPI summary including coverage rate, gaps, pending swaps, and overnight shifts
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard summary
+  /api/employees:
+    get:
+      operationId: listEmployees
+      summary: List employees filtered by store, position, or employment status (employees only see self)
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: position
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, resigned]
+      responses:
+        "200":
+          description: Employee list
+  /api/qualifications:
+    get:
+      operationId: listQualifications
+      summary: List staff position qualifications with expiry dates and active/expired status
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+        - name: position
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, expired, revoked]
+      responses:
+        "200":
+          description: Qualification records
+  /api/rosters:
+    get:
+      operationId: listRosters
+      summary: List weekly rosters filtered by store, weekStart, and status
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: weekStart
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, review, published, active, closed]
+      responses:
+        "200":
+          description: Roster list
+    post:
+      operationId: createRoster
+      summary: Create a new weekly draft roster (manager/admin only; supports Idempotency-Key)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRosterRequest"
+      responses:
+        "201":
+          description: Created draft roster
+  /api/rosters/{id}:
+    get:
+      operationId: getRosterDetail
+      summary: Get roster snapshot, filtered shift assignments, publish check issues, and version history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: position
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Roster detail
+  /api/rosters/{id}/generate-preview:
+    post:
+      operationId: generateRosterPreview
+      summary: Dry-run fair-rotation gap fill preview (read-only; respects qualifications, unavailability, rest intervals)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Proposed assignments and remaining gaps (dryRun=true)
+  /api/rosters/{id}/assignments:
+    post:
+      operationId: addShiftAssignment
+      summary: Add a shift assignment to a draft/review roster (enforces overlap, qualification, unavailability, rest rules)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddAssignmentRequest"
+      responses:
+        "201":
+          description: Assignment created
+        "409":
+          description: Conflict (overlap, expired qualification, unavailability, rest violation, or immutable roster)
+  /api/rosters/{id}/publish:
+    post:
+      operationId: publishRoster
+      summary: Publish an immutable roster snapshot and enqueue deduplicated staff notifications (explicit gap confirmation required if gaps exist)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishRosterRequest"
+      responses:
+        "200":
+          description: Published roster and notification count
+        "409":
+          description: Hard blocker or unconfirmed coverage gaps
+  /api/swap-requests:
+    get:
+      operationId: listSwapRequests
+      summary: List shift swap and cover requests filtered by store and status
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [requested, accepted, approved, applied, rejected]
+      responses:
+        "200":
+          description: Swap requests
+    post:
+      operationId: createSwapRequest
+      summary: Submit a shift swap or cover request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSwapRequest"
+      responses:
+        "201":
+          description: Swap request created
+  /api/swap-requests/{id}/accept:
+    post:
+      operationId: acceptSwapRequest
+      summary: Target employee accepts a swap request (holds in accepted state until supervisor approval)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Swap request accepted (not yet applied)
+  /api/swap-requests/{id}/approve:
+    post:
+      operationId: approveSwapRequest
+      summary: Supervisor approves an accepted swap request and atomically updates roster assignments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Swap approved and applied
+  /api/attendance:
+    get:
+      operationId: listAttendance
+      summary: List attendance confirmation records filtered by store, date, and status
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [present, late, early_leave, absent, replaced]
+      responses:
+        "200":
+          description: Attendance list
+    post:
+      operationId: recordAttendance
+      summary: Confirm actual attendance for a shift (export-only; never writes directly to payroll)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordAttendanceRequest"
+      responses:
+        "201":
+          description: Attendance recorded
+  /api/coverage:
+    get:
+      operationId: getCoverage
+      summary: Get minimum coverage rules and evaluated slot coverage (assigned + approved_temp vs required)
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: rosterId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Coverage rules and slot breakdown
+  /api/reports:
+    get:
+      operationId: getReports
+      summary: Get scheduling reports (coverage rate, absence rate, temp adjust rate, overtime alerts, store-timezone midnight-split daily hours)
+      parameters:
+        - name: storeId
+          in: query
+          schema:
+            type: string
+        - name: rosterId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report metrics and hours breakdown

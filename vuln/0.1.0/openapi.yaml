@@ -1,0 +1,645 @@
+openapi: 3.1.0
+info:
+  title: Vulnerability Management API
+  version: "0.1.0"
+  description: >-
+    Defensive vulnerability lifecycle management API: CSV/JSON/SARIF 2.1.0 import preview & commit
+    (with secret redaction and zero remote URL fetching), multi-source deduplication, merge/split with
+    audit aliases, CVSS + business priority triage, frozen SLA & extension tracking, remediation plans,
+    dual-person independent retesting, time-bound exceptions, recurrence cycles, and desensitized metrics.
+    Global host `search:` protocol is intentionally NOT implemented or registered.
+    AI Governance: R (read-only desensitized) and D (preview/draft/validation) endpoints may be invoked by
+    authorized AI assistants; H (human-reviewed state mutations, commits, approvals, exports, and downloads)
+    MUST only be executed by authorized human users through UI confirmation. AI must never generate exploits,
+    fetch external URLs, verify fixes, approve exceptions, or close vulnerability instances.
+
+servers:
+  - url: /apps/vuln
+    description: Application base path
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Idempotency key for safe write retries; different payload with same key returns 409.
+  schemas:
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    ErrorResponse:
+      type: object
+      required: [request_id, code, message]
+      properties:
+        request_id: { type: string }
+        code: { type: string }
+        message: { type: string }
+        field_errors:
+          type: array
+          items: { $ref: "#/components/schemas/FieldError" }
+    System:
+      type: object
+      required: [id, code, name, criticality, exposure, status, version]
+      properties:
+        id: { type: string }
+        code: { type: string, example: "OMS-01" }
+        name: { type: string, example: "订单服务" }
+        description: { type: string }
+        owner_id: { type: integer }
+        owner_name: { type: string }
+        criticality: { type: string, enum: [critical, high, medium, low] }
+        exposure: { type: string, enum: [internet_facing, internal_dmz, internal, isolated] }
+        status: { type: string, enum: [active, archived] }
+        open_count: { type: integer }
+        overdue_count: { type: integer }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    ScanRun:
+      type: object
+      required: [id, source, format, external_run_key, is_complete_scope, status]
+      properties:
+        id: { type: string }
+        source: { type: string }
+        format: { type: string, enum: [csv, json, sarif] }
+        external_run_key: { type: string }
+        system_id: { type: string }
+        scope_manifest: { type: string }
+        is_complete_scope: { type: boolean }
+        coverage_proof: { type: string }
+        status: { type: string, enum: [uploaded, validating, ready, committed, failed] }
+        total_rows: { type: integer }
+        imported_rows: { type: integer }
+        merged_count: { type: integer }
+        new_instances: { type: integer }
+        reopened_count: { type: integer }
+        suggested_retest_count: { type: integer }
+        error_rows: { type: integer }
+        uncovered_count: { type: integer }
+        redacted_count: { type: integer }
+        remote_url_blocked: { type: integer }
+    VulnInstance:
+      type: object
+      required: [id, instance_code, system_id, rule_key, title, status, priority, cycle_no, version]
+      properties:
+        id: { type: string }
+        instance_code: { type: string, example: "VULN-OMS-001" }
+        system_id: { type: string }
+        system_code: { type: string }
+        locator_redacted: { type: string, example: "oms-demo.invalid (order-core-svc)" }
+        rule_key: { type: string, example: "DEMO-DEP-001" }
+        title: { type: string }
+        cve: { type: string }
+        cwe: { type: string }
+        cvss_version: { type: string }
+        cvss_vector: { type: string }
+        cvss_score_scaled: { type: integer, description: "Score * 10 (e.g., 81 = 8.1); -1 means unknown" }
+        cvss_score_text: { type: string }
+        kev_flag: { type: boolean }
+        kev_source_date: { type: string }
+        patch_available: { type: string, enum: [yes, no, unknown] }
+        component_location: { type: string }
+        location_hash: { type: string }
+        first_seen: { type: string, format: date-time }
+        last_seen: { type: string, format: date-time }
+        status:
+          type: string
+          enum:
+            - new
+            - triaged
+            - assigned
+            - remediating
+            - pending_retest
+            - resolved
+            - reopened
+            - false_positive_pending
+            - false_positive
+            - exception_pending
+            - accepted_risk
+        priority: { type: string, enum: [critical, high, medium, low, unknown] }
+        sla_due: { type: string, format: date }
+        original_sla_due: { type: string, format: date }
+        is_overdue: { type: boolean }
+        overdue_days: { type: integer }
+        cycle_no: { type: integer, minimum: 1 }
+        owner_id: { type: integer }
+        owner_name: { type: string }
+        last_retest_suggestion: { type: string }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    RemediationPlan:
+      type: object
+      required: [id, plan_code, title, status, version]
+      properties:
+        id: { type: string }
+        plan_code: { type: string }
+        title: { type: string }
+        owner_id: { type: integer }
+        owner_name: { type: string }
+        target_date: { type: string }
+        change_ref: { type: string }
+        notes: { type: string }
+        status: { type: string, enum: [draft, active, completed, cancelled] }
+        instance_ids:
+          type: array
+          items: { type: string }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    ExceptionRecord:
+      type: object
+      required: [id, instance_id, type, reason, status, version]
+      properties:
+        id: { type: string }
+        instance_id: { type: string }
+        type: { type: string, enum: [false_positive, accepted_risk] }
+        reason: { type: string }
+        compensating_control: { type: string }
+        expires_at: { type: string }
+        status: { type: string, enum: [pending, approved, rejected, expired, revoked] }
+        version: { type: integer }
+        allowed_actions:
+          type: array
+          items: { type: string }
+    VulnMetrics:
+      type: object
+      required: [as_of, timezone, unresolved_count, overdue_count, recurrence_count, mttr_hours, on_time_rate_pct]
+      properties:
+        as_of: { type: string, format: date-time }
+        timezone: { type: string }
+        scope_note: { type: string }
+        mttr_caliber: { type: string }
+        on_time_caliber: { type: string }
+        new_count: { type: integer }
+        unresolved_count: { type: integer }
+        overdue_count: { type: integer }
+        recurrence_count: { type: integer }
+        resolved_cycles_count: { type: integer }
+        accepted_risk_count: { type: integer }
+        false_positive_count: { type: integer }
+        expiring_exceptions_14d: { type: integer }
+        mttr_hours: { type: number }
+        on_time_resolved_count: { type: integer }
+        original_due_total_count: { type: integer }
+        on_time_rate_pct: { type: number }
+
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Service health check
+      security: []
+      responses:
+        "200": { description: Service healthy }
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: "[R] Current user profile, role permissions, scoped systems, and workspace policy"
+      responses:
+        "200": { description: Authenticated user profile }
+        "401": { description: Unauthorized }
+
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: "[R] Scoped vulnerability governance dashboard counters"
+      responses:
+        "200": { description: Dashboard summary }
+
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: "[R] Read workspace SLA and retention settings"
+      responses:
+        "200": { description: Workspace settings }
+    put:
+      operationId: updateSettings
+      summary: "[H] Update workspace SLA policy and retention settings (admin only)"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "200": { description: Updated settings }
+        "403": { description: Forbidden }
+
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: "[R] List versioned CSV/JSON/SARIF scan import templates"
+      responses:
+        "200": { description: Template list }
+    post:
+      operationId: createTemplate
+      summary: "[H] Create scan import mapping template draft (admin only)"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201": { description: Template created }
+
+  /api/templates/{id}/versions:
+    post:
+      operationId: createTemplateVersion
+      summary: "[H] Publish new immutable template version (admin only)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201": { description: Version published }
+
+  /api/imports/preview:
+    post:
+      operationId: previewImport
+      summary: "[D] Validate and redact CSV/JSON/SARIF import payload without committing or fetching URLs"
+      responses:
+        "200": { description: Preview rows and redaction counters }
+
+  /api/imports/{id}/commit:
+    post:
+      operationId: commitImport
+      summary: "[H] Commit a previewed import run atomically into deduplicated vulnerability instances"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201": { description: Scan run committed }
+
+  /api/imports/{id}:
+    get:
+      operationId: getImport
+      summary: "[R] Read import preview status and bad-row diagnostics"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Import run detail }
+
+  /api/exports:
+    post:
+      operationId: createExport
+      summary: "[H] Generate desensitized, formula-safe CSV vulnerability export (24h TTL)"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201": { description: Export generated }
+
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      summary: "[R] Query asynchronous job status"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Job status }
+
+  /api/files:
+    post:
+      operationId: uploadFile
+      summary: "[H] Upload scan report or verification evidence file (max 20MB, magic-byte checked)"
+      responses:
+        "201": { description: File stored }
+
+  /api/files/{id}/download:
+    get:
+      operationId: downloadFile
+      summary: "[H] Download authorized attachment with per-request scope check"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: File stream }
+
+  /api/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: "[H] Read append-only redacted audit trail (authorized security/auditor roles)"
+      responses:
+        "200": { description: Audit events }
+
+  /api/drafts/{kind}/{id}:
+    delete:
+      operationId: deleteDraft
+      summary: "[H] Delete whitelisted unreferenced draft (remediation_plan or template)"
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [remediation_plan, template] }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Draft deleted }
+
+  /api/systems:
+    get:
+      operationId: listVulnSystems
+      summary: "[R] List authorized business systems and active/overdue counts"
+      responses:
+        "200": { description: Authorized system list }
+    post:
+      operationId: createVulnSystem
+      summary: "[H] Register minimal business system reference and owner"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201": { description: System created }
+
+  /api/scan-runs/preview:
+    post:
+      operationId: previewVulnImport
+      summary: "[D] Preview CSV/JSON/SARIF 2.1.0 scan payload, validate scope, redact secrets, block remote URLs"
+      responses:
+        "200": { description: Preview report }
+
+  /api/scan-runs:
+    post:
+      operationId: commitVulnScan
+      summary: "[H] Commit previewed scan run with idempotent external_run_key"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201": { description: Committed scan run }
+
+  /api/scan-runs/{id}:
+    get:
+      operationId: getVulnScan
+      summary: "[R] Get committed scan run counters (imported, merged, error, uncovered, retest suggestions)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Scan run detail }
+
+  /api/instances:
+    get:
+      operationId: listVulnInstances
+      summary: "[R] Paginated vulnerability instances filtered by system, status, priority, SLA overdue, cycle_no"
+      parameters:
+        - name: system_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: priority
+          in: query
+          schema: { type: string, enum: [critical, high, medium, low, unknown] }
+        - name: overdue
+          in: query
+          schema: { type: string, enum: ["true", "false"] }
+        - name: cycle_min
+          in: query
+          schema: { type: integer }
+        - name: keyword
+          in: query
+          schema: { type: string }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100 }
+      responses:
+        "200": { description: Paginated instances }
+
+  /api/instances/{id}:
+    get:
+      operationId: getVulnInstance
+      summary: "[R] Get redacted vulnerability instance dossier (observations, cycles, retests, exceptions, aliases)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Instance detail }
+        "404": { description: Not found or unauthorized }
+
+  /api/instances/{id}/triage-preview:
+    post:
+      operationId: previewVulnTriage
+      summary: "[D] Compute suggested priority, SLA deadline, unknown fields, and defensive rationale"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Triage suggestion }
+
+  /api/instances/{id}/triage:
+    post:
+      operationId: triageVulnInstance
+      summary: "[H] Confirm business priority and freeze first SLA; downgrade never clears overdue status"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Triaged instance }
+
+  /api/instances/{id}/assign:
+    post:
+      operationId: assignVulnOwner
+      summary: "[H] Assign remediation owner within authorized system scope"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Assigned instance }
+
+  /api/remediation-plans:
+    post:
+      operationId: createRemediationPlanDraft
+      summary: "[D] Create multi-instance remediation plan draft (does not auto-close linked instances)"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201": { description: Plan draft created }
+
+  /api/remediation-plans/{id}/activate:
+    post:
+      operationId: activateRemediationPlan
+      summary: "[H] Activate plan draft after per-instance scope authorization check"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Plan activated }
+
+  /api/instances/{id}/start:
+    post:
+      operationId: startVulnRemediation
+      summary: "[H] Transition assigned/reopened instance into remediating status"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Remediation started }
+
+  /api/instances/{id}/submit-fix:
+    post:
+      operationId: submitVulnFix
+      summary: "[H] Submit patch/config change reference and evidence for independent retesting"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Pending retest }
+
+  /api/instances/{id}/extensions:
+    post:
+      operationId: approveVulnExtension
+      summary: "[H] Approve SLA extension while permanently preserving original_sla_due baseline"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: SLA extended }
+
+  /api/instances/{id}/retests:
+    post:
+      operationId: verifyVulnRemediation
+      summary: "[H] Record dual-person independent retest result (verifier must not equal fix submitter)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Retest verified }
+        "403": { description: Self-verification forbidden }
+
+  /api/instances/{id}/exceptions:
+    post:
+      operationId: requestVulnException
+      summary: "[H] Submit false_positive or time-bound accepted_risk exception request"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201": { description: Exception requested }
+
+  /api/exceptions/{id}/review:
+    post:
+      operationId: reviewVulnException
+      summary: "[H] Approve or reject pending exception (approver must not equal requester)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Exception reviewed }
+        "403": { description: Self-approval forbidden }
+
+  /api/exceptions/{id}/revoke:
+    post:
+      operationId: revokeVulnException
+      summary: "[H] Revoke active exception and return instance to triaged"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Exception revoked }
+
+  /api/instances/{id}/reopen:
+    post:
+      operationId: reopenVulnInstance
+      summary: "[H] Reopen resolved instance into next recurrence cycle_no while preserving history"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Instance reopened }
+
+  /api/instances/merge-preview:
+    post:
+      operationId: previewVulnMerge
+      summary: "[D] Preview impact of merging duplicate instances and detect cross-system blocks"
+      responses:
+        "200": { description: Merge preview }
+
+  /api/instances/merge:
+    post:
+      operationId: mergeVulnInstances
+      summary: "[H] Merge same-system duplicate instances and write identity_aliases"
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "200": { description: Instances merged }
+        "422": { description: Cross-system merge forbidden }
+
+  /api/instances/{id}/split:
+    post:
+      operationId: splitVulnInstance
+      summary: "[H] Split mis-merged observations into separate instance with audit aliases"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201": { description: Split instance created }
+
+  /api/vuln-metrics:
+    get:
+      operationId: getVulnMetrics
+      summary: "[R] Scoped metrics separating unresolved, overdue, recurrence, accepted_risk, false_positive, MTTR, and original SLA on-time rate"
+      responses:
+        "200": { description: Governance metrics }

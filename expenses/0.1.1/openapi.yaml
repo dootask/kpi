@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: DooTask Expenses & Budgets API
+  version: 0.1.0
+  description: REST API for the DooTask Expenses & Budgets plugin (100% MoonBit Native backend).
+servers:
+  - url: /apps/expenses
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /api/me:
+    get:
+      summary: Current authenticated user, roles, badge counts, and saved bank account
+      responses:
+        '200':
+          description: User profile & role flags
+        '401':
+          description: Unauthorized
+  /api/claims:
+    get:
+      summary: List expense claims with KPI summary and filters
+      responses:
+        '200':
+          description: Claims list and dashboard KPIs
+    post:
+      summary: Create an expense claim (draft or submit) with invoice duplicate lock
+      responses:
+        '201':
+          description: Created claim
+        '409':
+          description: Duplicate invoice number (INVOICE_DUPLICATE)
+  /api/claims/{id}:
+    get:
+      summary: Get full expense claim details, items, attachments, and approval timeline
+      responses:
+        '200':
+          description: Claim detail
+    put:
+      summary: Update draft or rejected expense claim
+      responses:
+        '200':
+          description: Updated claim
+        '409':
+          description: Duplicate invoice number (INVOICE_DUPLICATE)
+    delete:
+      summary: Delete draft or rejected expense claim
+      responses:
+        '200':
+          description: Deleted
+  /api/claims/{id}/submit:
+    post:
+      summary: Submit or resubmit claim for approval
+      responses:
+        '200':
+          description: Submitted claim
+  /api/claims/{id}/approve:
+    post:
+      summary: Approve current step of a pending claim
+      responses:
+        '200':
+          description: Updated claim
+  /api/claims/{id}/reject:
+    post:
+      summary: Reject a pending claim with reason
+      responses:
+        '200':
+          description: Rejected claim
+  /api/claims/{id}/transfer:
+    post:
+      summary: Transfer current approval step to another user
+      responses:
+        '200':
+          description: Updated claim
+  /api/loans:
+    get:
+      summary: List advance loans
+      responses:
+        '200':
+          description: Loans list
+    post:
+      summary: Create an advance loan request
+      responses:
+        '201':
+          description: Created loan
+  /api/loans/{id}/approve:
+    post:
+      summary: Approve a pending advance loan
+      responses:
+        '200':
+          description: Approved loan
+  /api/loans/{id}/disburse:
+    post:
+      summary: Disburse an approved advance loan with bank receipt number
+      responses:
+        '200':
+          description: Disbursed loan
+  /api/loans/{id}/reject:
+    post:
+      summary: Reject a pending advance loan
+      responses:
+        '200':
+          description: Rejected loan
+  /api/budgets:
+    get:
+      summary: List budget pools with real-time frozen/spent/available metrics
+      responses:
+        '200':
+          description: Budget pools
+    post:
+      summary: Create a budget pool (admin only)
+      responses:
+        '201':
+          description: Created budget
+  /api/budgets/{id}:
+    put:
+      summary: Update a budget pool (admin only)
+      responses:
+        '200':
+          description: Updated budget
+    delete:
+      summary: Delete a budget pool (admin only)
+      responses:
+        '200':
+          description: Deleted
+  /api/payout-batches:
+    get:
+      summary: List finance payout batches
+      responses:
+        '200':
+          description: Payout batches
+    post:
+      summary: Create a finance payout batch for approved claims
+      responses:
+        '201':
+          description: Created batch and marked claims paid
+  /api/policies:
+    get:
+      summary: List expense standard limit policies
+      responses:
+        '200':
+          description: Policy list
+    put:
+      summary: Upsert expense standard policy (admin only)
+      responses:
+        '200':
+          description: Updated policy
+  /api/bank-account:
+    get:
+      summary: Get current user's saved payment bank account
+      responses:
+        '200':
+          description: Bank account
+    put:
+      summary: Save current user's payment bank account
+      responses:
+        '200':
+          description: Saved
+  /api/projects:
+    get:
+      summary: Fetch DooTask projects for budget pool linking
+      responses:
+        '200':
+          description: Project list
+  /api/uploads:
+    post:
+      summary: Upload invoice attachment (JPG/PNG/WebP/PDF only)
+      responses:
+        '201':
+          description: Uploaded file metadata
+  /api/uploads/{id}/link:
+    post:
+      summary: Generate 60s one-time short link for preview or download
+      responses:
+        '200':
+          description: Short link URL
+  /api/exports:
+    post:
+      summary: Register generated .xlsx base64 payload and return 60s one-time download link
+      responses:
+        '200':
+          description: Short link URL
+  /api/downloads/{token}:
+    get:
+      summary: Consume 60s one-time short link (returns 404 on second access)
+      responses:
+        '200':
+          description: File binary stream
+        '404':
+          description: Expired or already consumed

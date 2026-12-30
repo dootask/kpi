@@ -1,0 +1,3 @@
+image: dootask/announcements
+context: src
+dockerfile: src/Dockerfile

@@ -1,0 +1,20 @@
+services:
+  lunch:
+    image: "dootask/lunch:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - LUNCH_ADMIN_USER_IDS=${LUNCH_ADMIN_USER_IDS}
+      - LUNCH_SKIP_SEED=${LUNCH_SKIP_SEED:-false}
+      - LUNCH_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-lunch}
+    volumes:
+      - lunch-data:/app/data
+
+volumes:
+  lunch-data:

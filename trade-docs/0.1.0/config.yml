@@ -1,0 +1,99 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口与应用令牌支持"
+
+permissions:
+  - users/department/lists
+  - contacts/departments
+  - project/lists
+  - project/task/add
+
+fields:
+  - name: TRADE_DOCS_ADMIN_USER_IDS
+    label:
+      en: Trade Docs Administrators
+      zh: 单证管理员
+    placeholder:
+      en: Select members who can manage parties, templates, roles, and void documents
+      zh: 选择可管理抬头资料、单证模板、角色权限与作废单据的成员
+    description:
+      en: Leave empty to allow system administrators full access. Restart the app after changing.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: TRADE_DOCS_SUPERVISOR_USER_IDS
+    label:
+      en: Document Supervisors (Review & Issue)
+      zh: 单证主管（审发与修订）
+    placeholder:
+      en: Select members authorized to review, issue snapshots, revise, and share packages
+      zh: 选择可复核跨单校验、发放不可变快照、修订版本与对外分享的成员
+    type: user_select
+  - name: TRADE_DOCS_MERCHANDISER_USER_IDS
+    label:
+      en: Merchandisers (Documents & Packing)
+      zh: 跟单员（制单与装箱）
+    placeholder:
+      en: Select members authorized to draft shipments, pack cartons, and prepare documents
+      zh: 选择可创建出运批次、维护混箱装箱与联制四单草稿的成员
+    type: user_select
+  - name: TRADE_DOCS_SALES_USER_IDS
+    label:
+      en: Sales Representatives (Goods & Order Allocation)
+      zh: 业务员（货描核对与订单分配）
+    placeholder:
+      en: Select members authorized to verify goods descriptions and allocate source orders
+      zh: 选择可核对货描、分配来源订单及查看关联出运进度的成员
+    type: user_select
+  - name: TRADE_DOCS_SKIP_SEED
+    label:
+      en: Demo Trade Shipments
+      zh: 预置演示外贸批次与混箱样本
+    description:
+      en: Only takes effect on first startup when no parties exist.
+      zh: 仅在首次启动且尚无基础抬头数据时生效
+    type: select
+    options:
+      - label:
+          en: Create sample bilingual shippers/consignees, 1,000 USD order split shipment, 1m³ mixed carton, issued snapshot, and conflict draft
+          zh: 创建演示中英抬头、1000元订单分运批次、1m³混箱单证、已发快照与待纠错草稿
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建演示数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Trade Documents
+      zh: 外贸制单
+    url: "apps/trade-docs/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: trade-docs
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: trade-docs
+    name:
+      en: Trade Documents
+      zh: 外贸制单
+    endpoint: apps/trade-docs/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 78

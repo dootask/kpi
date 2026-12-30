@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>收发室 · Mailroom</title>
+    <style>
+      html,body{height:100%;margin:0}
+      html{background:#F2F3F5}
+      html.dark{background:#0F0F11}
+      html.mr-embed,html.mr-embed.dark{background:transparent}
+      .mr-boot-sk{--sk-card:#fff;--sk-pill:rgba(8,20,56,.06);height:100%;display:flex;flex-direction:column;padding:12px 16px 20px;box-sizing:border-box;gap:14px}
+      html.dark .mr-boot-sk{--sk-card:#1C1C1E;--sk-pill:rgba(255,255,255,.08)}
+      .mr-sk-hd{display:flex;align-items:center;justify-content:space-between;height:30px}
+      .mr-sk-row{display:flex;align-items:center;gap:10px}
+      .mr-sk-bar{border-radius:8px;background:var(--sk-pill);animation:mr-sk-p 1.4s ease-in-out infinite}
+      .mr-sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .mr-sk-card{height:88px;border-radius:16px;background:var(--sk-card);padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+      .mr-sk-list{flex:1;min-height:220px;border-radius:16px;background:var(--sk-card);padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+      .mr-sk-tabbar{display:none}
+      @media(min-width:768px){
+        .mr-boot-sk{padding:12px 24px 20px;gap:16px}
+        .mr-sk-tabbar{display:block;width:360px;height:32px;border-radius:12px;background:var(--sk-pill)}
+      }
+      @media(min-width:1024px){
+        .mr-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+      }
+      @keyframes mr-sk-p{0%,100%{opacity:1}50%{opacity:.45}}
+      @media(prefers-reduced-motion:reduce){.mr-sk-bar{animation:none}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var root = document.documentElement;
+          if (sp.get('embed') === '1') {
+            root.classList.add('mr-embed');
+          }
+          var qp = sp.get('theme');
+          var mode =
+            qp === 'light' || qp === 'dark' || qp === 'auto' ? qp : 'auto';
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.style.colorScheme = resolved;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root">
+      <div class="mr-boot-sk" aria-hidden="true">
+        <div class="mr-sk-hd">
+          <div class="mr-sk-row">
+            <div class="mr-sk-bar" style="width:28px;height:28px;border-radius:8px"></div>
+            <div class="mr-sk-bar" style="width:80px;height:16px"></div>
+            <div class="mr-sk-tabbar"></div>
+          </div>
+          <div class="mr-sk-bar" style="width:88px;height:30px;border-radius:999px"></div>
+        </div>
+        <div class="mr-sk-grid">
+          <div class="mr-sk-card"><div class="mr-sk-bar" style="width:50%;height:12px"></div><div class="mr-sk-bar" style="width:65%;height:22px"></div></div>
+          <div class="mr-sk-card"><div class="mr-sk-bar" style="width:50%;height:12px"></div><div class="mr-sk-bar" style="width:65%;height:22px"></div></div>
+          <div class="mr-sk-card"><div class="mr-sk-bar" style="width:50%;height:12px"></div><div class="mr-sk-bar" style="width:65%;height:22px"></div></div>
+          <div class="mr-sk-card"><div class="mr-sk-bar" style="width:50%;height:12px"></div><div class="mr-sk-bar" style="width:65%;height:22px"></div></div>
+        </div>
+        <div class="mr-sk-list">
+          <div class="mr-sk-bar" style="width:100%;height:18px"></div>
+          <div class="mr-sk-bar" style="width:100%;height:46px;border-radius:10px"></div>
+          <div class="mr-sk-bar" style="width:100%;height:46px;border-radius:10px"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

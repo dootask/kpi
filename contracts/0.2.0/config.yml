@@ -1,0 +1,67 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - project/lists
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: CONTRACT_ADMINS
+    label:
+      en: Contract Administrators
+      zh: 合同与财务管理员
+    placeholder:
+      en: Select users who can view all contracts and manage alert settings
+      zh: 选择可查看全部合同台账、财务统计及管理提醒设置的成员
+    description:
+      en: Leave empty to let system administrators act as contract admins. Regular members view contracts they own or are CC'd on.
+      zh: 留空时默认系统管理员为合同管理员；普通成员默认查看自己负责或抄送的合同；修改后需重启应用生效
+    type: user_select
+  - name: CONTRACTS_SKIP_SEED
+    label:
+      en: Sample Contracts
+      zh: 预置示例合同
+    description:
+      en: Only takes effect on first startup when no contracts exist.
+      zh: 仅在首次启动且尚无合同时生效
+    type: select
+    options:
+      - label:
+          en: Create 5 realistic sample contracts and payment schedules
+          zh: 创建 5 份企业级示例合同与分期收付款计划
+        value: "false"
+      - label:
+          en: Start with empty ledger
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Contracts
+      zh: 合同台账
+    url: "apps/contracts/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: contracts
+  port: 3000
+
+knowledge_base: ./ai-kb

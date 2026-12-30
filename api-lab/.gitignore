@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log
+/src/backend/server
+coverage.out

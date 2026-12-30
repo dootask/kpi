@@ -1,0 +1,757 @@
+openapi: 3.1.0
+info:
+  title: Warranty Service API
+  version: 0.1.0
+  description: >
+    REST API for the Warranty Service workspace. Manages version-frozen warranty
+    policies, serial/batch covered assets, customer warranty claims,
+    non-retroactive eligibility checks with policy snapshots, repair and
+    replacement authorizations with strict quota conservation
+    (approved = used + cancelled + remaining), repair action revisions with
+    test/waiver gates, strict one-to-one replacement asset binding, customer
+    confirmation closure gates, 90-day repeat fault auto-escalation without
+    merging original claims, re-authorized attachments, CSV preview import/export,
+    and fixed-denominator closed-claim analytics. AI assistants are strictly
+    scoped to read-only queries, eligibility checklists, customer communication
+    drafts, and repeat fault alerts; AI must never automatically decide
+    in-warranty status, approve replacements, or close claims. Does NOT
+    implement the global search: protocol.
+servers:
+  - url: /apps/warranty
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+      description: >
+        Client-supplied idempotency key. Replaying with identical payload returns
+        the original result; reusing with a different payload returns 409 Conflict.
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+    CreatePolicyRequest:
+      type: object
+      required: [code, name, durationMonths, effectiveFrom]
+      properties:
+        code:
+          type: string
+          example: POL-HVAC-24M
+        name:
+          type: string
+          example: 家用空调 24 个月整机保修政策
+        productCategory:
+          type: string
+        productModel:
+          type: string
+        region:
+          type: string
+          example: 华南区
+        channel:
+          type: string
+          example: 全渠道
+        durationMonths:
+          type: integer
+          example: 24
+        usageConditions:
+          type: string
+        exclusions:
+          type: array
+          items:
+            type: string
+        maxAuthAmountCents:
+          type: integer
+        maxVisits:
+          type: integer
+        repeatWindowDays:
+          type: integer
+          default: 90
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+        notes:
+          type: string
+    CreateClaimRequest:
+      type: object
+      required: [serialNo, faultCode, faultSymptom]
+      properties:
+        serialNo:
+          type: string
+          example: SN-GREE-8821
+        faultCode:
+          type: string
+          example: E6
+        faultSymptom:
+          type: string
+        serviceMode:
+          type: string
+          enum: [remote_guide, onsite_repair, mail_in, replacement, goodwill]
+        customerName:
+          type: string
+        customerContact:
+          type: string
+        region:
+          type: string
+        purchaseDate:
+          type: string
+          format: date
+        externalSourceSystem:
+          type: string
+        externalSourceId:
+          type: string
+        externalSourceVersion:
+          type: string
+    EligibilityCheckRequest:
+      type: object
+      required: [policyId]
+      properties:
+        policyId:
+          type: string
+        purchaseDate:
+          type: string
+          format: date
+        proofStatus:
+          type: string
+          enum: [verified, missing, mismatch]
+        proofRef:
+          type: string
+        exclusionTriggered:
+          type: boolean
+        exclusionDetail:
+          type: string
+        reason:
+          type: string
+    AuthorizeRequest:
+      type: object
+      required: [itemName, approvedQty]
+      properties:
+        serviceMode:
+          type: string
+          enum: [remote_guide, onsite_repair, mail_in, replacement, goodwill]
+        authType:
+          type: string
+          enum: [visit, part, labor, replacement, goodwill]
+        itemName:
+          type: string
+          example: 更换风机电容 1 件
+        partCode:
+          type: string
+          example: CAP-FAN-3.5UF
+        approvedQty:
+          type: integer
+          example: 1
+        approvedAmountCents:
+          type: integer
+          example: 12000
+        customerConsent:
+          type: boolean
+        supersedeAuthId:
+          type: string
+        notes:
+          type: string
+    RepairActionRequest:
+      type: object
+      required: [actionDetail]
+      properties:
+        authorizationId:
+          type: string
+        parentActionId:
+          type: string
+        faultCode:
+          type: string
+        actionType:
+          type: string
+        actionDetail:
+          type: string
+        partName:
+          type: string
+        partSerialNo:
+          type: string
+        oldPartRecovered:
+          type: boolean
+        oldPartSerialNo:
+          type: string
+        consumeQty:
+          type: integer
+        laborAmountCents:
+          type: integer
+        partsAmountCents:
+          type: integer
+        testResult:
+          type: string
+          enum: [passed, failed, waived, pending]
+        testNotes:
+          type: string
+        waiverReason:
+          type: string
+    ReplacementRequest:
+      type: object
+      required: [newSerialNo]
+      properties:
+        authorizationId:
+          type: string
+        oldSerialNo:
+          type: string
+        newSerialNo:
+          type: string
+        oldUnitReturnStatus:
+          type: string
+          enum: [pending, in_transit, received, scrapped]
+        amountCents:
+          type: integer
+        notes:
+          type: string
+    CustomerConfirmationRequest:
+      type: object
+      required: [confirmedByName]
+      properties:
+        confirmedByName:
+          type: string
+        contactChannel:
+          type: string
+          enum: [phone, sms, wechat, onsite_sign]
+        confirmed:
+          type: boolean
+        satisfactionScore:
+          type: integer
+          minimum: 1
+          maximum: 5
+        feedback:
+          type: string
+        proofAttachmentId:
+          type: string
+paths:
+  /api/health:
+    get:
+      summary: Service liveness check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+  /api/me:
+    get:
+      summary: Get current authenticated user profile and permissions
+      responses:
+        "200":
+          description: User context and role capabilities
+  /api/dashboard:
+    get:
+      summary: Get warranty workspace dashboard summary
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard KPIs, recent claims, and outbox status
+  /api/metrics:
+    get:
+      summary: Get fixed-denominator warranty analytics (closed claims)
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: supplier
+          in: query
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Claim rate, first-time fix rate, avg resolution hours, repeat fault rate, policy cost, supplier and batch trends
+  /api/policies:
+    get:
+      summary: List frozen warranty policy versions
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: region
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Policy list
+    post:
+      summary: Create a frozen warranty policy
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePolicyRequest"
+      responses:
+        "201":
+          description: Policy created
+        "409":
+          description: Idempotency conflict
+  /api/policies/{id}/versions:
+    post:
+      summary: Publish a new immutable policy version without altering historical checks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePolicyRequest"
+      responses:
+        "201":
+          description: New policy version created
+  /api/assets:
+    get:
+      summary: List covered assets filtered by serial, batch, region, supplier, or status
+      parameters:
+        - name: serial_no
+          in: query
+          schema:
+            type: string
+        - name: batch_no
+          in: query
+          schema:
+            type: string
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: supplier
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset list
+    post:
+      summary: Register a covered asset
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Asset created
+  /api/assets/import-preview:
+    post:
+      summary: Validate CSV asset import and return row-level errors
+      responses:
+        "200":
+          description: Preview result
+  /api/assets/import-commit:
+    post:
+      summary: Commit validated CSV assets into registry
+      responses:
+        "200":
+          description: Commit summary
+  /api/claims:
+    get:
+      summary: List warranty claims (strict structured filtering only; no global search protocol)
+      parameters:
+        - name: serial_no
+          in: query
+          schema:
+            type: string
+        - name: claim_no
+          in: query
+          schema:
+            type: string
+        - name: policy_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: supplier
+          in: query
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: repeat_only
+          in: query
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paginated claim list
+    post:
+      summary: Create a new warranty claim with automatic 90-day repeat fault detection
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClaimRequest"
+      responses:
+        "201":
+          description: Claim created
+  /api/claims/{id}:
+    get:
+      summary: Get full warranty claim detail including snapshots, authorizations, repairs, replacements, confirmations, attachments, and audit events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim detail
+  /api/claims/{id}/eligibility:
+    post:
+      summary: Evaluate warranty eligibility and persist frozen policy snapshot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EligibilityCheckRequest"
+      responses:
+        "200":
+          description: Eligibility check persisted
+  /api/claims/{id}/authorize:
+    post:
+      summary: Grant repair, part, visit, replacement, or goodwill authorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorizeRequest"
+      responses:
+        "201":
+          description: Authorization created
+  /api/claims/{id}/authorizations/{authId}/cancel:
+    post:
+      summary: Cancel remaining unused balance of an authorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: authId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Authorization updated
+  /api/claims/{id}/repair-actions:
+    post:
+      summary: Record a repair action or revision, atomically consuming authorization quota
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RepairActionRequest"
+      responses:
+        "201":
+          description: Repair action recorded
+        "409":
+          description: Authorization exhausted or amount exceeded
+  /api/claims/{id}/replacement:
+    post:
+      summary: Bind one-to-one replacement asset serial to old asset serial
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplacementRequest"
+      responses:
+        "201":
+          description: Replacement bound
+        "409":
+          description: One-to-one serial conflict
+  /api/claims/{id}/customer-confirmation:
+    post:
+      summary: Record customer confirmation and satisfaction feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerConfirmationRequest"
+      responses:
+        "201":
+          description: Customer confirmation recorded
+  /api/claims/{id}/hold:
+    post:
+      summary: Put claim on hold with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim held
+  /api/claims/{id}/close:
+    post:
+      summary: Close claim (requires customer confirmation AND passed/waived test or replacement)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Claim closed
+        "409":
+          description: Missing customer confirmation or test result/waiver
+  /api/claims/{id}/reopen:
+    post:
+      summary: Reopen a closed, held, or ineligible claim with audit reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Claim reopened
+  /api/claims/{id}/ai-brief:
+    get:
+      summary: Read-only AI eligibility checklist, customer draft, and repeat fault summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read-only AI assistance payload
+  /api/claims/{id}/attachments:
+    post:
+      summary: Upload claim photo/document attachment (<=20 MB, random key, SHA-256 dedup)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Attachment uploaded
+  /api/attachments/{fileKey}/download:
+    get:
+      summary: Re-authorized attachment download gated by regional access scope
+      parameters:
+        - name: fileKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File binary stream
+        "403":
+          description: Unauthorized regional access
+  /api/attachments/{fileKey}/short-link:
+    post:
+      summary: Generate short-lived download link after re-authorizing requester
+      parameters:
+        - name: fileKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Short-lived download URL
+  /api/export/claims.csv:
+    get:
+      summary: Export filtered claims CSV (requires explicit export permission)
+      responses:
+        "200":
+          description: CSV file with timezone and filter metadata
+        "403":
+          description: Missing export permission
+  /api/export/metrics.csv:
+    get:
+      summary: Export fixed-denominator warranty metrics CSV
+      responses:
+        "200":
+          description: CSV file
+  /api/views:
+    get:
+      summary: List saved filter views
+      responses:
+        "200":
+          description: Saved views
+    post:
+      summary: Save current filter combination as view
+      responses:
+        "201":
+          description: Saved view created
+  /api/views/{id}:
+    delete:
+      summary: Delete a saved view
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+  /api/outbox:
+    get:
+      summary: List local notification outbox entries
+      responses:
+        "200":
+          description: Outbox items
+  /api/outbox/{id}/retry:
+    post:
+      summary: Retry a failed or pending outbox notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retry result
+  /api/audit-events:
+    get:
+      summary: List append-only warranty audit events
+      responses:
+        "200":
+          description: Audit events
+  /api/roles:
+    get:
+      summary: List role bindings and regional/export scopes
+      responses:
+        "200":
+          description: Role bindings
+    post:
+      summary: Grant scoped role, export, or sensitive PII permission
+      responses:
+        "201":
+          description: Role granted
+  /api/roles/{id}:
+    delete:
+      summary: Revoke a role binding while preserving historical snapshots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Role revoked

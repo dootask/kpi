@@ -1,0 +1,111 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要宿主平台 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: RENTAL_ADMIN_USER_IDS
+    label:
+      en: Rental Administrators
+      zh: 借还系统管理员
+    placeholder:
+      en: Select administrators who manage depots, pools, rates, role bindings, and audit
+      zh: 选择具备库点配置、资源池维护、计费模板、角色授权与审计权限的管理员
+    description:
+      en: Leave empty to grant access to system administrators. Takes effect after restart.
+      zh: 留空时默认系统管理员具备管理权限；修改后需重启应用生效
+    type: user_select
+  - name: RENTAL_CUSTODIAN_USER_IDS
+    label:
+      en: Depot Custodians
+      zh: 器材保管人
+    placeholder:
+      en: Select custodians who manage pools, scan checkout/return handoffs, inspect returned items, and lock maintenance
+      zh: 选择负责资源池建档、扫码出借/归还点检、复检放行及维护封锁的保管人
+    type: user_select
+  - name: RENTAL_DISPATCHER_USER_IDS
+    label:
+      en: Schedule Dispatchers
+      zh: 档期调度员
+    placeholder:
+      en: Select dispatchers who approve bookings, arbitrate conflicts, swap replacement units, and issue guest links
+      zh: 选择负责预约审批、冲突仲裁、替换机改配及签发外客门户链接的调度员
+    type: user_select
+  - name: RENTAL_FINANCE_USER_IDS
+    label:
+      en: Deposit Finance Reviewers
+      zh: 押金财务专员
+    placeholder:
+      en: Select finance staff who manage deposit collection, refunds, deduction reviews, and receivables
+      zh: 选择负责押金实收登记、分笔退还、抵扣复核与额外应收核算的财务专员
+    type: user_select
+  - name: RENTAL_AUDITOR_USER_IDS
+    label:
+      en: Read-Only Auditors
+      zh: 独立审计员
+    placeholder:
+      en: Select read-only auditors who inspect redacted audit logs and reports
+      zh: 选择具备脱敏审计事件与报表只读查阅权限的独立审计员
+    type: user_select
+  - name: RENTAL_SKIP_SEED
+    label:
+      en: Sample Data
+      zh: 预置演示数据
+    description:
+      en: Only takes effect on first startup when the database is empty.
+      zh: 仅在首次启动且数据库为空时生效
+    type: select
+    options:
+      - label:
+          en: Load sample depots, camera kits sharing a unique lens, overdue alerts, and deposit ledger
+          zh: 预置库点、共享唯一镜头双套装、超期阻断与押金结算演示数据
+        value: "false"
+      - label:
+          en: Start with empty database
+          zh: 不创建演示数据（空库启动）
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Item Rental
+      zh: 物品借还
+    url: "apps/rental/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: rental
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: rental
+    name:
+      en: Item Rental
+      zh: 物品借还
+    endpoint: apps/rental/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 78

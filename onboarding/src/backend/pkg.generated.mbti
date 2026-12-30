@@ -1,0 +1,427 @@
+// Generated file, DON'T EDIT IT
+package "dootask/onboarding_server"
+
+import {
+  "dootask/plugin_kit",
+  "moonbit-community/sqlite3",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const APP_VERSION : String = "0.1.0"
+
+pub const DEFAULT_BOT_NAME : String = "入离职助手"
+
+pub const MAX_ATTACHMENT_BYTES : Int32 = 10485760
+
+pub const PROBATION_SOON_DAYS : Int32 = 14
+
+pub fn add_days_iso(String, Int32) -> String
+
+pub fn build_open_process_card(String?, String, app_id? : String, tab? : String) -> String
+
+pub fn can_access_process(AuthUser, EmployeeProcess, Array[Int32]) -> Bool
+
+pub fn can_edit_process_item(AuthUser, EmployeeProcess, ProcessItem) -> Bool
+
+pub fn can_manage_process(AuthUser, EmployeeProcess) -> Bool
+
+pub fn decision_label_zh(String) -> String
+
+pub fn diff_days_iso(String, String) -> Int32?
+
+pub fn escape_html_text(String) -> String
+
+pub fn json_bool(Map[String, @json.Json], String, Bool) -> Bool
+
+pub fn json_int(Map[String, @json.Json], String, Int32) -> Int32
+
+pub fn json_opt_int(Map[String, @json.Json], String) -> Int32?
+
+pub fn json_opt_str(Map[String, @json.Json], String) -> String?
+
+pub fn json_str(Map[String, @json.Json], String, String) -> String
+
+pub fn match_probation_alert_tier(Int32?) -> String?
+
+pub fn normalize_avatar(String, dootask_server? : String) -> String
+
+pub fn parse_ymd(String) -> (Int32, Int32, Int32)?
+
+pub fn plain_text_to_task_html(String) -> String
+
+pub fn role_label_zh(String) -> String
+
+pub fn stage_label_zh(String) -> String
+
+pub fn today_iso_date() -> String
+
+pub fn valid_owner_role(String) -> Bool
+
+pub fn valid_probation_decision(String) -> Bool
+
+pub fn valid_process_status(String) -> Bool
+
+pub fn valid_process_type(String) -> Bool
+
+pub fn valid_stage(String, String) -> Bool
+
+// Errors
+
+// Types and methods
+pub(all) struct AppConfig {
+  db_path : String
+  uploads_dir : String
+  static_dir : String
+  dootask_server : String
+  app_id : String
+  app_secret : String
+  admin_user_ids : Array[Int32]
+  default_it_user_ids : Array[Int32]
+  skip_seed : Bool
+  version : String
+  dev_bypass_auth : Bool
+}
+
+pub struct AppState {
+  config : AppConfig
+  store : Store
+  auth : @plugin_kit.AuthStore
+  service_tokens : @plugin_kit.ServiceTokenManager
+  downloads : @plugin_kit.ShortLinkStore
+  user_cache : Map[Int32, UserLite]
+  mut auth_hook : ((String) -> AuthUser?)?
+  mut notify_hook : ((Int32, String) -> Bool)?
+  mut badge_hook : ((Int32, Int32) -> Unit)?
+  mut departments_hook : ((String) -> Array[DepartmentLite])?
+  mut projects_hook : ((String) -> Array[DooTaskProjectLite])?
+  mut pending_tasks_hook : ((Int32, String) -> Int32)?
+  mut create_task_hook : ((Int32, String, String, Array[Int32]) -> @plugin_kit.CreatedTask)?
+}
+pub fn AppState::close(Self) -> Unit
+pub async fn AppState::count_user_pending_tasks(Self, Int32, String) -> Int32
+pub async fn AppState::dispatch_item_as_task(Self, EmployeeProcess, ProcessItem, Int32, String) -> @plugin_kit.CreatedTask raise @plugin_kit.ApiFail
+pub async fn AppState::ensure_bot(Self, String?) -> BotConfig?
+pub async fn AppState::handle_request(Self, @http.Request, &@io.Reader, @http.ServerConnection) -> Unit
+pub fn AppState::init(AppConfig) -> Self raise @plugin_kit.ApiFail
+pub async fn AppState::list_dootask_departments(Self, String) -> Array[DepartmentLite]
+pub async fn AppState::list_dootask_projects(Self, String) -> Array[DooTaskProjectLite]
+pub async fn AppState::notify_group(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::notify_user(Self, Int32, String, operator_token? : String?) -> Bool
+pub async fn AppState::refresh_all_user_badges(Self, extra_user_ids? : Array[Int32], today? : String) -> Unit
+pub async fn AppState::resolve_users(Self, Array[Int32], String?) -> Map[Int32, UserLite]
+pub async fn AppState::run_reminder_scan(Self, today? : String, operator_token? : String?) -> ReminderScanResult
+pub async fn AppState::serve(Self, @http.Server) -> Unit
+pub fn AppState::set_auth_hook(Self, ((String) -> AuthUser?)?) -> Unit
+pub fn AppState::set_badge_hook(Self, ((Int32, Int32) -> Unit)?) -> Unit
+pub fn AppState::set_create_task_hook(Self, ((Int32, String, String, Array[Int32]) -> @plugin_kit.CreatedTask)?) -> Unit
+pub fn AppState::set_departments_hook(Self, ((String) -> Array[DepartmentLite])?) -> Unit
+pub fn AppState::set_notify_hook(Self, ((Int32, String) -> Bool)?) -> Unit
+pub fn AppState::set_pending_tasks_hook(Self, ((Int32, String) -> Int32)?) -> Unit
+pub fn AppState::set_projects_hook(Self, ((String) -> Array[DooTaskProjectLite])?) -> Unit
+pub async fn AppState::sync_user_badge(Self, Int32, Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUser {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+  is_admin : Bool
+  token : String
+}
+pub fn AuthUser::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BotConfig {
+  userid : Int32?
+  token : String
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DashboardSummary {
+  active_onboarding : Int32
+  probation_due_soon : Int32
+  active_offboarding : Int32
+  overdue_items : Int32
+  completed_total : Int32
+  my_pending_items : Int32
+  department_stats : Array[DepartmentCompletionStat]
+}
+pub fn DashboardSummary::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DepartmentCompletionStat {
+  department_name : String
+  process_count : Int32
+  total_items : Int32
+  completed_items : Int32
+  on_time_items : Int32
+  overdue_items : Int32
+  on_time_rate_pct : Int32
+}
+pub fn DepartmentCompletionStat::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DepartmentLite {
+  id : Int32
+  name : String
+  parent_id : Int32
+  level : Int32
+}
+pub fn DepartmentLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DooTaskProjectLite {
+  id : Int32
+  name : String
+  desc : String
+}
+pub fn DooTaskProjectLite::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EmployeeProcess {
+  id : String
+  process_type : String
+  status : String
+  employee_user_id : Int32
+  employee_name : String
+  employee_avatar : String
+  job_title : String
+  department_name : String
+  template_id : String
+  template_name : String
+  start_date : String
+  probation_end_date : String
+  manager_id : Int32
+  manager_name : String
+  manager_avatar : String
+  mentor_id : Int32
+  mentor_name : String
+  mentor_avatar : String
+  hr_id : Int32
+  hr_name : String
+  hr_avatar : String
+  it_id : Int32
+  it_name : String
+  it_avatar : String
+  notify_group_id : Int32
+  notify_group_name : String
+  leave_reason : String
+  dootask_pending_tasks : Int32
+  dootask_project_id : Int32
+  notes : String
+  completed_at : String
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  metrics : ProcessMetrics
+  probation_decision : String
+}
+pub fn EmployeeProcess::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProbationReview {
+  id : String
+  process_id : String
+  self_summary : String
+  self_achievements : String
+  self_submitted_at : String
+  mentor_comment : String
+  mentor_submitted_by : Int32
+  mentor_submitted_by_name : String
+  mentor_submitted_at : String
+  manager_score_performance : Int32
+  manager_score_collaboration : Int32
+  manager_score_culture : Int32
+  manager_avg_score : Double
+  manager_comment : String
+  decision : String
+  extended_to_date : String
+  approved_by : Int32
+  approved_by_name : String
+  approved_at : String
+  updated_at : String
+}
+pub fn ProbationReview::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProcessAttachment {
+  id : String
+  process_id : String
+  item_id : String
+  filename : String
+  stored_name : String
+  mime : String
+  size : Int32
+  uploaded_by : Int32
+  uploaded_by_name : String
+  created_at : String
+}
+pub fn ProcessAttachment::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProcessDetail {
+  process : EmployeeProcess
+  items : Array[ProcessItem]
+  probation : ProbationReview?
+  attachments : Array[ProcessAttachment]
+  timeline : Array[TimelineEvent]
+}
+pub fn ProcessDetail::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProcessItem {
+  id : String
+  process_id : String
+  stage : String
+  title : String
+  description : String
+  owner_role : String
+  assignee_id : Int32
+  assignee_name : String
+  assignee_avatar : String
+  mandatory : Bool
+  due_date : String
+  resource_url : String
+  resource_label : String
+  status : String
+  completed_by : Int32
+  completed_by_name : String
+  completed_at : String
+  signoff_note : String
+  dootask_task_id : Int32
+  dootask_project_id : Int32
+  sort_order : Int32
+  is_overdue : Bool
+}
+pub fn ProcessItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProcessMetrics {
+  total_items : Int32
+  completed_items : Int32
+  mandatory_total : Int32
+  mandatory_completed : Int32
+  overdue_items : Int32
+  progress_pct : Int32
+  days_until_probation : Int32?
+  probation_due_soon : Bool
+}
+pub fn ProcessMetrics::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProcessTemplate {
+  id : String
+  name : String
+  process_type : String
+  department_name : String
+  description : String
+  is_default : Bool
+  created_by : Int32
+  created_at : String
+  updated_at : String
+  items : Array[TemplateItem]
+}
+pub fn ProcessTemplate::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReminderScanResult {
+  scanned_processes : Int32
+  probation_alerts : Int32
+  overdue_alerts : Int32
+}
+pub fn ReminderScanResult::to_json(Self) -> @json.Json
+
+pub struct Store {
+  conn : @sqlite3.Connection
+  uploads_dir : String
+}
+pub async fn Store::add_process_item(Self, String, Map[String, @json.Json], AuthUser, today? : String) -> ProcessItem raise @plugin_kit.ApiFail
+pub fn Store::add_timeline_event(Self, String, String, String, Int32, String, String, String, String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::bind_item_dootask_task(Self, String, Int32, Int32) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::close(Self) -> Unit
+pub async fn Store::complete_process(Self, String, AuthUser, note? : String, today? : String) -> Result[ProcessDetail, Array[ProcessItem]] raise @plugin_kit.ApiFail
+pub fn Store::count_user_badge(Self, Int32, Bool, today? : String) -> Int32 raise @plugin_kit.ApiFail
+pub async fn Store::create_attachment(Self, String, String, String, String, String, Int32, AuthUser) -> ProcessAttachment raise @plugin_kit.ApiFail
+pub async fn Store::create_process(Self, Map[String, @json.Json], AuthUser, dootask_pending_tasks? : Int32, today? : String) -> ProcessDetail raise @plugin_kit.ApiFail
+pub async fn Store::create_template(Self, String, String, String, String, Bool, Array[Map[String, @json.Json]], Int32) -> ProcessTemplate raise @plugin_kit.ApiFail
+pub fn Store::delete_attachment(Self, String) -> ProcessAttachment? raise @plugin_kit.ApiFail
+pub fn Store::delete_process(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_process_item(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::delete_template(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::get_all_participant_user_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_attachment(Self, String) -> ProcessAttachment? raise @plugin_kit.ApiFail
+pub fn Store::get_bot_config(Self) -> BotConfig raise @plugin_kit.ApiFail
+pub fn Store::get_dashboard_for_user(Self, AuthUser, today? : String) -> DashboardSummary raise @plugin_kit.ApiFail
+pub fn Store::get_known_admin_ids(Self) -> Array[Int32] raise @plugin_kit.ApiFail
+pub fn Store::get_kv(Self, String) -> String? raise @plugin_kit.ApiFail
+pub fn Store::get_my_onboarding_detail(Self, AuthUser, today? : String) -> ProcessDetail? raise @plugin_kit.ApiFail
+pub fn Store::get_probation_review(Self, String) -> ProbationReview? raise @plugin_kit.ApiFail
+pub fn Store::get_process_detail(Self, String, today? : String) -> ProcessDetail? raise @plugin_kit.ApiFail
+pub fn Store::get_process_item(Self, String, today? : String) -> ProcessItem? raise @plugin_kit.ApiFail
+pub fn Store::get_template(Self, String) -> ProcessTemplate? raise @plugin_kit.ApiFail
+pub fn Store::has_alert_sent(Self, String) -> Bool raise @plugin_kit.ApiFail
+pub fn Store::list_all_processes_raw(Self, today? : String) -> Array[(EmployeeProcess, Array[ProcessItem])] raise @plugin_kit.ApiFail
+pub fn Store::list_attachments(Self, String) -> Array[ProcessAttachment] raise @plugin_kit.ApiFail
+pub fn Store::list_pending_mandatory_items(Self, String, today? : String) -> Array[ProcessItem] raise @plugin_kit.ApiFail
+pub fn Store::list_process_items(Self, String, today? : String) -> Array[ProcessItem] raise @plugin_kit.ApiFail
+pub fn Store::list_processes_for_user(Self, AuthUser, process_type? : String, status? : String, department? : String, keyword? : String, probation_soon? : Bool, mine_only? : Bool, today? : String) -> Array[EmployeeProcess] raise @plugin_kit.ApiFail
+pub fn Store::list_template_items(Self, String) -> Array[TemplateItem] raise @plugin_kit.ApiFail
+pub fn Store::list_templates(Self, process_type? : String) -> Array[ProcessTemplate] raise @plugin_kit.ApiFail
+pub fn Store::list_timeline(Self, String) -> Array[TimelineEvent] raise @plugin_kit.ApiFail
+pub fn Store::mark_alert_sent(Self, String, String, String, item_id? : String, sent_at? : String) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::open(String, uploads_dir? : String, skip_seed? : Bool) -> Self raise @plugin_kit.ApiFail
+pub fn Store::record_known_admin(Self, Int32) -> Unit raise @plugin_kit.ApiFail
+pub async fn Store::save_probation_review(Self, String, Map[String, @json.Json], AuthUser, today? : String) -> ProcessDetail raise @plugin_kit.ApiFail
+pub fn Store::set_bot_config(Self, BotConfig) -> Unit raise @plugin_kit.ApiFail
+pub fn Store::set_kv(Self, String, String) -> Unit raise @plugin_kit.ApiFail
+pub async fn Store::update_process(Self, String, Map[String, @json.Json], AuthUser, today? : String) -> ProcessDetail? raise @plugin_kit.ApiFail
+pub async fn Store::update_process_item(Self, String, Map[String, @json.Json], AuthUser, today? : String) -> ProcessItem? raise @plugin_kit.ApiFail
+pub async fn Store::update_template(Self, String, Map[String, @json.Json]) -> ProcessTemplate? raise @plugin_kit.ApiFail
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TemplateItem {
+  id : String
+  template_id : String
+  stage : String
+  title : String
+  description : String
+  owner_role : String
+  mandatory : Bool
+  due_offset_days : Int32
+  resource_url : String
+  resource_label : String
+  sort_order : Int32
+}
+pub fn TemplateItem::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TimelineEvent {
+  id : String
+  process_id : String
+  event_type : String
+  actor_id : Int32
+  actor_name : String
+  summary : String
+  detail : String
+  created_at : String
+}
+pub fn TimelineEvent::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserLite {
+  userid : Int32
+  nickname : String
+  email : String
+  avatar : String
+}
+pub fn UserLite::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

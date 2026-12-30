@@ -1,0 +1,19 @@
+name:
+  en: Cross-Project BI Insights
+  zh: 跨项目效能与负荷 BI
+description:
+  en: Pull live project progress, catch delays and overloaded teammates fast, and post weekly digests to chat.
+  zh: 拉通多项目真实进度，一眼揪出延期卡点和超负荷成员，周报定时发进群。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/bi-insights
+tags:
+  - BI
+  - 效能分析
+  - 项目组合
+  - 工作负荷
+  - 风险预警
+  - bi-insights
+categories:
+  - project
+  - data

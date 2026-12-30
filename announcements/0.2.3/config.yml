@@ -1,0 +1,92 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window and app token support"
+    zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
+
+permissions:
+  - contacts/departments
+  - users/info/departments
+  - users/search
+  - users/bot/list
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+fields:
+  - name: ANNOUNCEMENTS_ADMIN_USER_IDS
+    label:
+      en: Administrator
+      zh: 管理员
+    placeholder:
+      en: Select users who can manage all announcements and categories
+      zh: 选择可管理全部公告与分类的用户
+    description:
+      en: Leave empty to let system administrators act as admins. Restart the app after changing.
+      zh: 留空时由系统管理员担任管理员；修改后需重启应用生效
+    type: user_select
+  - name: ANNOUNCEMENTS_NUDGE_COOLDOWN_MINUTES
+    label:
+      en: Nudge Cooldown (Minutes)
+      zh: 催办冷却时间（分钟）
+    placeholder:
+      en: "30"
+      zh: "30"
+    description:
+      en: Minimum interval between consecutive unread nudge pushes for the same announcement.
+      zh: 同一公告两次一键催办未读成员之间的最小间隔时间（默认 30 分钟）
+    type: number
+    default: 30
+  - name: ANNOUNCEMENTS_SKIP_SEED
+    label:
+      en: Sample Announcements
+      zh: 示例公告
+    description:
+      en: Only takes effect on first startup when no announcements exist.
+      zh: 仅在首次启动且尚无公告时生效
+    type: select
+    options:
+      - label:
+          en: Create sample announcements and categories
+          zh: 创建示例公告与默认分类
+        value: "false"
+      - label:
+          en: Start with empty workspace
+          zh: 不创建示例数据
+        value: "true"
+    default: "false"
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: Announcements
+      zh: 企业公告
+    url: "apps/announcements/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: announcements
+  port: 3000
+
+knowledge_base: ./ai-kb
+
+search:
+  - key: announcements
+    name:
+      en: Announcements
+      zh: 企业公告
+    endpoint: apps/announcements/api/unified-search
+    menu_key: home
+    icon: ./logo.svg
+    visible_to: all
+    order: 60

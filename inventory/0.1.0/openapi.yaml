@@ -1,0 +1,178 @@
+openapi: 3.0.3
+info:
+  title: DooTask Inventory & Warehouse API
+  version: 0.1.0
+  description: REST API for the DooTask Inventory & Warehouse plugin (100% MoonBit 1.0 Native backend).
+servers:
+  - url: /apps/inventory
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /api/me:
+    get:
+      summary: Current authenticated user, roles, low-stock badge count, and alert settings
+      responses:
+        '200':
+          description: User context & alert config
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      summary: Inventory valuation, 7/30-day trend, gross profit summary, shortage & slow-moving rankings
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            enum: [7, 30]
+            default: 7
+      responses:
+        '200':
+          description: Dashboard analytics payload
+  /api/skus:
+    get:
+      summary: List SKUs with per-warehouse stock distribution, moving average cost, and valuation
+      responses:
+        '200':
+          description: SKU list
+    post:
+      summary: Create SKU with global unique code lock
+      responses:
+        '201':
+          description: Created SKU
+        '409':
+          description: Duplicate SKU code (SKU_DUPLICATE)
+  /api/skus/import:
+    post:
+      summary: Batch import SKUs from parsed Excel rows with XSS & formula-injection protection
+      responses:
+        '200':
+          description: Import summary (imported, skipped, errors)
+  /api/skus/{id}:
+    get:
+      summary: Get single SKU detail with per-warehouse stock and recent ledger entries
+      responses:
+        '200':
+          description: SKU detail
+    put:
+      summary: Update SKU fields and safety stock thresholds
+      responses:
+        '200':
+          description: Updated SKU
+        '409':
+          description: Duplicate SKU code (SKU_DUPLICATE)
+    delete:
+      summary: Delete SKU (admin only; rejected if stock > 0 or ledger exists unless archived)
+      responses:
+        '200':
+          description: Deleted or archived
+  /api/warehouses:
+    get:
+      summary: List warehouses with live SKU count, total quantity, and total valuation
+      responses:
+        '200':
+          description: Warehouse list
+    post:
+      summary: Create warehouse (admin only)
+      responses:
+        '201':
+          description: Created warehouse
+  /api/warehouses/{id}:
+    put:
+      summary: Update warehouse details (admin only)
+      responses:
+        '200':
+          description: Updated warehouse
+    delete:
+      summary: Delete empty warehouse (admin only)
+      responses:
+        '200':
+          description: Deleted
+  /api/orders:
+    get:
+      summary: List purchase inbound, sales outbound, transfer, and stocktake orders
+      responses:
+        '200':
+          description: Order list
+    post:
+      summary: Submit stock order in an atomic BEGIN IMMEDIATE transaction
+      responses:
+        '201':
+          description: Created order with recalculated cost/profit and immutable ledger entries
+        '409':
+          description: Insufficient stock (INSUFFICIENT_STOCK)
+  /api/orders/{id}:
+    get:
+      summary: Get full stock order detail with line items and ledger rows
+      responses:
+        '200':
+          description: Order detail
+  /api/ledger:
+    get:
+      summary: Query immutable stock movement audit ledger by SKU, warehouse, order type, or keyword
+      responses:
+        '200':
+          description: Ledger entries
+  /api/partners:
+    get:
+      summary: List suppliers and customers with cumulative trade volume
+      responses:
+        '200':
+          description: Partner list
+    post:
+      summary: Create supplier or customer
+      responses:
+        '201':
+          description: Created partner
+  /api/partners/{id}:
+    put:
+      summary: Update supplier or customer
+      responses:
+        '200':
+          description: Updated partner
+    delete:
+      summary: Delete supplier or customer (admin only)
+      responses:
+        '200':
+          description: Deleted
+  /api/settings:
+    get:
+      summary: Get inventory alert group settings
+      responses:
+        '200':
+          description: Settings object
+    put:
+      summary: Update default low-stock alert group (admin only)
+      responses:
+        '200':
+          description: Updated settings
+  /api/alerts/low-stock:
+    post:
+      summary: Trigger low-stock replenishment alert card to DooTask procurement group
+      responses:
+        '200':
+          description: Alert dispatch result
+  /api/alerts/logs:
+    get:
+      summary: List recent low-stock alert dispatch logs
+      responses:
+        '200':
+          description: Alert logs
+  /api/exports:
+    post:
+      summary: Register generated .xlsx base64 payload and return 60s one-time download link
+      responses:
+        '200':
+          description: Short link URL
+  /api/downloads/{token}:
+    get:
+      summary: Consume 60s one-time short link (returns 404 on second access)
+      responses:
+        '200':
+          description: File binary stream
+        '404':
+          description: Expired or already consumed

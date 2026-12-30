@@ -1,0 +1,242 @@
+openapi: 3.1.0
+info:
+  title: Returns & RMA API
+  version: 0.1.0
+  description: >
+    REST API for the Returns & RMA reverse fulfillment workspace.
+    Provides strict server-side quota conservation (eligible = fulfilled - settled - in_flight),
+    integer-cent promotional discount refund previews, multi-parcel partial-refund gates,
+    RMA audit timelines, and non-destructive RMA draft creation.
+    AI agents are strictly scoped to read, check eligibility, preview refunds, inspect timelines,
+    and create drafts; financial refund receipts, replacement dispatches, approvals, and deletions
+    require human review in the UI.
+servers:
+  - url: /apps/returns
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Workspace application Bearer token (dta_*)
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Return authenticated user identity, role flags, and pending RMA badge count
+      responses:
+        '200':
+          description: Authenticated user context
+        '401':
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Return KPI overview of RMAs, warehouse backlog, disputes, and refunded totals
+      responses:
+        '200':
+          description: Dashboard KPI summary
+        '401':
+          description: Unauthorized
+  /api/eligibility/check:
+    post:
+      operationId: checkEligibility
+      summary: Check return/exchange eligibility and server-side quota conservation for an order and requested lines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderNo]
+              properties:
+                orderNo:
+                  type: string
+                  example: 'ORD-202612-3003'
+                requestType:
+                  type: string
+                  enum: [return_refund, exchange]
+                  default: return_refund
+                reasonCode:
+                  type: string
+                  default: quality_defect
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      orderLineId:
+                        type: string
+                        example: 'ol_3003_1'
+                      requestedQty:
+                        type: integer
+                        minimum: 1
+                        example: 1
+      responses:
+        '200':
+          description: Per-line eligibility, remaining quota breakdown, policy window, and estimated refund cents
+        '401':
+          description: Unauthorized
+        '404':
+          description: Order or order line not found
+  /api/refunds/preview:
+    post:
+      operationId: previewRefund
+      summary: Preview integer-cent refundable net amount, multi-parcel completion gate, and independent shipping cap for an RMA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rmaId]
+              properties:
+                rmaId:
+                  type: string
+                  example: 'RMA-202612-0001'
+                scope:
+                  type: string
+                  enum: [inspected_only, full]
+                  default: inspected_only
+                includeShipping:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Refund preview breakdown with multi-parcel gate status and exact cent caps
+        '401':
+          description: Unauthorized
+        '404':
+          description: RMA not found
+  /api/rmas/{id}/timeline:
+    get:
+      operationId: getRmaTimeline
+      summary: Return RMA summary and chronological audit timeline events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 'RMA-202612-0001'
+      responses:
+        '200':
+          description: RMA record and audit timeline
+        '401':
+          description: Unauthorized
+        '404':
+          description: RMA not found
+  /api/rmas/draft:
+    post:
+      operationId: draftRma
+      summary: Create a pending-review RMA draft while enforcing strict server-side quota conservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderNo, lines]
+              properties:
+                orderNo:
+                  type: string
+                  example: 'ORD-202612-1000'
+                requestType:
+                  type: string
+                  enum: [return_refund, exchange]
+                  default: return_refund
+                reasonCode:
+                  type: string
+                  enum: [quality_defect, damaged_in_transit, wrong_item, size_mismatch, not_as_described, no_longer_needed, other]
+                  default: quality_defect
+                reasonDetail:
+                  type: string
+                expectedParcelCount:
+                  type: integer
+                  minimum: 1
+                  default: 1
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [orderLineId, requestedQty]
+                    properties:
+                      orderLineId:
+                        type: string
+                      requestedQty:
+                        type: integer
+                        minimum: 1
+                      remedyType:
+                        type: string
+                        enum: [refund, exchange]
+                      exchangeVariant:
+                        type: string
+      responses:
+        '201':
+          description: RMA draft created in pending_review status
+        '400':
+          description: Invalid payload
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient role permissions
+        '409':
+          description: Quota exceeded or policy exception required
+  /api/rmas:
+    get:
+      operationId: listRmas
+      summary: List RMAs with optional status and keyword filters
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: RMA list
+        '401':
+          description: Unauthorized
+  /api/policies:
+    get:
+      operationId: listPolicies
+      summary: List configured return & exchange eligibility policies
+      responses:
+        '200':
+          description: Policies list
+        '401':
+          description: Unauthorized
+  /api/analytics:
+    get:
+      operationId: getAnalytics
+      summary: Return SKU return rates, reason distribution, disposition breakdown, and average turnaround hours
+      responses:
+        '200':
+          description: Analytics summary
+        '401':
+          description: Unauthorized

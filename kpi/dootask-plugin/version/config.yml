@@ -1,0 +1,48 @@
+# 应用窗口新配置（key / chrome / permissions）+ @dootask/tools 3.x
+
+permissions:
+  - users/info # 当前用户和负责/管理的部门
+  - users/basic # 按 ID 取姓名头像
+  - users/search # 按部门找成员、迁移时按邮箱对人（含离职）
+  - contacts/departments # 部门树和负责人
+  - dialog/msg/sendbot # 考核、邀请评分的机器人通知
+
+fields:
+  - name: KPI_HR_USER_IDS
+    label:
+      en: HR
+      zh: HR
+    placeholder:
+      en: Select users who manage evaluations
+      zh: 选择负责考核管理的人员
+    description:
+      en: Leave empty to let system administrators act as HR. Restart the app after changing.
+      zh: 留空时由系统管理员担任 HR；修改后需重启应用生效
+    type: user_select
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: KPI
+      zh: 绩效考核
+    url: "apps/kpi?theme={system_theme}"
+    chrome: immersive
+    badge_clear_on_open: false
+  - key: details
+    label:
+      en: KPI Details
+      zh: 考核详情
+    url: "apps/kpi/evaluations?theme={system_theme}"
+    chrome: immersive
+  - key: invitations
+    label:
+      en: Scoring Invitations
+      zh: 评分邀请
+    url: "apps/kpi/invitations?theme={system_theme}"
+    chrome: immersive
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires the new app window and app token support"
+    zh: "需要主程序的新版应用窗口和应用令牌"

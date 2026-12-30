@@ -1,0 +1,95 @@
+require_version:
+  version: ">= 1.11.0"
+  reason:
+    en: "Requires host platform 1.11.0+ app window, app token, and service token support"
+    zh: "需要主程序 1.11.0+ 应用窗口、应用令牌与后台服务令牌支持"
+
+permissions:
+  - project/lists
+  - project/task/lists
+  - users/basic
+  - users/bot/list
+  - users/bot/edit
+  - dialog/lists
+  - dialog/search
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
+  - dialog/msg/sendbot
+
+service_permissions:
+  - project/lists
+  - project/task/lists
+  - dialog/msg/sendtext
+  - dialog/msg/sendbot
+
+fields:
+  - name: BI_ADMIN_USER_IDS
+    label:
+      en: BI Administrators
+      zh: BI 管理员
+    placeholder:
+      en: Select PMO or admins who can view cross-project global portfolio analytics
+      zh: 选择可查看跨项目全局组合视图与管理周报推送的成员
+    description:
+      en: Leave empty to let system administrators act as BI admins. Restart the app after changing.
+      zh: 留空时默认系统管理员为 BI 管理员；修改后需重启应用生效
+    type: user_select
+  - name: BI_OVERLOAD_THRESHOLD
+    label:
+      en: Member Overload Threshold (Active Tasks)
+      zh: 成员超负荷任务阈值
+    placeholder:
+      en: "10"
+      zh: "10"
+    description:
+      en: Members with more than this number of open tasks across projects are highlighted as overloaded (default 10).
+      zh: 成员跨项目进行中任务数超过该阈值时自动标红「超负荷」（默认 10 项）
+    type: number
+    default: 10
+  - name: BI_STALE_DAYS
+    label:
+      en: Stale Task Warning Days
+      zh: 任务停滞预警天数
+    placeholder:
+      en: "7"
+      zh: "7"
+    description:
+      en: Open tasks without updates for at least this many days are flagged as stale risks (default 7 days).
+      zh: 未完成任务超过该天数未更新时自动纳入停滞风险预警清单（默认 7 天）
+    type: number
+    default: 7
+  - name: BI_SYNC_INTERVAL_MINUTES
+    label:
+      en: Background Sync Interval (Minutes)
+      zh: 后台同步间隔（分钟）
+    placeholder:
+      en: "15"
+      zh: "15"
+    description:
+      en: Periodic background incremental sync interval using service token (default 15 minutes).
+      zh: 后台定时使用服务令牌增量同步工作区项目与任务的间隔分钟数（默认 15 分钟）
+    type: number
+    default: 15
+
+menu_items:
+  - key: home
+    location: application
+    label:
+      en: BI Insights
+      zh: 效能 BI
+    url: "apps/bi-insights/?theme={system_theme}&lang={system_lang}"
+    presentation: page
+    chrome: immersive
+    popout: true
+    badge_clear_on_open: false
+    background:
+      light: "#F2F3F5"
+      dark: "#0F0F11"
+
+openapi:
+  file: ./openapi.yaml
+  service: bi-insights
+  port: 3000
+
+knowledge_base: ./ai-kb

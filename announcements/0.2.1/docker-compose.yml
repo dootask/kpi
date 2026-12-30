@@ -1,0 +1,21 @@
+services:
+  announcements:
+    image: "dootask/announcements:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - ANNOUNCEMENTS_ADMIN_USER_IDS=${ANNOUNCEMENTS_ADMIN_USER_IDS}
+      - ANNOUNCEMENTS_NUDGE_COOLDOWN_MINUTES=${ANNOUNCEMENTS_NUDGE_COOLDOWN_MINUTES:-30}
+      - ANNOUNCEMENTS_SKIP_SEED=${ANNOUNCEMENTS_SKIP_SEED:-false}
+      - ANNOUNCEMENTS_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-announcements}
+    volumes:
+      - announcements-data:/app/data
+
+volumes:
+  announcements-data:

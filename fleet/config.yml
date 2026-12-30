@@ -1,0 +1,19 @@
+name:
+  en: Fleet & Vehicle Management
+  zh: 企业用车与车队管理
+description:
+  en: "Keep company cars clash-free: log odometer photos on return, track fuel costs, and catch renewals."
+  zh: 公车不再撞车：时间轴锁档期，出还车拍照记里程，油耗与保险年检到期提醒。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/fleet
+tags:
+  - 用车
+  - 车队
+  - 派车
+  - 行政
+  - 车辆管理
+  - fleet
+  - vehicles
+categories:
+  - admin

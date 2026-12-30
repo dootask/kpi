@@ -1,0 +1,23 @@
+services:
+  loyalty:
+    image: "dootask/loyalty:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - LOYALTY_ADMIN_USER_IDS=${LOYALTY_ADMIN_USER_IDS}
+      - LOYALTY_OPS_USER_IDS=${LOYALTY_OPS_USER_IDS}
+      - LOYALTY_APPROVER_USER_IDS=${LOYALTY_APPROVER_USER_IDS}
+      - LOYALTY_AUDITOR_USER_IDS=${LOYALTY_AUDITOR_USER_IDS}
+      - LOYALTY_SKIP_SEED=${LOYALTY_SKIP_SEED:-false}
+      - LOYALTY_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-loyalty}
+    volumes:
+      - loyalty-data:/app/data
+
+volumes:
+  loyalty-data:

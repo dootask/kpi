@@ -1,0 +1,18 @@
+name:
+  en: Onboarding & Offboarding
+  zh: 入离职与转正中心
+description:
+  en: Split new-hire tasks across HR, IT, and managers, catch probation dates, and verify every exit return.
+  zh: 把入职待办拆到 HR、IT、主管头上，转正到期预警，离职核验不漏资产。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/onboarding
+tags:
+  - 入职
+  - 离职
+  - 转正
+  - HR
+  - onboarding
+  - offboarding
+categories:
+  - hr

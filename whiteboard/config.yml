@@ -1,0 +1,19 @@
+name:
+  en: Whiteboard
+  zh: 无限白板
+description:
+  en: Infinite collaborative canvas for hand-drawn diagrams, sticky notes, architecture sketches, version snapshots, and real-time multi-user co-editing.
+  zh: 无限协同画布，支持手绘框图、便利贴、多人实时同步与光标协作、历史快照回溯及公开只读嵌入分享。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/plugins/tree/main/whiteboard
+tags:
+  - 白板
+  - 协作
+  - 绘图
+  - 流程图
+  - whiteboard
+  - canvas
+categories:
+  - collaboration
+  - document
