@@ -1,0 +1,264 @@
+openapi: 3.0.3
+info:
+  title: DooTask Inspect API
+  version: 0.1.0
+  description: QR-code equipment & facility inspection and maintenance API.
+servers:
+  - url: /apps/inspect
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /api/me:
+    get:
+      summary: Current user context, summary KPIs and alert settings
+      responses:
+        "200":
+          description: Authenticated user & summary
+        "401":
+          description: Unauthorized
+  /api/dashboard:
+    get:
+      summary: Inspection KPI summary, 7-day trend, and overdue points
+      responses:
+        "200":
+          description: Dashboard metrics
+  /api/templates:
+    get:
+      summary: List checklist templates
+      responses:
+        "200":
+          description: Template list
+    post:
+      summary: Create checklist template
+      responses:
+        "201":
+          description: Template created
+  /api/templates/{id}:
+    patch:
+      summary: Update checklist template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Template updated
+    delete:
+      summary: Delete unused checklist template (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+  /api/points:
+    get:
+      summary: List inspection points with overdue & open ticket metrics
+      responses:
+        "200":
+          description: Points list
+    post:
+      summary: Create inspection point with cryptographic QR scan token
+      responses:
+        "201":
+          description: Point created
+  /api/points/{id}:
+    get:
+      summary: Get inspection point details, recent records, and tickets
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Point detail
+    patch:
+      summary: Update inspection point
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Point updated
+    delete:
+      summary: Delete inspection point (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+  /api/points/{id}/regenerate-code:
+    post:
+      summary: Regenerate cryptographic scan token and/or verify code
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tokens regenerated
+  /api/records:
+    get:
+      summary: List inspection check-in records
+      responses:
+        "200":
+          description: Record list
+    post:
+      summary: Submit authenticated inspection check-in
+      responses:
+        "201":
+          description: Record created
+  /api/tickets:
+    get:
+      summary: List abnormal rectification tickets
+      responses:
+        "200":
+          description: Ticket list
+  /api/tickets/{id}:
+    get:
+      summary: Get abnormal ticket detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ticket detail
+    patch:
+      summary: Update ticket workflow state (pending -> in_progress -> pending_review -> closed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ticket updated
+  /api/tickets/{id}/create-task:
+    post:
+      summary: Create linked DooTask maintenance task for an abnormal ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Task created
+  /api/uploads:
+    post:
+      summary: Upload watermarked inspection or rectification photo (JPG/PNG/WebP whitelist)
+      responses:
+        "201":
+          description: Uploaded
+  /api/files/sign:
+    post:
+      summary: Generate 60s one-time signed short link(s) for photo preview or download
+      responses:
+        "200":
+          description: Signed links
+  /api/exports:
+    post:
+      summary: Convert SheetJS dual-sheet .xlsx base64 to 60s one-time short link
+      responses:
+        "200":
+          description: Download link
+  /api/downloads/{token}:
+    get:
+      summary: Consume 60s one-time download/preview short link (2nd GET returns 404)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Binary file payload
+        "404":
+          description: Expired or already consumed
+  /api/public/scan/{code}:
+    get:
+      summary: Public QR scan metadata (privacy-isolated, no internal management fields)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public point & template info
+  /api/public/scan/{code}/upload:
+    post:
+      summary: Public QR watermarked photo upload (JPG/PNG/WebP whitelist)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Uploaded
+  /api/public/scan/{code}/submit:
+    post:
+      summary: Submit public QR inspection check-in with auto-abnormal & cooldown check
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Submitted
+        "409":
+          description: Cooldown active
+  /api/settings:
+    get:
+      summary: Get alert & overdue warning settings
+      responses:
+        "200":
+          description: Settings
+    patch:
+      summary: Update alert settings (admin)
+      responses:
+        "200":
+          description: Updated
+  /api/settings/scan-overdue:
+    post:
+      summary: Trigger overdue missed-inspection scan & alerts (admin)
+      responses:
+        "200":
+          description: Scan result
+  /api/settings/test-alert:
+    post:
+      summary: Send test alert via DooTask bot/group
+      responses:
+        "200":
+          description: Test result

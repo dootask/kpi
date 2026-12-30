@@ -1,0 +1,330 @@
+openapi: 3.1.0
+info:
+  title: DooTask Onboarding & Offboarding Center API
+  version: 0.1.0
+  description: >
+    REST API for employee onboarding, probation evaluation, offboarding handover
+    with mandatory sign-off gate, timeline checklist templates, DooTask task dispatch,
+    secure attachment short links, and dual-sheet Excel exports.
+servers:
+  - url: /apps/onboarding
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+  /api/me:
+    get:
+      summary: Current authenticated user context, badge count, and default IT owners
+      responses:
+        '200':
+          description: User context
+  /api/dashboard:
+    get:
+      summary: Overview KPI counters and per-department on-time completion breakdown
+      responses:
+        '200':
+          description: Dashboard summary
+  /api/my-onboarding:
+    get:
+      summary: Personal onboarding pass view for the current employee
+      responses:
+        '200':
+          description: Personal onboarding process detail
+  /api/templates:
+    get:
+      summary: List onboarding/offboarding workflow templates
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [onboarding, offboarding]
+      responses:
+        '200':
+          description: Template list
+    post:
+      summary: Create a workflow template (HR / Admin only)
+      responses:
+        '201':
+          description: Template created
+        '403':
+          description: Forbidden
+  /api/templates/{id}:
+    patch:
+      summary: Update a workflow template (HR / Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Template updated
+    delete:
+      summary: Delete a workflow template (HR / Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Template deleted
+  /api/processes:
+    get:
+      summary: List accessible employee onboarding/offboarding processes
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [onboarding, offboarding]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [in_progress, probation_review, completed, cancelled]
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: probationSoon
+          in: query
+          schema:
+            type: boolean
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Process list
+    post:
+      summary: Instantiate a new onboarding or offboarding process from a template
+      responses:
+        '201':
+          description: Process created with instantiated timeline checklist
+  /api/processes/{id}:
+    get:
+      summary: Get full process detail including items, probation review, attachments, and timeline
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Process detail
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+    patch:
+      summary: Update process metadata (probation date, owners, notes, status)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated process detail
+    delete:
+      summary: Delete a process (HR / Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/processes/{id}/complete:
+    post:
+      summary: Finalize and archive a process (enforces mandatory sign-off gate)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Process finalized
+        '409':
+          description: Mandatory items pending (code MANDATORY_ITEMS_PENDING)
+  /api/processes/{id}/remind:
+    post:
+      summary: Send DooTask reminder notification to pending checklist assignees
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reminder sent
+  /api/processes/{id}/items:
+    post:
+      summary: Add an ad-hoc checklist item to an active process
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Item added
+  /api/items/{id}:
+    patch:
+      summary: Toggle completion, add sign-off note, or edit a checklist item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Item updated
+    delete:
+      summary: Delete a checklist item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Item deleted
+  /api/items/{id}/dispatch-task:
+    post:
+      summary: Dispatch a checklist item as a real DooTask project task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: DooTask task created and bound
+  /api/processes/{id}/probation:
+    get:
+      summary: Get probation evaluation form for an onboarding process
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Probation review record
+    put:
+      summary: Submit employee self-review, mentor feedback, or manager scorecard & decision
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Probation review saved and process updated
+  /api/processes/{id}/attachments:
+    post:
+      summary: Upload handover proof or signed document (JPG/PNG/WebP/PDF only, max 10MB)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Attachment uploaded
+        '400':
+          description: Disallowed extension, MIME, magic bytes, or disguised script payload
+  /api/attachments/{id}/sign:
+    post:
+      summary: Issue a 60-second single-use download/preview short link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Signed short link
+  /api/downloads/{token}:
+    get:
+      summary: Consume a 60-second single-use download or preview short link
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File binary stream
+        '404':
+          description: Expired or already consumed
+  /api/exports:
+    post:
+      summary: Issue a 60-second single-use short link for dual-sheet .xlsx or CSV ledger export
+      responses:
+        '200':
+          description: Signed export download link
+  /api/dootask/departments:
+    get:
+      summary: Fetch DooTask organization departments
+      responses:
+        '200':
+          description: Department list
+  /api/dootask/projects:
+    get:
+      summary: Fetch accessible DooTask projects for task dispatch
+      responses:
+        '200':
+          description: Project list
+  /api/dootask/users/{userid}/pending-tasks:
+    get:
+      summary: Count uncompleted DooTask tasks for a departing employee
+      parameters:
+        - name: userid
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Pending task count
+  /api/alerts/scan:
+    post:
+      summary: Trigger manual probation & overdue checklist reminder scan (Admin only)
+      responses:
+        '200':
+          description: Scan summary

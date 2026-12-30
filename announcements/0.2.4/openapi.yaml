@@ -1,0 +1,527 @@
+openapi: 3.0.3
+info:
+  title: 企业公告与必达回执 Announcements
+  version: "0.2.1"
+  description: >-
+    DooTask「企业公告与必达回执（announcements）」插件指令接口，供 `doo app call` 与产品内 AI 助手调用。
+
+    后端基于 MoonBit 1.0 Native 单二进制与 SQLite WAL 构建，100% 兼容 v0.1.0 数据与附件目录原地升级。
+    鉴权说明：主程序自动注入当前用户的 `Authorization: Bearer <appToken>`，仅 `/api/health`、`/api/public/*` 与 60 秒一次性 `/api/downloads/{token}` 为公开免鉴权接口。
+
+servers:
+  - url: http://announcements:3000
+    description: 容器内部服务地址（实际目标由 0.2.1/config.yml 的 openapi.service 与 openapi.port 指定）
+
+tags:
+  - name: system
+    description: 服务健康检查
+  - name: identity
+    description: 当前用户身份、组织架构与未读必达计数
+  - name: announcements
+    description: 公告查询、发布、撤回、评论与必达回执
+  - name: categories
+    description: 公告分类查询与维护
+  - name: settings
+    description: 插件全局参数设置
+  - name: files
+    description: 附件安全上传、一次性下载短链与回执导出
+  - name: public
+    description: 对外免登录公开只读接口
+
+paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: 服务健康检查（无需鉴权）
+      tags: [system]
+      responses:
+        "200":
+          description: 服务运行状态
+
+  /api/me:
+    get:
+      operationId: whoami
+      summary: 查询当前用户身份、未读必达数、设置与插件版本
+      tags: [identity]
+      responses:
+        "200":
+          description: 当前用户与未读必达统计
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      userid: { type: integer }
+                      nickname: { type: string }
+                      isAdmin: { type: boolean }
+                  unreadRequiredCount: { type: integer }
+                  version: { type: string }
+                  settings:
+                    $ref: "#/components/schemas/PluginSettings"
+
+  /api/org/departments:
+    get:
+      operationId: list-departments
+      summary: 获取 DooTask 组织部门树（扁平化含层级）
+      tags: [identity]
+      responses:
+        "200":
+          description: 组织部门列表
+
+  /api/announcements:
+    get:
+      operationId: list-announcements
+      summary: 查询公告列表
+      description: 按状态（all/unread_required/published/scheduled/draft/expired/revoked/archived）、分类与关键词筛选公告，置顶优先、发布时间倒序。
+      tags: [announcements]
+      parameters:
+        - name: tab
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [board, mine]
+            default: board
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, unread_required, published, scheduled, draft, expired, revoked, archived]
+            default: all
+        - name: categoryId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: keyword
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: 公告列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Announcement"
+                  unreadRequiredCount: { type: integer }
+
+    post:
+      operationId: create-announcement
+      summary: 创建公告（草稿、定时发布或立即发布）
+      tags: [announcements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementInput"
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  announcement:
+                    $ref: "#/components/schemas/Announcement"
+
+  /api/announcements/{id}:
+    get:
+      operationId: get-announcement
+      summary: 获取公告详情、个人回执与评论
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 公告详情
+
+    patch:
+      operationId: update-announcement
+      summary: 更新公告内容、范围、定时或置顶设置
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementInput"
+      responses:
+        "200":
+          description: 更新成功
+
+    delete:
+      operationId: delete-announcement
+      summary: 删除公告
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除成功
+
+  /api/announcements/{id}/ack:
+    post:
+      operationId: ack-announcement
+      summary: 签收必读公告回执（我已阅读并知晓）
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 回执签收成功并同步更新菜单角标
+
+  /api/announcements/{id}/status:
+    post:
+      operationId: change-announcement-status
+      summary: 变更公告状态（publish / revoke / archive）
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [publish, revoke, archive]
+      responses:
+        "200":
+          description: 状态更新成功
+
+  /api/announcements/{id}/receipts:
+    get:
+      operationId: get-announcement-receipts
+      summary: 查询公告已读与未读统计明细
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 已读/未读统计面板数据
+
+  /api/announcements/{id}/nudge:
+    post:
+      operationId: nudge-unread-members
+      summary: 一键催办未读成员（带冷却保护）
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 催办发送结果
+        "429":
+          description: 催办冷却中
+
+  /api/announcements/{id}/comments:
+    post:
+      operationId: create-comment
+      summary: 发表公告评论
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string }
+      responses:
+        "201":
+          description: 评论发表成功
+
+  /api/announcements/{id}/comments/{commentId}:
+    delete:
+      operationId: delete-comment
+      summary: 删除公告评论
+      tags: [announcements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: commentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 评论删除成功
+
+  /api/categories:
+    get:
+      operationId: list-categories
+      summary: 获取公告分类列表
+      tags: [categories]
+      responses:
+        "200":
+          description: 分类列表
+    post:
+      operationId: create-category
+      summary: 新增公告分类（仅管理员）
+      tags: [categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                color: { type: string }
+                sortOrder: { type: integer }
+      responses:
+        "201":
+          description: 分类创建成功
+
+  /api/categories/{id}:
+    patch:
+      operationId: update-category
+      summary: 修改公告分类（仅管理员）
+      tags: [categories]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 分类更新成功
+    delete:
+      operationId: delete-category
+      summary: 删除公告分类（仅管理员）
+      tags: [categories]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 分类删除成功
+
+  /api/settings:
+    get:
+      operationId: get-settings
+      summary: 获取全局插件设置
+      tags: [settings]
+      responses:
+        "200":
+          description: 插件设置
+    patch:
+      operationId: update-settings
+      summary: 更新全局插件设置（仅管理员）
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PluginSettings"
+      responses:
+        "200":
+          description: 设置已保存
+
+  /api/uploads:
+    post:
+      operationId: upload-attachment
+      summary: 上传公告附件（multipart/form-data，拦截高危类型与伪装脚本）
+      tags: [files]
+      responses:
+        "201":
+          description: 上传成功
+        "400":
+          description: 高危文件或伪装脚本被拦截
+
+  /api/downloads/sign:
+    post:
+      operationId: sign-download
+      summary: 签发附件 60 秒一次性下载短链
+      tags: [files]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileId]
+              properties:
+                fileId: { type: string }
+      responses:
+        "200":
+          description: 返回一次性短链 URL
+
+  /api/exports:
+    post:
+      operationId: create-export
+      summary: 将前端生成的 Excel (.xlsx) 或 CSV 内容换取 60 秒一次性下载短链
+      tags: [files]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentBase64]
+              properties:
+                filename: { type: string }
+                contentBase64: { type: string }
+                mime: { type: string }
+      responses:
+        "200":
+          description: 返回一次性短链 URL
+
+  /api/downloads/{token}:
+    get:
+      operationId: download-by-short-token
+      summary: 通过 60 秒一次性短链下载附件或导出文件（消费后二次访问返回 404）
+      tags: [files]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 文件二进制流
+        "404":
+          description: 短链不存在、已过期或已消费
+
+  /api/public/{token}:
+    get:
+      operationId: get-public-announcement
+      summary: 免登录获取对外公开公告脱敏内容
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 公开公告脱敏详情
+        "404":
+          description: 公告不存在、已撤回或已过期
+
+  /api/public/{token}/attachments/{fileId}:
+    get:
+      operationId: download-public-attachment
+      summary: 免登录下载绑定到公开公告的附件
+      tags: [public]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+        - name: fileId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 附件二进制流
+        "403":
+          description: 附件未绑定到该公开公告
+
+components:
+  schemas:
+    PluginSettings:
+      type: object
+      properties:
+        nudgeCooldownMinutes: { type: integer }
+        defaultWatermark: { type: boolean }
+        defaultCommentsEnabled: { type: boolean }
+
+    Announcement:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        contentMd: { type: string }
+        categoryId: { type: string }
+        status:
+          type: string
+          enum: [draft, scheduled, published, revoked, expired, archived]
+        isPinned: { type: boolean }
+        requireAck: { type: boolean }
+        scopeType:
+          type: string
+          enum: [all, departments, users]
+        publicEnabled: { type: boolean }
+        publicToken: { type: string, nullable: true }
+        publishedAt: { type: string, nullable: true }
+        scheduledAt: { type: string, nullable: true }
+        expiresAt: { type: string, nullable: true }
+
+    AnnouncementInput:
+      type: object
+      properties:
+        title: { type: string }
+        summary: { type: string }
+        contentMd: { type: string }
+        categoryId: { type: string }
+        status:
+          type: string
+          enum: [draft, scheduled, published]
+        isPinned: { type: boolean }
+        requireAck: { type: boolean }
+        watermarkEnabled: { type: boolean }
+        commentsEnabled: { type: boolean }
+        scopeType:
+          type: string
+          enum: [all, departments, users]
+        scopeDepartmentIds:
+          type: array
+          items: { type: integer }
+        includeSubDepartments: { type: boolean }
+        scopeUserIds:
+          type: array
+          items: { type: integer }
+        scheduledAt: { type: string, nullable: true }
+        expiresAt: { type: string, nullable: true }
+        publicEnabled: { type: boolean }

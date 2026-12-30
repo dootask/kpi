@@ -1,6 +1,8 @@
-## Improved
-- Lightweight architecture upgrade that significantly reduces container image size and resident memory usage
-- Refined app store description, usage guide, and interface copy
+## Added
 
-## Fixed
-- Strengthened asset approval permission checks and workflow state protection, fixing several edge cases
+- Support DooTask global search with direct jump to record details
+
+## Improved
+
+- Upgraded app store preview screenshots to light and dark WebP compositions covering desktop and mobile views
+- Polished interface interaction details and overall usability

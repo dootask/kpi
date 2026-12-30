@@ -1,6 +1,8 @@
-## Improved
-- Lightweight refactor of the proxy service that greatly reduces image size and memory usage
-- Refined app store description and usage guide, and completed app category classification
+## Added
 
-## Fixed
-- Fixed user avatar synchronization in intranet environments
+- Support DooTask global search with direct jump to record details
+
+## Improved
+
+- Upgraded app store preview screenshots to light and dark WebP compositions covering desktop and mobile views
+- Polished interface interaction details and overall usability

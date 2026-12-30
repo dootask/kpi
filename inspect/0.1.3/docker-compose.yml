@@ -1,0 +1,21 @@
+services:
+  inspect:
+    image: "dootask/inspect:${APP_VERSION}"
+    restart: unless-stopped
+    environment:
+      - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
+      - INSPECT_ADMIN_USER_IDS=${INSPECT_ADMIN_USER_IDS}
+      - INSPECT_ALERT_DIALOG_ID=${INSPECT_ALERT_DIALOG_ID}
+      - INSPECT_SKIP_SEED=${INSPECT_SKIP_SEED:-false}
+      - INSPECT_VERSION=${APP_VERSION}
+      - APP_SECRET=${APP_SECRET}
+      - DOOTASK_APP_ID=${DOOTASK_APP_ID:-inspect}
+    volumes:
+      - inspect-data:/app/data
+
+volumes:
+  inspect-data:
