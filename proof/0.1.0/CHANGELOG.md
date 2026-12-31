@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Creative Proofing (`proof`):
   - **Intake & Versioning**: Batch drag-and-drop uploads for browser-native images (PNG/JPEG/WebP/GIF), PDF, and MP4/WebM video with chunked resumable sessions, SHA-256 verification, strict rejection of HTML/SVG active content, and naming-based version attachment suggestions without overwriting prior versions.
   - **Spatial & Timecode Annotations**: Point, rectangle, arrow, and freehand vector overlays; PDF page annotations normalized to upright CropBox coordinates with rotation preservation; video timestamp and range annotations with keyboard navigation (`[`/`]`), threaded replies, internal-only visibility, assignee filters, and host task creation.

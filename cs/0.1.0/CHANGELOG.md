@@ -1,6 +1,3 @@
-# Changelog
-
-## 0.1.0
 - Initial release of Customer Success & Renewal Health workbench powered by MoonBit 1.0 Native + SQLite WAL + React 19.
 - Implemented post-sale customer onboarding, activation, CSM handoff preview/execution, non-cyclic account merge, and column-level sensitive contact authorization.
 - Implemented success plans and milestones with evidence-gated submission, independent verification, and original-due-date-preserving extensions.

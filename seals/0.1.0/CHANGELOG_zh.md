@@ -1,5 +1,3 @@
-## 0.1.0
-
 - 首次发布 DooTask v2 插件 **印章管理与用印台账（seals）**。
 - 上线企业印章档案与保管人管理，支持停用/挂失门禁（`HTTP 409 SEAL_DISABLED`）与外带借出事务互斥锁（`HTTP 409 SEAL_CHECKED_OUT`）。
 - 上线「现场用印 / 印章外带借出」双模式审批流、全年连续防伪用印编号（`SEAL-YYYY-NNNN`）与强制盖章留底扫描件归档门禁（`HTTP 409 PROOF_REQUIRED`）。

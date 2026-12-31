@@ -1,5 +1,3 @@
-## 0.1.0 (2026-12-26)
-
 ### Added
 - **Direct DooTask Project & Task Integration**: Real-time multi-project sync (`api/project/lists`, `api/project/column/lists`, `api/project/task/lists`) with persistent user project-selection memory.
 - **Dual Gantt Views & Unscheduled Pool**:

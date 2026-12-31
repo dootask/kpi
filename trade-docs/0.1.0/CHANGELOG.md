@@ -1,6 +1,3 @@
-# Changelog
-
-## 0.1.0
 - Initial release of Trade Documents workbench:
   - Bilingual master data (Shipper, Consignee, Notify Party, Goods with HS codes & origins, Box Templates, Source Orders, and Document Templates) with CSV/XLSX import and formula-injection protection.
   - Multi-order consolidation and split-shipment allocation cap enforcement.

@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Full content lifecycle (Idea, Drafting, In Review, Scheduled, Published, Archived) with review logs, asset uploads, publish link & metrics backfill, and one-click collaborative task creation.
 - **One-Click Multi-Channel Repurposing**: Batch-derive channel-specific child schedules from any master topic with automatic attachment, campaign, tag, and summary inheritance plus combined cross-channel metrics.
 - **Content Template Library & Compliance Self-Check**: 5 built-in editorial templates + custom template CRUD; built-in & custom sensitive word glossary with real-time highlighted preview, one-click recommended replacement, and pre-review high-risk alerts.

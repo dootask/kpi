@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Food Cost managerial costing and variance workbench.
 - Ingredient master with strict cross-dimension unit conversion blocking and versioned net-yield rates (`0 < y <= 100%`).
 - Recipe & subrecipe version lifecycle (`draft -> reviewing -> approved -> active -> superseded`) with DFS cycle detection, exact BigInt rational cost expansion, food vs. packaging variable cost separation, and rounding residual disclosure.

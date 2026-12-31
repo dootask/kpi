@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Webhook & DevOps Hub (`webhook-hub`).
 - 6 built-in inbound connector templates: GitHub, GitLab, Gitea, Sentry, Prometheus / Alertmanager, and Generic JSON Webhook.
 - Strict HMAC-SHA256 / token signature verification with masked secret display and one-click rotation.

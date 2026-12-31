@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Shortlinks: custom short links & 302 redirects, dynamic live QR landing cards (manual & round-robin), target change history, passcode/schedule/click-limit access controls, scan/click analytics with CSV export, built-in UTM builder, customizable QR code SVG/PNG export, and transparent `?embed=1` embedding.
 - Smart routing engine: added device-based routing (iOS / Android / Desktop + fallback URL), weighted A/B split testing with per-variant click analytics, and per-card scan caps on dynamic live QR codes with automatic failover to backup cards and real-time capacity progress bars.
 - Batch operations: added CSV batch short-link creation with template download, live pre-flight validation, and detailed error reporting, plus multi-select batch QR code ZIP export (high-res styled PNGs + `manifest.csv`).

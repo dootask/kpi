@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Sample Management (`samples`) built on MoonBit 1.0 Native single-binary backend + SQLite WAL + React 19 SPA.
 - Sampling requests and immutable technical spec revisions (`draft -> frozen -> superseded`) with SHA-256 content digests.
 - Build rounds and receipt inspection (`received = accepted + rejected`), generating unique physical unit codes strictly for accepted units.

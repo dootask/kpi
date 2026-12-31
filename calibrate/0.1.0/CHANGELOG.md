@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Calibration Control (`calibrate`) powered by a single-binary MoonBit 1.0 Native backend, SQLite WAL storage, and React 19 + Tailwind v4 SPA.
 - Added instrument ledger and metrology specification management with UTF-8 BOM CSV import preview, leading-zero preservation, duplicate detection, and formula-safe error export.
 - Added time/usage/event calibration schedules with 30/7/1-day due reminders and plan pause/resume for lent-out, inactive, lost, or sealed gauges.

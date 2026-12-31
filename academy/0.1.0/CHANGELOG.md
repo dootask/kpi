@@ -1,5 +1,3 @@
-## 0.1.0
-
 - Initial release of DooTask Academy (Enterprise LMS, Question Bank & Online Exam).
 - **100% MoonBit 1.0 Native Backend + SQLite WAL**: ultra-lightweight distroless image (<= 35 MB) with precompressed `.br` (q11) / `.gz` (L9) static SPA hosting.
 - **Course Center & Study-Exam Linkage**: Markdown chapter reader, reading progress & duration tracking, PDF/image courseware upload with whitelist guard & 60s one-time download links, team/department/member study plan assignments, one-click DooTask bot reminder & follow-up task creation, automatic exam unlock after finishing required chapters.

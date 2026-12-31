@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Polls & Scheduling (`polls`).
 - Four poll types: multi-date availability schedule matrix (weighted scoring, best-slot recommendation, final slot confirmation), single choice, multiple choice (min/max bounds), and ranked choice (Borda count).
 - Five built-in high-frequency business templates, persistent custom templates, and one-click poll reuse with smart next-cycle date shifting.

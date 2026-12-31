@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Returns & RMA reverse fulfillment workspace.
 - Added policy engine (return/exchange windows by delivery date, channel & SKU rules, non-returnable categories, gift/bundle linkage, serial & photo requirements, independent shipping refund caps) and UTF-8 BOM order history CSV import.
 - Implemented strict server-side quota conservation (`eligible = fulfilled - settled - in_flight`) under SQLite WAL transactions, immediate quota release on reject/cancel, and audited reopen.

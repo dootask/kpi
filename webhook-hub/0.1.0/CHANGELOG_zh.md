@@ -1,7 +1,3 @@
-# 更新日志
-
-## 0.1.0
-
 - 集成与自动化中心（`webhook-hub`）首个正式版本发布。
 - 内置 6 套入站连接器模板：GitHub、GitLab、Gitea、Sentry、Prometheus / Alertmanager、通用 JSON Webhook。
 - 支持 HMAC-SHA256 / Token 严格验签、密钥掩码展示与一键重置。

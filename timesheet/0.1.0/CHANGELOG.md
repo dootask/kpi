@@ -1,6 +1,3 @@
-# Changelog
-
-## 0.1.0
 - Initial release of Timesheet & Workload plugin for DooTask.
 - Added live Timer Bar with server-side persistence across reloads.
 - Added Weekly Timesheet grid with natural week navigation, row management, previous-week copy, and approval workflow.

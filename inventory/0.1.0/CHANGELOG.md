@@ -1,5 +1,3 @@
-## 0.1.0 (2026-12-26)
-
 - Initial release of **Inventory & Warehouse** (`inventory`) for DooTask v2.
 - **SKU Catalog & Multi-Warehouse Valuation**: Global SKU code unique lock (`HTTP 409 SKU_DUPLICATE`), per-warehouse stock distribution, moving weighted average costing, QR + Code 128 barcode generation, A4 batch shelf sticker printing, and `.xlsx` template download & batch SKU import.
 - **4 Standard Stock Orders with Anti-Oversell Locks**: Purchase Inbound (auto moving weighted average cost), Sales/Issue Outbound (gross profit & margin + `HTTP 409 INSUFFICIENT_STOCK` lock), Cross-Warehouse Transfer (atomic source/target ledger pair), and Inventory Stocktake (surplus/deficit auto adjustment).

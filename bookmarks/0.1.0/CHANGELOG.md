@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Bookmarks with hierarchical folders, tags, pinned quick-access portal, click analytics, and three-tier visibility controls (all members, specific departments, personal).
 - Added SSRF-hardened URL metadata fetcher (redirect validation, DNS rebinding protection, Brotli/Gzip/Deflate decompression, multi-charset decoding) and concurrent dead-link health checker with alert banner and one-click broken cleanup.
 - Added one-click browser bookmark import/export (Netscape HTML preserving nested folder trees, JSON, and UTF-8 BOM CSV) with live preview and duplicate skipping.

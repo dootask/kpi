@@ -1,5 +1,3 @@
-## 0.1.0
-
 - 首次发布 **DooTask 团队知识库与对外帮助中心（`wiki`）**，采用 100% MoonBit 1.0 Native 单二进制后端 + SQLite WAL + React 19 Vite SPA。
 - 支持多知识空间细粒度权限（全员可写 / 全员只读 / 指定成员与部门可见），每个空间可独立开启免登录「对外公开帮助中心」（`/p/:spaceSlug` 与 `/p/:spaceSlug/:docSlug`）及透明官网 iframe 嵌入（`?embed=1&hideHeader=1&theme=dark`）。
 - 支持无限级父子文档树、编辑 / 分栏预览 / 纯阅读切换、`/` 快捷命令菜单、`Ctrl+V` 粘贴截图自动上传、右侧悬浮 TOC 目录大纲、底部上下篇导航与 5 套内置实用模板。

@@ -1,7 +1,3 @@
-# 更新日志
-
-## 0.1.0
-
 - 访客登记（`visitors`）首个正式版本发布。
 - 支持员工发起访客邀约、自动签发 8 位通行码与专属通行二维码，以及双 Tab 分享与网页嵌入弹窗。
 - 支持免登录对外公开预约登记页（`/apps/visitors/public/register`）与公开电子通行证页（`/apps/visitors/public/pass/:token`），完整兼容 `iframe` 嵌入参数与自动高度同步。

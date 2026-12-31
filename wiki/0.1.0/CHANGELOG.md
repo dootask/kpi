@@ -1,5 +1,3 @@
-## 0.1.0
-
 - Initial release of **DooTask Wiki & Help Center (`wiki`)** built on MoonBit 1.0 Native + SQLite WAL + React 19 Vite SPA.
 - Multi-space organization with fine-grained permissions (`all_write`, `all_read`, `restricted` to selected users/departments) and per-space toggleable login-free **Public Help Center** (`/p/:spaceSlug`, `/p/:spaceSlug/:docSlug`) with transparent iframe embed (`?embed=1&hideHeader=1&theme=dark`).
 - Infinite-depth collapsible document tree, Edit / Split Preview / Read modes, `/` slash command menu, `Ctrl+V` clipboard screenshot auto-upload, floating TOC outline, Prev/Next navigation, and 5 built-in templates.

@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of **PDF Tools**.
 - Local zero-upload PDF engine:
   - Page preview, drag-and-drop reorder, rotate, delete, merge, and split.

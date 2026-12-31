@@ -1,5 +1,3 @@
-## 0.1.0 (2026-12-26)
-
 ### Features
 - **Visual Dispatch Timeline & Conflict Lock**: Interactive day/week dispatch timeline per vehicle with click-to-book empty slots and strict SQLite `BEGIN IMMEDIATE` overlap protection (`HTTP 409 VEHICLE_CONFLICT`) plus maintenance/retired vehicle blocking.
 - **Full Trip Lifecycle**: Complete workflow covering request submission (with optional driver & DooTask project link), fleet admin approval/rejection/vehicle reassignment with bot notifications, key pickup checkout (auto-filling current odometer), and return registration with strict odometer monotonicity, trip distance calculation, parking/toll/fuel fee recording, condition inspection, and whitelisted photo evidence (60s one-time signed short link).

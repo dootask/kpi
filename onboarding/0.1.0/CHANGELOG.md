@@ -1,5 +1,3 @@
-## 0.1.0 (2026-12-26)
-
 - Initial release of DooTask Onboarding & Offboarding Center (`onboarding`).
 - Added role-based & timeline-based onboarding/offboarding template library with pre-seeded templates (`Engineering Onboarding`, `General Functions Onboarding`, `Standard Offboarding & Security Recovery`).
 - Added process instantiation with exact offset due-date calculation, one-click DooTask task dispatch, DooTask reminder nudges, and a dedicated New-Hire Onboarding Pass view.

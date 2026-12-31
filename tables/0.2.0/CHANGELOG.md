@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.2.0
-
 - **AI-Native Bidirectional Integration**:
   - AI-friendly record writes supporting human-readable field names & select option labels alongside IDs.
   - Added `POST /api/tables/{id}/query` for server-side filtering, sorting, pagination, and grouped aggregations (`SUM`/`AVG`/`MIN`/`MAX`/`COUNT`) optimized for AI tool calling.
@@ -15,7 +11,3 @@
   - **Public Read-Only Share Page** (`/apps/tables/s/{token}`) with optional password gate, expiration, view binding, `.xlsx` export toggle, and `?embed=1` iframe embedding support.
 - **UI & Stability Refinements**:
   - Symmetrical workspace layout with pixel-aligned 48px sidebar/toolbar header, draggable sidebar splitter (with persistence & double-click reset), create-record drawer with live formula preview, and flicker-free modal/drawer exit animations.
-
-## 0.1.0
-
-- Initial release of DooTask Tables powered by a MoonBit Native backend (`moonbitlang/async` + SQLite WAL) and an isomorphic MoonBit Wasm-GC/Native formula engine (45+ functions).

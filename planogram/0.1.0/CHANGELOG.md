@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 ### Added
 - Millimeter-accurate store, fixture, shelf, and slot modeling with same-shelf overlap validation and CSV batch import.
 - Versioned planogram workspace with interactive local SVG shelf visualization, accessible slot table, keyboard navigation, facing capacity/height/depth checks, adjacency rules, and independent review/publish/withdraw workflow.

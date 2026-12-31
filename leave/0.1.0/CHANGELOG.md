@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Leave Balance (`leave`):
   - Versioned leave policies with tenure tiers, hire/resign proration, calendar-year or anniversary cycles, carryover caps & expiry, comp-off multipliers, negative balance limits, pre-activation impact simulation, and `user > department > global` exception priority.
   - Work calendar with statutory holiday & compensatory workday import, standard/half-day/rotating/overnight shift segments, and minute-level leave duration calculation excluding rest days, holidays, breaks, and occupied slots with day-by-day explanations.

@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Visitors Management (`visitors`).
 - Staff visitor invitations with cryptographically generated 8-character pass codes and QR passes, plus dual-tab Share & Embed modal.
 - Unauthenticated public visitor self-registration page (`/apps/visitors/public/register`) and public digital pass page (`/apps/visitors/public/pass/:token`) with full `iframe` embedding (`?embed=1`, `?hideHeader=1`, `?theme=light|dark`, `?lang=zh|en`, and automatic `postMessage` height sync).

@@ -1,6 +1,3 @@
-# 更新日志
-
-## 0.1.0 (2026-12-29)
 - 首次发布「案件管理（`legalcase`）」工作台插件，采用 MoonBit 1.0 Native 单二进制后端、SQLite WAL 持久化与 React 19 前端。
 - 实现案件立项与自动利益冲突筛查冻结机制（`intake → conflict_hold → opened → active → pending_close → closed`，支持 `stayed` 中止与 `reopened` 重开）。
 - 支持法定节假日日历期限计算（中国大陆/香港/美国联邦法定顺延及纯工作日）、并发修改乐观锁与变更前值留痕、移动端一键确认及逾期 Outbox 升级提醒。

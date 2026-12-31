@@ -1,6 +1,3 @@
-# Changelog
-
-## 0.1.0 (2026-12-29)
 - Initial release of Legal Case (`legalcase`) powered by MoonBit 1.0 Native single binary, SQLite WAL persistence, and React 19 SPA.
 - Implemented automatic conflict-of-interest screening and compliance hold gate (`intake -> conflict_hold -> opened -> active -> pending_close -> closed`, plus `stayed` and `reopened`).
 - Added statutory holiday calendar deadline calculation (`CN_STATUTORY`, `HK_STATUTORY`, `US_FEDERAL`, `WORKING_DAYS`, `CALENDAR_DAYS`), optimistic locking on concurrent deadline edits, mobile deadline acknowledgment, and automatic overdue escalation via outbox.

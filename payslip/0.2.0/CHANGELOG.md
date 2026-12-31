@@ -1,5 +1,3 @@
-## 0.2.0
-
 ### Changed
 
 - Adapted to the new DooTask app window: the theme and language follow DooTask in real time, and closing the window first closes any open dialog in the page.

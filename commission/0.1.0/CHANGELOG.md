@@ -1,6 +1,3 @@
-# Changelog
-
-## 0.1.0
 - Initial release of Sales Commission workspace.
 - Added configurable commission plans (deal / invoice / receipt basis, tax & cost deductions, gross margin threshold, progressive vs retroactive cliff tiers, deal-pool vs personal-cumulative split modes, cap/floor, probation multiplier, version cloning, and historical plan simulation).
 - Added integer-cent and basis-point precision calculation engine with Largest Remainder split allocation (sum = 10000 bps), segmented partial receipt recognition, cross-period refund clawback under frozen plan snapshots, negative carry-forward, and full per-entry formula audit trails.

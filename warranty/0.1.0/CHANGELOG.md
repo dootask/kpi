@@ -1,6 +1,3 @@
-# Changelog
-
-## 0.1.0 (2026-05-06)
 - Initial release of Warranty Service (MoonBit 1.0 Native + SQLite WAL + React 19 SPA).
 - Added version-frozen warranty policies (`POST /policies`, `POST /policies/{id}/versions`) ensuring future policy revisions never retroactively mutate prior eligibility checks.
 - Added covered assets registry with CSV preview/error-row validation and commit import.

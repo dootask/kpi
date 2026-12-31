@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0
-
 - Initial release of Roster (`roster`):
   - One-click organization directory sync (departments and members) with extended HR employee profiles, automatic tenure calculation, role-based self-view masking, and secure attachment archiving.
   - Labor contract expiry alert center with 60/30/15-day countdown filters, quick renewal, background periodic scanning, and instant push notifications.

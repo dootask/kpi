@@ -1,5 +1,3 @@
-# 0.1.0
-
 - Full release of the **Events** application for internal and external event lifecycle management.
 - **Multi-Ticket Tiers, Breakout Sessions & Companion Registration**: Configure multiple ticket tiers (independent seat caps, price labels, perks, accent colors, on-sale toggles) and breakout agenda sessions (time slots, rooms/links, speakers, seat limits). Support batch registration for up to 4 companions (5 attendees total) with shared `group_code`, unique e-ticket codes, same-screen ticket cards, and independent per-tier FIFO waitlist auto-promotion.
 - **Attendee Self-Service Lookup & Cancel**: Public registration pages provide a self-service lookup modal by phone or email to retrieve personal and companion e-tickets, unlock certificates, or self-cancel (immediately promoting the next waitlisted attendee in that tier).

@@ -1,5 +1,3 @@
-## 0.1.0
-
 ### Added
 
 - **Payslips**: employees view their own issued payslips with earning/deduction breakdown and net pay; administrators issue a payslip per employee/month (gross, deduction, line items, note), overwriting on re-issue.

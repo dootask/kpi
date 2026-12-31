@@ -1,5 +1,3 @@
-## 0.1.0 (2026-12-26)
-
 - Initial release of **Expenses & Budgets** (`expenses`) for DooTask v2.
 - **Full Expense Claim Lifecycle**: Draft -> Pending Approval -> Approved (Awaiting Payout) -> Paid / Rejected with multi-line items, VAT price/tax separation, and deductible input tax calculation.
 - **Global Invoice Duplicate Lock**: Atomic SQLite unique index and transaction check across all claims returning HTTP 409 `INVOICE_DUPLICATE` with existing claim reference.

@@ -1,7 +1,3 @@
-# Changelog
-
-## 0.1.0 - 2026-12-29
-
 ### Added
 - Initial release of the Enterprise Insurance Claims Workbench powered by MoonBit 1.0 Native single-binary backend and React 19 + Vite SPA.
 - Policy terms, coverage limits, endorsements, and non-destructive term renewals; expired policies never block in-term incident claims, and out-of-term incidents are flagged for manual review without automatic denial.
